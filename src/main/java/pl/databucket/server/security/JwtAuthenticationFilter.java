@@ -24,6 +24,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     public static final String TOKEN_PREFIX = "Bearer ";
     public static final String HEADER_AUTHORIZATION = "Authorization";
+    /** The only request a password change token is good for. */
+    static final String PASSWORD_CHANGE_PATH = "/api/users/password/change";
+    static final String PASSWORD_CHANGE_REQUIRED = "The password has to be changed first: POST " + PASSWORD_CHANGE_PATH
+            + " with username, password and newPassword, then sign in again.";
 
     @Autowired
     private UserService userService;
@@ -60,7 +64,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 // have been disabled, expired or taken apart since
                 CustomUserDetails customUserDetails = userService.loadTokenUser(username, jwtTokenUtil.getProjectIdFromToken(authToken));
 
-                if (jwtTokenUtil.validateToken(authToken, customUserDetails)) {
+                boolean valid = jwtTokenUtil.validateToken(authToken, customUserDetails);
+                if (valid && jwtTokenUtil.isPasswordChangeToken(authToken) && !isPasswordChange(req)) {
+                    refusePasswordChangeToken(res);
+                    return;
+                }
+
+                if (valid) {
                     UsernamePasswordAuthenticationToken authentication = jwtTokenUtil.getAuthentication(customUserDetails);
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(req));
                     SecurityContextHolder.getContext().setAuthentication(authentication);
@@ -77,5 +87,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         chain.doFilter(req, res);
+    }
+
+    static boolean isPasswordChange(HttpServletRequest req) {
+        String path = req.getRequestURI().substring(req.getContextPath().length());
+        return "POST".equalsIgnoreCase(req.getMethod()) && PASSWORD_CHANGE_PATH.equals(path);
+    }
+
+    private static void refusePasswordChangeToken(HttpServletResponse res) throws IOException {
+        res.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        res.setContentType("application/json");
+        res.setCharacterEncoding("UTF-8");
+        res.getWriter().write("{\"message\":\"" + PASSWORD_CHANGE_REQUIRED + "\"}");
     }
 }

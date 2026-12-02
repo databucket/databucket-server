@@ -1,6 +1,9 @@
 package pl.databucket.server;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -12,11 +15,23 @@ import pl.databucket.server.repository.RoleRepository;
 import pl.databucket.server.repository.UserRepository;
 
 import java.io.IOException;
+import java.security.SecureRandom;
 import java.util.HashSet;
 import java.util.Set;
 
 @Component
 public class ApplicationInitialDataCreator implements ApplicationRunner {
+
+    private static final Logger logger = LoggerFactory.getLogger(ApplicationInitialDataCreator.class);
+
+    // no letters and digits that look alike (l/1, O/0): the password is read from a log
+    private static final String PASSWORD_CHARACTERS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final int PASSWORD_LENGTH = 20;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    // the password of the user super created on the first start; empty = a random one, written once to the log
+    @Value("${databucket.super-password:}")
+    private String superPassword;
 
     @Autowired
     private UserRepository userRepository;
@@ -72,10 +87,32 @@ public class ApplicationInitialDataCreator implements ApplicationRunner {
 
             User newUser = new User();
             newUser.setUsername("super");
-            newUser.setPassword(bcryptEncoder.encode("super"));
             newUser.setRoles(roles);
+            if (superPassword != null && !superPassword.isBlank()) {
+                // chosen by whoever installs Databucket: no change needed
+                newUser.setPassword(bcryptEncoder.encode(superPassword));
+                newUser.setChangePassword(false);
+                logger.info("Created the user 'super' with the password from databucket.super-password");
+            } else {
+                // only in the log: it has to be changed at the first sign-in
+                String password = randomPassword();
+                newUser.setPassword(bcryptEncoder.encode(password));
+                newUser.setChangePassword(true);
+                logger.warn("\n"
+                        + "********************************************************************************\n"
+                        + "  Created the user 'super' with the password: {}\n"
+                        + "  Sign in and change it now (or set databucket.super-password before the first start).\n"
+                        + "********************************************************************************", password);
+            }
             userRepository.save(newUser);
         }
+    }
+
+    static String randomPassword() {
+        StringBuilder password = new StringBuilder(PASSWORD_LENGTH);
+        for (int i = 0; i < PASSWORD_LENGTH; i++)
+            password.append(PASSWORD_CHARACTERS.charAt(RANDOM.nextInt(PASSWORD_CHARACTERS.length())));
+        return password.toString();
     }
 
 }

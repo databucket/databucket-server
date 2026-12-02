@@ -34,6 +34,9 @@ public class TokenProvider implements Serializable {
     public static final String CONTENT = "content";
     public static final String SSO_USER = "sso-user";
     public static final String SSO_REGISTER = "sso-register";
+    /** A token that only changes the password: given at a sign-in while the user has to change it. */
+    public static final String PASSWORD_CHANGE = "pwd-change";
+    static final long PASSWORD_CHANGE_MINUTES = 15;
     static final String REQUESTED_PROJECTS = "req-p";
     static final String REQUESTED_MESSAGE = "req-m";
 
@@ -99,6 +102,23 @@ public class TokenProvider implements Serializable {
                 .expiration(new Date(now + expireHours * 60 * 60 * 1000))
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
+    }
+
+    /** Signs in only to change the password (JwtAuthenticationFilter refuses every other request with it). */
+    public String generatePasswordChangeToken(Authentication authentication) {
+        long now = System.currentTimeMillis();
+        return Jwts.builder()
+                .subject(authentication.getName())
+                .claim(PASSWORD_CHANGE, true)
+                .claim(PROJECT_ID, 0)
+                .issuedAt(new Date(now))
+                .expiration(new Date(now + PASSWORD_CHANGE_MINUTES * 60 * 1000))
+                .signWith(getSigningKey(), Jwts.SIG.HS256)
+                .compact();
+    }
+
+    public boolean isPasswordChangeToken(String token) {
+        return Boolean.TRUE.equals(getClaimFromToken(token, claims -> claims.get(PASSWORD_CHANGE, Boolean.class)));
     }
 
     public Boolean validateToken(String token, UserDetails userDetails) {

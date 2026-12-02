@@ -50,7 +50,8 @@ public class AuthResponseBuilder {
 
         // The user has to change password. We force this action.
         if (passwordLogin && user.isChangePassword()) {
-            authDtoResponse.setToken(jwtTokenUtil.generateToken(authentication, projectId != null ? projectId : 0));
+            // the token only changes the password: the server refuses everything else with it
+            authDtoResponse.setToken(jwtTokenUtil.generatePasswordChangeToken(authentication));
             authDtoResponse.setChangePassword(true);
 
             // We've got the projectId that user want to sign into
