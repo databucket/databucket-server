@@ -98,9 +98,12 @@ class AuthResponseBuilderSpec extends Specification {
         when: "signing in with the password"
         def passwordResponse = builder.build(user, authentication, null, true, "auth.signin")
 
-        then: "the password change is required"
-        1 * tokenProvider.generateToken(authentication, 0) >> "token-0"
+        then: "the password change is required, with a token good only for that"
+        1 * tokenProvider.generatePasswordChangeToken(authentication) >> "change-token"
+        0 * tokenProvider.generateToken(*_)
         passwordResponse.body.changePassword
+        passwordResponse.body.token == "change-token"
+        passwordResponse.body.project == null
 
         when: "signing in through SSO"
         def ssoResponse = builder.build(user, authentication, null, false, "auth.sso-signin")

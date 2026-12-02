@@ -64,6 +64,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${DATABUCKET_DB_PASSWORD:-databucket_user}
       # signs the sign-in tokens: this value is public, good only for trying Databucket on this machine
       JWT_SECRET: ${DATABUCKET_JWT_SECRET:-docker-compose-local-only-public-value-change-it-0123}
+      # the user super of a new database (local only; without it the password is random, see the log)
+      DATABUCKET_SUPER_PASSWORD: ${DATABUCKET_SUPER_PASSWORD:-super}
       SSO_ENABLED: "true"
       SSO_PROVIDER: keycloak
       SSO_ISSUER_URI: http://auth.localhost/realms/databucket
