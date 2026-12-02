@@ -1,28 +1,19 @@
 import React, {useState} from 'react';
-import {
-    Dialog,
-    Link,
-    ListItem,
-    ListItemIcon,
-    ListItemText, styled,
-    Tooltip,
-    Typography,
-    useTheme, withStyles
-} from '@mui/material';
+import {Box, Dialog, Link, ListItem, ListItemIcon, ListItemText, styled, Tooltip, Typography, useTheme} from '@mui/material';
+import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import DatabucketLogo from "../utils/DatabucketLogo";
 import SpringBootLogo from "../../images/spring-boot-logo.png";
+import SpringAiLogo from "../../images/spring-ai-logo.svg";
 import PostgresqlLogo from "../../images/postgresql-logo.png";
+import DatafakerLogo from "../../images/datafaker-logo.svg";
+import SwaggerLogo from "../../images/swagger-logo.png";
 import ReactLogo from "../../images/react-js-logo.png";
+import ViteLogoLight from "../../images/vite-logo.svg";
+import ViteLogoDark from "../../images/vite-logo-white.svg";
 import MaterialLogo from "../../images/material-ui-logo.png";
 import MaterialTableLogo from "../../images/material-table-logo.png";
-import GithubLogoDark from "../../images/github-logo-white.png";
-import GithubLogoLight from "../../images/github-logo.png";
-import JsonLogicLight from "../../images/jsonlogic-black.png";
-import JsonLogicDark from "../../images/jsonlogic-white.png";
 import ReactDiffViewerLogo from "../../images/react-diff-viewer-logo.png";
 import DockerLogo from "../../images/docker-logo.png";
-import TravisLogo from "../../images/travis-ci-logo.png";
-import SwaggerLogo from "../../images/swagger-logo.png";
 import {getButtonColor} from "../../utils/MaterialTableHelper";
 import {version} from "../../../package.json";
 
@@ -30,6 +21,26 @@ import {version} from "../../../package.json";
 const Root = styled('div')(({theme}) => ({
     padding: theme.spacing(0),
 }));
+
+const ICON_HEIGHT = 32;
+
+// what Databucket is built with: the logo links to the project, the tooltip names it
+const builtWith = dark => [
+    {name: 'Spring Boot', href: 'https://spring.io/projects/spring-boot', logo: SpringBootLogo},
+    {name: 'Spring AI', href: 'https://spring.io/projects/spring-ai', logo: SpringAiLogo},
+    {name: 'PostgreSQL', href: 'https://www.postgresql.org/', logo: PostgresqlLogo},
+    {name: 'Datafaker', href: 'https://www.datafaker.net/', logo: DatafakerLogo},
+    {name: 'Swagger', href: 'https://swagger.io/', logo: SwaggerLogo},
+    {name: 'React', href: 'https://react.dev/', logo: ReactLogo},
+    // a wide logo (brackets around the bolt): lower, so it doesn't look bigger than the others
+    {name: 'Vite', href: 'https://vite.dev/', logo: dark ? ViteLogoDark : ViteLogoLight, height: 22},
+    {name: 'MUI', href: 'https://mui.com/material-ui/', logo: MaterialLogo},
+    {name: 'material-table', href: 'https://material-table-core.github.io/', logo: MaterialTableLogo},
+    // no logo of its own
+    {name: 'React Awesome Query Builder', href: 'https://github.com/ukrbublik/react-awesome-query-builder', icon: AccountTreeOutlinedIcon},
+    {name: 'React Diff Viewer', href: 'https://github.com/Aeolun/react-diff-viewer-continued', logo: ReactDiffViewerLogo},
+    {name: 'Docker image', href: 'https://hub.docker.com/r/databucket/databucket-server', logo: DockerLogo},
+];
 
 export default function InfoDialog() {
 
@@ -69,94 +80,22 @@ export default function InfoDialog() {
                     <Link target='_blank' href='https://github.com/databucket/databucket-server/blob/master/LICENSE' color="textSecondary">License: Apache License 2.0</Link><br/>
                 </div>
 
-                <div style={{marginLeft: '25px', marginBottom: '10px'}}>
-                    <Tooltip
-                        placement="top"
-                        title={<Link rel="noopener noreferrer" href="https://spring.io/projects/spring-boot" target="_blank" style={{color: 'white', textDecoration: 'underline'}}>Spring Boot</Link>}
-                    >
-                        <img src={SpringBootLogo} alt='Spring Boot' width='37' style={{marginLeft: '12px', marginTop: '4px'}}/>
-                    </Tooltip>
-
-                    <Tooltip
-                        placement="top"
-                        title={<Link rel="noopener noreferrer" href="https://www.postgresql.org/" target="_blank" style={{color: 'white', textDecoration: 'underline'}}>PostgreSQL</Link>}
-                    >
-                        <img src={PostgresqlLogo} alt='PostgreSQL' width='33' style={{marginLeft: '16px', marginTop: '4px'}}/>
-                    </Tooltip>
-
-                    <Tooltip
-                        placement="top"
-                        title={<Link rel="noopener noreferrer" href="https://reactjs.org/" target="_blank" style={{color: 'white', textDecoration: 'underline'}}>React</Link>}
-                    >
-                        <img src={ReactLogo} alt='React' width='38' style={{marginLeft: '12px', marginTop: '11px'}}/>
-                    </Tooltip>
-
-                    <Tooltip
-                        placement="top"
-                        title={<Link rel="noopener noreferrer" href="https://mui.com/material-ui/" target="_blank" style={{color: 'white', textDecoration: 'underline'}}>MUI</Link>}
-                    >
-                        <img src={MaterialLogo} alt='MUI' width='35' style={{marginLeft: '10px', marginTop: '6px'}}/>
-                    </Tooltip>
-
-                    <Tooltip
-                        placement="top"
-                        title={<Link rel="noopener noreferrer" href="https://material-table.com/#/" target="_blank" style={{color: 'white', textDecoration: 'underline'}}>material-table</Link>}
-                    >
-                        <img src={MaterialTableLogo} alt='material-table' width='40' style={{marginLeft: '10px', marginTop: '12px'}}/>
-                    </Tooltip>
-
-                    <Tooltip
-                        placement="top"
-                        title={<Link rel="noopener noreferrer" href="https://jsonlogic.com/" target="_blank" style={{color: 'white', textDecoration: 'underline'}}>JsonLogic</Link>}
-                    >
-                        <img src={theme.palette.mode === 'light' ? JsonLogicLight : JsonLogicDark} alt='JsonLogic' width='38' style={{marginLeft: '10px', marginTop: '7px'}}/>
-                    </Tooltip>
-
-                    <Tooltip
-                        placement="top"
-                        title={<Link rel="noopener noreferrer" href="https://praneshravi.in/react-diff-viewer/" target="_blank" style={{color: 'white', textDecoration: 'underline'}}>React Diff Viewer</Link>}
-                    >
-                        <img src={ReactDiffViewerLogo} alt='React Diff Viewer' width='33' style={{marginLeft: '15px', marginTop: '2px', marginBottom: '3px'}}/>
-                    </Tooltip>
-
-                    <Tooltip
-                        placement="top"
-                        title={<Link rel="noopener noreferrer" href="https://swagger.io/" target="_blank" style={{color: 'white', textDecoration: 'underline'}}>Swagger</Link>}
-                    >
-                        <img src={SwaggerLogo} alt='Swagger' width='32' style={{marginLeft: '15px', marginTop: '0px', marginBottom: '3px'}}/>
-                    </Tooltip>
-
-                    <Tooltip
-                        placement="top"
-                        title={<Link rel="noopener noreferrer" href="https://github.com/" target="_blank" style={{color: 'white', textDecoration: 'underline'}}>Github</Link>}
-                    >
-                        <img src={theme.palette.mode === 'light' ? GithubLogoLight : GithubLogoDark} alt='Github' width='53' style={{marginLeft: '5px', marginTop: '3px', marginBottom: '1px'}}/>
-                    </Tooltip>
-
-                    <Tooltip
-                        placement="top"
-                        title={
-                            <Link rel="noopener noreferrer" href="https://www.docker.com/" target="_blank" style={{color: 'white', textDecoration: 'underline'}}>Docker</Link>}
-                    >
-                        <img src={DockerLogo} alt='Docker' width='40' style={{marginLeft: '7px', marginTop: '5px'}}/>
-                    </Tooltip>
-
-                    <Tooltip
-                        placement="top"
-                        title={
-                            <Link
-                                rel="noopener noreferrer"
-                                href="https://www.travis-ci.com/"
-                                target="_blank"
-                                style={{color: 'white', textDecoration: 'underline'}}
-                            >
-                                Travis CI
-                            </Link>
-                        }
-                    >
-                        <img src={TravisLogo} alt='Travis CI' width='32' style={{marginLeft: '10px', marginTop: '0px', marginBottom: '2px'}}/>
-                    </Tooltip>
-                </div>
+                <Box sx={{mx: '20px', mb: 3}}>
+                    <Typography variant="caption" color="text.secondary">Built with</Typography>
+                    <Box sx={{display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, mt: 1}}>
+                        {builtWith(theme.palette.mode === 'dark').map(item => (
+                            <Tooltip key={item.name} title={item.name} placement="top">
+                                <Link href={item.href} target="_blank" rel="noopener noreferrer" aria-label={item.name}
+                                      color="text.primary" sx={{display: 'flex', lineHeight: 0}}>
+                                    {item.icon
+                                        ? <item.icon sx={{fontSize: ICON_HEIGHT}}/>
+                                        : <Box component="img" src={item.logo} alt={item.name}
+                                               sx={{height: item.height || ICON_HEIGHT, width: 'auto', display: 'block'}}/>}
+                                </Link>
+                            </Tooltip>
+                        ))}
+                    </Box>
+                </Box>
             </Dialog>
         </Root>
     );
