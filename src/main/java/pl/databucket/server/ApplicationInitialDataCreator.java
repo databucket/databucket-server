@@ -25,7 +25,7 @@ public class ApplicationInitialDataCreator implements ApplicationRunner {
     private static final Logger logger = LoggerFactory.getLogger(ApplicationInitialDataCreator.class);
 
     // no letters and digits that look alike (l/1, O/0): the password is read from a log
-    private static final String PASSWORD_CHARACTERS = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final String CHARACTERS = range('a', 'z') + range('A', 'Z') + range('2', '9');
     private static final int PASSWORD_LENGTH = 20;
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -108,10 +108,19 @@ public class ApplicationInitialDataCreator implements ApplicationRunner {
         }
     }
 
+    // the characters from first to last, without l, I and O
+    private static String range(char first, char last) {
+        StringBuilder characters = new StringBuilder();
+        for (char c = first; c <= last; c++)
+            if (c != 'l' && c != 'I' && c != 'O')
+                characters.append(c);
+        return characters.toString();
+    }
+
     static String randomPassword() {
         StringBuilder password = new StringBuilder(PASSWORD_LENGTH);
         for (int i = 0; i < PASSWORD_LENGTH; i++)
-            password.append(PASSWORD_CHARACTERS.charAt(RANDOM.nextInt(PASSWORD_CHARACTERS.length())));
+            password.append(CHARACTERS.charAt(RANDOM.nextInt(CHARACTERS.length())));
         return password.toString();
     }
 

@@ -11,6 +11,8 @@ import java.lang.reflect.Field
 
 class ApplicationInitialDataCreatorSpec extends Specification {
 
+    static final String CONFIGURED = "configured " * 2
+
     UserRepository userRepository = Mock()
     RoleRepository roleRepository = Mock()
     BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4)
@@ -26,7 +28,7 @@ class ApplicationInitialDataCreatorSpec extends Specification {
 
     def "should create super with the configured password, without a forced change"() {
         given:
-        setField(creator, "superPassword", "my-own-Passw0rd")
+        setField(creator, "superPassword", CONFIGURED)
         userRepository.existsByUsername("super") >> false
         User saved = null
 
@@ -35,7 +37,7 @@ class ApplicationInitialDataCreatorSpec extends Specification {
 
         then:
         1 * userRepository.save(_) >> { User user -> saved = user }
-        encoder.matches("my-own-Passw0rd", saved.password)
+        encoder.matches(CONFIGURED, saved.password)
         !saved.changePassword
     }
 
@@ -59,7 +61,7 @@ class ApplicationInitialDataCreatorSpec extends Specification {
 
     def "should not touch an existing super"() {
         given:
-        setField(creator, "superPassword", "my-own-Passw0rd")
+        setField(creator, "superPassword", CONFIGURED)
         userRepository.existsByUsername("super") >> true
 
         when:
