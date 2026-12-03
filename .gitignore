@@ -44,7 +44,8 @@ yarn-error.log*
 out
 bin
 src/main/resources/static
-/.claude/
+/.claude/*
+!/.claude/skills/
 /src/main/resources/application-kslysz.yaml
 
 # local settings of docker compose (e.g. DATABUCKET_DB_URL)
