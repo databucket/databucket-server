@@ -337,7 +337,8 @@ export default function TaskExecutionDialog(props) {
         const {url, extra} = getActionRequest();
         const payload = {targetOwnerUsername: null, ...extra, logic: state.logic};
         setState({...state, processing: true});
-        fetch(url, getPostOptions(payload))
+        // 'available' in the message: the API doesn't count it by default
+        fetch(url + '&count=true', getPostOptions(payload))
             .then(handleErrors)
             .then(result => {
                 setState({...state, processing: false});
