@@ -27,10 +27,10 @@ public class GetDataResponse {
     @Schema(description = "Sort field", example = "id")
     private String sort;
 
-    @Schema(description = "Total number of items", example = "50")
+    @Schema(description = "Number of all items matching the rules; only when the request has count=true or a limit of 0", example = "50")
     private Long total;
 
-    @Schema(description = "Total number of pages", example = "5")
+    @Schema(description = "Number of pages; only when the request has count=true", example = "5")
     private Integer totalPages;
 
     @Schema(description = "List of data items")

@@ -521,7 +521,7 @@ export default function BucketDataTable() {
         }
 
         const {url, payload} = getDataRequest(tableRef.current.state.query, EXPORT_LIMIT);
-        fetch(url + '&page=1', getPostOptions(payload))
+        fetch(url + '&page=1&count=true', getPostOptions(payload))
             .then(handleErrors)
             .then(result => {
                 exportCsv(getExportFileName(), columns, toCsvRows(result.customData));
@@ -1158,12 +1158,12 @@ export default function BucketDataTable() {
                                 }
 
                                 const {url, payload} = getDataRequest(query, query.pageSize);
-                                // counting all the matching rows is slow for many of them: the next page of the same
-                                // rules uses the total counted before (see reloadData)
+                                // the API doesn't count by default (slow for many matching rows): the first page of
+                                // the rules asks for the total, the next pages use the total counted before (see reloadData)
                                 const countKey = activeBucket.id + '|' + JSON.stringify(payload.logic);
                                 const known = knownTotal.current != null && knownTotal.current.key === countKey
                                     ? knownTotal.current.total : null;
-                                const getPage = page => fetch(url + '&page=' + page + (known != null ? '&count=false' : ''),
+                                const getPage = page => fetch(url + '&page=' + page + (known != null ? '' : '&count=true'),
                                     getPostOptions(payload))
                                     .then(handleErrors)
                                     .then(result => {

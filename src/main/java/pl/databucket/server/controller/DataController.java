@@ -425,10 +425,10 @@ public class DataController {
             @Parameter(description = SORT, example = "desc(id)")
             @RequestParam(required = false, defaultValue = "id") String sort,
             @Parameter(description = "Whether to count all the rows matching the rules ('total' and 'totalPages'). "
-                    + "Counting reads every matching row, which takes time when many rows match: false returns the page "
-                    + "without counting (no 'total' and 'totalPages' in the response), e.g. for the next page of the "
-                    + "same rules. A limit of 0 always counts.", example = "false")
-            @RequestParam(required = false, defaultValue = "true") boolean count,
+                    + "Not counted by default: counting reads every matching row, which takes time when many rows "
+                    + "match. true adds 'total' and 'totalPages' to the response. A limit of 0 always counts.",
+                    example = "true")
+            @RequestParam(required = false, defaultValue = "false") boolean count,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "The rules and, optionally, the columns", required = true)
             @RequestBody DataGetDTO dataGetDTO) {
 
@@ -449,7 +449,7 @@ public class DataController {
                 LogicFilter queryRule = LogicFilter.of(user.getUsername(), dataGetDTO);
                 Map<ResultField, Object> result = dataService.getData(user, bucket, Optional.ofNullable(dataGetDTO.getColumns()), queryRule, page, limit, sort, count);
 
-                // not counted on request (count=false)
+                // counted only on request (count=true) or for a limit of 0
                 if (result.containsKey(ResultField.TOTAL)) {
                     long total = (long) result.get(ResultField.TOTAL);
                     response.setTotal(total);
@@ -502,10 +502,10 @@ public class DataController {
             @RequestParam(required = false, defaultValue = "1") Integer limit,
             @Parameter(description = SORT, example = "random")
             @RequestParam(required = false, defaultValue = "id") String sort,
-            @Parameter(description = "Whether to count the free rows still matching the rules ('available'). Counting "
-                    + "reads all of them, which takes time when many rows match: false reserves without counting (no "
-                    + "'available' in the response). A limit of 0 always counts.", example = "false")
-            @RequestParam(required = false, defaultValue = "true") boolean count,
+            @Parameter(description = "Whether to count the free rows still matching the rules ('available'). Not "
+                    + "counted by default: counting reads all of them, which takes time when many rows match. true adds "
+                    + "'available' to the response. A limit of 0 always counts.", example = "true")
+            @RequestParam(required = false, defaultValue = "false") boolean count,
             @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "The rules", required = true)
             @RequestBody DataReserveDTO dataReserveDTO) {
 

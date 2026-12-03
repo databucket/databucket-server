@@ -26,7 +26,7 @@ public class ReserveDataResponse {
     private int reserved;
 
     @Schema(description = "Number of free data rows matching the rules, after the reservation (all free rows, also in a "
-            + "bucket with protected data); left out when the request has count=false", example = "10")
+            + "bucket with protected data); only when the request has count=true or a limit of 0", example = "10")
     private Long available;
 
     @Schema(description = "Set when no free data matches the rules", example = "No data matches the rules!")
