@@ -36,7 +36,9 @@ export const toSvgElement = (markup) => {
     if (markup == null || markup.trim() === '')
         return null;
     const source = markup.trim().toLowerCase().startsWith('<svg') ? markup : `<svg viewBox="0 0 24 24">${markup}</svg>`;
-    const svg = [...DOMPurify.sanitize(source, PURIFY).children].find(child => child.localName === 'svg');
+    // DOMPurify 3.5.1+: RETURN_DOM_FRAGMENT may give null (nothing left)
+    const fragment = DOMPurify.sanitize(source, PURIFY);
+    const svg = fragment == null ? null : [...fragment.children].find(child => child.localName === 'svg');
     if (svg == null)
         return null;
     // without a viewBox the picture is drawn at its own size: scale it from its width and height
