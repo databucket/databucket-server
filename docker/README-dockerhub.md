@@ -71,6 +71,7 @@ Every setting is an environment variable (Spring Boot names), e.g.:
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `SPRING_MAIL_FROM` | the SMTP server for e-mails (sign-up, forgotten password) |
 | `DATABUCKET_MCP_ENABLED` | `true` turns on the MCP server for AI agents at `/mcp` |
 | `SSO_ENABLED`, `SSO_PROVIDER`, `SSO_ISSUER_URI`, `SSO_CLIENT_ID`, `SSO_CLIENT_SECRET` | single sign-on (OpenID Connect) |
+| `SPRING_DATASOURCE_DRIVER_CLASS_NAME` | another JDBC driver, e.g. the AWS Advanced JDBC Wrapper for RDS with IAM: put its jars into `/app/drivers` (mounted or in your own image) - see [Additional JDBC drivers](https://github.com/databucket/databucket-server/wiki/Installation#additional-jdbc-drivers) |
 
 All settings: [Installation](https://github.com/databucket/databucket-server/wiki/Installation),
 [Single sign-on](https://github.com/databucket/databucket-server/wiki/Single-sign-on). A complete local setup with
