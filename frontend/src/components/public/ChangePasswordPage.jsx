@@ -1,5 +1,5 @@
 import {Button, FormControl, Input, InputLabel, Link as MaterialLink, Paper, Typography} from "@mui/material";
-import React, {forwardRef, useState} from "react";
+import React, {useState} from "react";
 import {MessageBox} from "../utils/MessageBox";
 import PasswordVisibility from "./PasswordVisibility";
 import {clearToken, getToken, getUsername} from "../../utils/ConfigurationStorage";
@@ -14,17 +14,6 @@ const initialState = {
     newPasswordConfirmation: ""
 };
 
-const FancyLink = forwardRef(({navigate, ...props}, ref) => {
-    return (
-        <MaterialLink
-            ref={ref}
-            variant="caption"
-            color="inherit"
-            underline="hover"
-            {...props}
-        >{props.children}</MaterialLink>
-    )
-});
 export default function ChangePasswordPage() {
     const [{password, newPassword, newPasswordConfirmation}, setState] = useState(initialState);
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
@@ -99,43 +88,39 @@ export default function ChangePasswordPage() {
                     <Typography className="Title" variant="h5">
                         Change password
                     </Typography>
+                    {/* tells the browser's password manager whose password this is, so it doesn't offer another user's */}
+                    <input type="text" name="username" autoComplete="username" value={getUsername() || ''} readOnly hidden/>
                     <FormControl className="PasswordInputText">
                         <InputLabel htmlFor="standard-adornment-password">Current password</InputLabel>
                         <Input
                             name="password"
+                            autoComplete="current-password"
                             type={shown.password ? 'text' : 'password'}
                             value={password}
                             onChange={onChange}
                             endAdornment={<PasswordVisibility shown={shown.password === true} onToggle={() => toggleShown('password')}/>}
-                            onFocus={(event) => {
-                                event.target.setAttribute('autocomplete', 'off');
-                            }}
                         />
                     </FormControl>
                     <FormControl className="PasswordInputText">
                         <InputLabel htmlFor="standard-adornment-new-password">New password</InputLabel>
                         <Input
                             name="newPassword"
+                            autoComplete="new-password"
                             type={shown.newPassword ? 'text' : 'password'}
                             value={newPassword}
                             onChange={onChange}
                             endAdornment={<PasswordVisibility shown={shown.newPassword === true} onToggle={() => toggleShown('newPassword')}/>}
-                            onFocus={(event) => {
-                                event.target.setAttribute('autocomplete', 'off');
-                            }}
                         />
                     </FormControl>
                     <FormControl className="PasswordInputText">
                         <InputLabel htmlFor="standard-adornment-confirm-password">Confirm new password</InputLabel>
                         <Input
                             name="newPasswordConfirmation"
+                            autoComplete="new-password"
                             type={shown.newPasswordConfirmation ? 'text' : 'password'}
                             value={newPasswordConfirmation}
                             onChange={onChange}
                             endAdornment={<PasswordVisibility shown={shown.newPasswordConfirmation === true} onToggle={() => toggleShown('newPasswordConfirmation')}/>}
-                            onFocus={(event) => {
-                                event.target.setAttribute('autocomplete', 'off');
-                            }}
                         />
                     </FormControl>
                     <div className="Button">
@@ -154,7 +139,7 @@ export default function ChangePasswordPage() {
                         </Button>
                     </div>
                     <div className="BackLink">
-                        <Link to="/login" component={FancyLink}>Back</Link>
+                        <MaterialLink component={Link} to="/login" color="primary" underline="hover">Back</MaterialLink>
                     </div>
                 </Paper>
                 <MessageBox

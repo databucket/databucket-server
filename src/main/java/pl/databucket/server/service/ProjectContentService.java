@@ -65,6 +65,9 @@ public class ProjectContentService {
     @Autowired
     private NamedParameterJdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private BucketDropLock bucketDropLock;
+
     /**
      * What the project holds, as shown before clearing it: the number of objects of each kind (deleted ones excluded)
      * and the number of data rows in its buckets.
@@ -131,14 +134,9 @@ public class ProjectContentService {
         AuditLog.log("project.content-removed", "id={} buckets={}", projectId, buckets.size());
     }
 
-    /**
-     * Dropping a bucket table drops the triggers of its foreign key on "tags", which needs an ACCESS EXCLUSIVE lock on
-     * "tags". A transaction that read "tags" before (isEmpty) and then drops would wait for another one doing the same:
-     * two projects cleared or deleted at the same time ended in "deadlock detected". So the transactions that drop
-     * bucket tables take that lock first, before anything else, and run one after another.
-     */
-    public void lockForDroppingBuckets() {
-        jdbcTemplate.getJdbcTemplate().execute("LOCK TABLE tags IN ACCESS EXCLUSIVE MODE");
+    // first in a transaction that clears or deletes the project: see BucketDropLock
+    public void lockForDroppingBuckets(int projectId) {
+        bucketDropLock.lock(bucketIds(projectId, true));
     }
 
     private List<Long> bucketIds(int projectId, boolean withDeleted) {
@@ -146,12 +144,11 @@ public class ProjectContentService {
                 new MapSqlParameterSource("p", projectId), Long.class);
     }
 
-    // the table names are built from ids read from the database, never from the client
     private static String quoted(long bucketId) {
-        return "\"x-bucket-" + bucketId + "\"";
+        return BucketDropLock.tableName(bucketId);
     }
 
     private static String quotedHistory(long bucketId) {
-        return "\"x-bucket-" + bucketId + "-h\"";
+        return BucketDropLock.historyTableName(bucketId);
     }
 }

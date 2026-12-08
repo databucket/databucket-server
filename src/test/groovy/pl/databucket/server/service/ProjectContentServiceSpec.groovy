@@ -10,12 +10,14 @@ class ProjectContentServiceSpec extends Specification {
 
     NamedParameterJdbcTemplate namedJdbc = Mock()
     JdbcTemplate jdbc = Mock()
+    BucketDropLock bucketDropLock = Mock()
 
     @Subject
     ProjectContentService service = new ProjectContentService()
 
     def setup() {
         service.jdbcTemplate = namedJdbc
+        service.bucketDropLock = bucketDropLock
         namedJdbc.getJdbcTemplate() >> jdbc
     }
 
@@ -78,5 +80,17 @@ class ProjectContentServiceSpec extends Specification {
 
         then:
         statements.every { !it.contains("users_projects") && !it.startsWith("DELETE FROM users ") && !it.contains("projects WHERE") }
+    }
+
+    def "should lock all buckets of the project, also the deleted ones, before dropping them"() {
+        given:
+        namedJdbc.queryForList({ it.startsWith("SELECT bucket_id FROM buckets WHERE project_id = :p") && !it.contains("deleted") },
+                { it.getValue("p") == 5 } as MapSqlParameterSource, Long) >> [7L, 9L]
+
+        when:
+        service.lockForDroppingBuckets(5)
+
+        then:
+        1 * bucketDropLock.lock([7L, 9L])
     }
 }

@@ -14,6 +14,7 @@ import pl.databucket.server.exception.ItemNotFoundException;
 import pl.databucket.server.exception.ModifyByNullEntityIdException;
 import pl.databucket.server.exception.ProjectNotEmptyException;
 import pl.databucket.server.service.DatasetService;
+import pl.databucket.server.service.DeadlockRetry;
 import pl.databucket.server.service.ManageProjectService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -136,7 +137,7 @@ public class ManageProjectController {
     @PostMapping(value = "/{projectId}/clear")
     public ResponseEntity<?> clearProject(@PathVariable Integer projectId) {
         try {
-            manageProjectService.clearProject(projectId);
+            DeadlockRetry.run(() -> manageProjectService.clearProject(projectId));
             return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
         } catch (ItemNotFoundException e) {
             return exceptionFormatter.customException(e, HttpStatus.NOT_FOUND);
@@ -148,7 +149,7 @@ public class ManageProjectController {
     @DeleteMapping(value = "/{projectId}")
     public ResponseEntity<?> deleteProject(@PathVariable Integer projectId) {
         try {
-            manageProjectService.deleteProject(projectId);
+            DeadlockRetry.run(() -> manageProjectService.deleteProject(projectId));
             return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
         } catch (ItemNotFoundException e) {
             return exceptionFormatter.customException(e, HttpStatus.NOT_FOUND);
@@ -158,4 +159,5 @@ public class ManageProjectController {
             return exceptionFormatter.defaultException(e);
         }
     }
+
 }

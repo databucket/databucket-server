@@ -13,6 +13,7 @@ import pl.databucket.server.exception.ItemNotFoundException;
 import pl.databucket.server.exception.ModifyByNullEntityIdException;
 import pl.databucket.server.service.BucketIndexService;
 import pl.databucket.server.service.BucketService;
+import pl.databucket.server.service.DeadlockRetry;
 
 import jakarta.validation.Valid;
 import java.util.List;
@@ -85,7 +86,7 @@ public class BucketController {
     @DeleteMapping(value = "/{bucketId}")
     public ResponseEntity<?> deleteBucket(@PathVariable long bucketId) {
         try {
-            bucketService.deleteBucket(bucketId);
+            DeadlockRetry.run(() -> bucketService.deleteBucket(bucketId));
             return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
         } catch (ItemNotFoundException e) {
             return exceptionFormatter.customException(e, HttpStatus.NOT_FOUND);

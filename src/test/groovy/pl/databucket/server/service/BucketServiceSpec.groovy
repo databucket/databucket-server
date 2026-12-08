@@ -20,6 +20,7 @@ class BucketServiceSpec extends Specification {
     GroupRepository groupRepository = Mock()
     NamedParameterJdbcTemplate namedJdbcTemplate = Mock()
     JdbcTemplate jdbcTemplate = Mock()
+    BucketDropLock bucketDropLock = Mock()
 
     @Subject
     BucketService bucketService
@@ -30,8 +31,42 @@ class BucketServiceSpec extends Specification {
         setField(bucketService, "groupRepository", groupRepository)
         setField(bucketService, "jdbcTemplate", namedJdbcTemplate)
         setField(bucketService, "bucketIndexService", Mock(BucketIndexService))
+        setField(bucketService, "bucketDropLock", bucketDropLock)
+        setField(bucketService, "taskScheduleRepository", Stub(pl.databucket.server.repository.TaskScheduleRepository))
         setField(bucketService, "modelMapper", new ApplicationConfiguration().modelMapper())
         namedJdbcTemplate.getJdbcTemplate() >> jdbcTemplate
+    }
+
+    // ==================== deleteBucket Tests ====================
+
+    def "should lock the bucket tables and tags before reading the bucket and dropping its tables"() {
+        given:
+        def bucket = new Bucket(id: 7L, name: "orders", groups: [] as Set, tags: [] as Set, views: [] as Set)
+
+        when:
+        bucketService.deleteBucket(7L)
+
+        then: "the locks first"
+        1 * bucketDropLock.lock([7L])
+
+        then: "the bucket read after them"
+        1 * bucketRepository.findByIdAndDeleted(7L, false) >> bucket
+
+        then: "the tables dropped"
+        2 * jdbcTemplate.execute({ it.startsWith("DROP TABLE") })
+        bucket.deleted
+    }
+
+    def "should answer not found when a clear of the project removed the bucket while waiting for the locks"() {
+        given:
+        bucketRepository.findByIdAndDeleted(7L, false) >> null
+
+        when:
+        bucketService.deleteBucket(7L)
+
+        then:
+        thrown(pl.databucket.server.exception.ItemNotFoundException)
+        0 * jdbcTemplate.execute({ it.startsWith("DROP TABLE") })
     }
 
     // ==================== createBucket Tests ====================

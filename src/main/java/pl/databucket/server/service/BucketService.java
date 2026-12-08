@@ -34,6 +34,9 @@ public class BucketService {
     private static final String DEFAULT_ICON_NAME = "trip_origin";
 
     @Autowired
+    private BucketDropLock bucketDropLock;
+
+    @Autowired
     private ModelMapper modelMapper;
 
     @PersistenceContext
@@ -305,6 +308,8 @@ public class BucketService {
     }
 
     public void deleteBucket(long bucketId) throws ItemNotFoundException {
+        // the locks first: a clear of the project running at the same time may remove the bucket (then: not found)
+        bucketDropLock.lock(List.of(bucketId));
         Bucket bucket = bucketRepository.findByIdAndDeleted(bucketId, false);
 
         if (bucket == null)
