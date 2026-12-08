@@ -2,7 +2,6 @@ package pl.databucket.server.controller;
 
 import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +14,7 @@ import pl.databucket.server.exception.ItemNotFoundException;
 import pl.databucket.server.exception.ModifyByNullEntityIdException;
 import pl.databucket.server.exception.ProjectNotEmptyException;
 import pl.databucket.server.service.DatasetService;
+import pl.databucket.server.service.DeadlockRetry;
 import pl.databucket.server.service.ManageProjectService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -137,7 +137,7 @@ public class ManageProjectController {
     @PostMapping(value = "/{projectId}/clear")
     public ResponseEntity<?> clearProject(@PathVariable Integer projectId) {
         try {
-            retryOnDeadlock(() -> manageProjectService.clearProject(projectId));
+            DeadlockRetry.run(() -> manageProjectService.clearProject(projectId));
             return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
         } catch (ItemNotFoundException e) {
             return exceptionFormatter.customException(e, HttpStatus.NOT_FOUND);
@@ -149,7 +149,7 @@ public class ManageProjectController {
     @DeleteMapping(value = "/{projectId}")
     public ResponseEntity<?> deleteProject(@PathVariable Integer projectId) {
         try {
-            retryOnDeadlock(() -> manageProjectService.deleteProject(projectId));
+            DeadlockRetry.run(() -> manageProjectService.deleteProject(projectId));
             return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
         } catch (ItemNotFoundException e) {
             return exceptionFormatter.customException(e, HttpStatus.NOT_FOUND);
@@ -160,25 +160,4 @@ public class ManageProjectController {
         }
     }
 
-    private interface ProjectAction {
-        void run() throws Exception;
-    }
-
-    /**
-     * Clearing or deleting a project drops its bucket tables, which locks "tags" for the whole database: the lock
-     * order of ProjectContentService.lockForDroppingBuckets avoids the usual deadlocks, but not every one (a bucket
-     * created in the project at the same time). PostgreSQL then aborts one of the transactions; both operations can
-     * simply be run again, each attempt is a transaction of its own.
-     */
-    private static void retryOnDeadlock(ProjectAction action) throws Exception {
-        for (int attempt = 1; ; attempt++) {
-            try {
-                action.run();
-                return;
-            } catch (PessimisticLockingFailureException e) {
-                if (attempt == 3)
-                    throw e;
-            }
-        }
-    }
 }
