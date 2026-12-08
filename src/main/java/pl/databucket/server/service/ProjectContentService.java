@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.databucket.server.logging.AuditLog;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -133,12 +134,27 @@ public class ProjectContentService {
 
     /**
      * Dropping a bucket table drops the triggers of its foreign key on "tags", which needs an ACCESS EXCLUSIVE lock on
-     * "tags". A transaction that read "tags" before (isEmpty) and then drops would wait for another one doing the same:
-     * two projects cleared or deleted at the same time ended in "deadlock detected". So the transactions that drop
-     * bucket tables take that lock first, before anything else, and run one after another.
+     * "tags". The transactions that drop bucket tables take their locks first, before anything else, in the order a
+     * write to a bucket takes them: the bucket tables of the project (data, then history: the insert trigger), then
+     * "tags" (the foreign key check of the written row). Otherwise:
+     * <ul>
+     * <li>a transaction that read "tags" before (isEmpty) and then drops waited for another one doing the same: two
+     * projects cleared or deleted at the same time;</li>
+     * <li>a clear holding "tags" waited for a row being added to one of its buckets, which waited for "tags" — and the
+     * clears of other projects queued for "tags" were picked as the victims too.</li>
+     * </ul>
+     * So the transactions that drop bucket tables run one after another, and a write to a bucket of the project waits
+     * for the clear (or the clear for it).
      */
-    public void lockForDroppingBuckets() {
-        jdbcTemplate.getJdbcTemplate().execute("LOCK TABLE tags IN ACCESS EXCLUSIVE MODE");
+    public void lockForDroppingBuckets(int projectId) {
+        List<String> tables = new ArrayList<>();
+        for (Long bucketId : bucketIds(projectId, true))
+            for (String table : List.of(quoted(bucketId), quotedHistory(bucketId)))
+                if (Boolean.TRUE.equals(jdbcTemplate.queryForObject("SELECT to_regclass(:t) IS NOT NULL",
+                        Map.of("t", table), Boolean.class)))
+                    tables.add(table);
+        tables.add("tags");
+        jdbcTemplate.getJdbcTemplate().execute("LOCK TABLE " + String.join(", ", tables) + " IN ACCESS EXCLUSIVE MODE");
     }
 
     private List<Long> bucketIds(int projectId, boolean withDeleted) {

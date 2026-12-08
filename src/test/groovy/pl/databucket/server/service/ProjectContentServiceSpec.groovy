@@ -79,4 +79,30 @@ class ProjectContentServiceSpec extends Specification {
         then:
         statements.every { !it.contains("users_projects") && !it.startsWith("DELETE FROM users ") && !it.contains("projects WHERE") }
     }
+
+    def "should lock the existing tables of the project's buckets, data before history, and then tags"() {
+        given: "two buckets, the history table of the second one doesn't exist"
+        namedJdbc.queryForList({ it.startsWith("SELECT bucket_id FROM buckets WHERE project_id = :p") && !it.contains("deleted") },
+                { it.getValue("p") == 5 } as MapSqlParameterSource, Long) >> [7L, 9L]
+        namedJdbc.queryForObject("SELECT to_regclass(:t) IS NOT NULL", _ as Map, Boolean) >> { String sql, Map p, Class type ->
+            p.t != '"x-bucket-9-h"'
+        }
+
+        when:
+        service.lockForDroppingBuckets(5)
+
+        then: "one statement, in the order a write to a bucket takes the locks"
+        1 * jdbc.execute('LOCK TABLE "x-bucket-7", "x-bucket-7-h", "x-bucket-9", tags IN ACCESS EXCLUSIVE MODE')
+    }
+
+    def "should lock only tags when the project has no buckets"() {
+        given:
+        namedJdbc.queryForList(_ as String, _ as MapSqlParameterSource, Long) >> []
+
+        when:
+        service.lockForDroppingBuckets(5)
+
+        then:
+        1 * jdbc.execute("LOCK TABLE tags IN ACCESS EXCLUSIVE MODE")
+    }
 }
