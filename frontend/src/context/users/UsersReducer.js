@@ -23,6 +23,11 @@ const UserReducer = (state, action) => {
                 ...state,
                 users: updatedUsers
             };
+        case "REMOVE_USER":
+            return {
+                ...state,
+                users: state.users.filter(user => user.id !== action.payload)
+            };
         case "NOTIFY_USERS":
             return {
                 ...state,

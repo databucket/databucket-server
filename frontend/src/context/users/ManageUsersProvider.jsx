@@ -39,6 +39,13 @@ const ManageUsersProvider = props => {
         });
     }
 
+    const removeUser = (id) => {
+        dispatch({
+            type: "REMOVE_USER",
+            payload: id
+        });
+    }
+
     const notifyUsers = (sourceName, sourceObjectId, sourceObjectItemsIds) => {
         let itemsTargetFieldName;
         switch (sourceName) {
@@ -56,7 +63,7 @@ const ManageUsersProvider = props => {
     }
 
     return (
-        <ManageUsersContext.Provider value={{users: state.users, fetchUsers, addUser, editUser, notifyUsers}}>
+        <ManageUsersContext.Provider value={{users: state.users, fetchUsers, addUser, editUser, removeUser, notifyUsers}}>
             {props.children}
         </ManageUsersContext.Provider>
     );

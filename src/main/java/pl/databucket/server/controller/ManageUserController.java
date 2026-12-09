@@ -11,6 +11,7 @@ import pl.databucket.server.dto.ManageUserDtoRequest;
 import pl.databucket.server.dto.ManageUserDtoResponse;
 import pl.databucket.server.exception.ExceptionFormatter;
 import pl.databucket.server.exception.ItemAlreadyExistsException;
+import pl.databucket.server.exception.ItemAlreadyUsedException;
 import pl.databucket.server.exception.SomeItemsNotFoundException;
 import pl.databucket.server.service.ManageUserService;
 
@@ -62,6 +63,21 @@ public class ManageUserController {
             return new ResponseEntity<>(manageUserDtoResponse, HttpStatus.OK);
         } catch (ItemAlreadyExistsException e) {
             return exceptionFormatter.customException(e, HttpStatus.NOT_ACCEPTABLE);
+        } catch (IllegalArgumentException e) {
+            return exceptionFormatter.customException(e, HttpStatus.BAD_REQUEST);
+        } catch (Exception e) {
+            return exceptionFormatter.defaultException(e);
+        }
+    }
+
+    // soft delete, see ManageUserService.deleteUser
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteUser(@PathVariable long id) {
+        try {
+            manageUserService.deleteUser(id);
+            return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
+        } catch (ItemAlreadyUsedException e) {
+            return exceptionFormatter.customException(e, HttpStatus.CONFLICT);
         } catch (IllegalArgumentException e) {
             return exceptionFormatter.customException(e, HttpStatus.BAD_REQUEST);
         } catch (Exception e) {

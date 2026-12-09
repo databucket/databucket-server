@@ -47,7 +47,7 @@ public class ManageProjectService {
         projectRepository.saveAndFlush(project);
 
         if (manageProjectDto.getUsersIds() != null) {
-            List<User> users = userRepository.findAllByIdIn(manageProjectDto.getUsersIds());
+            List<User> users = userRepository.findAllByIdInAndDeletedFalse(manageProjectDto.getUsersIds());
             if (manageProjectDto.getUsersIds().size() > 0)
                 for (User user : users) {
                     user.getProjects().add(project);
@@ -92,7 +92,7 @@ public class ManageProjectService {
                     user.getProjects().remove(project);
                     userRepository.save(user);
                 }
-                List<User> users = userRepository.findAllByIdIn(manageProjectDto.getUsersIds());
+                List<User> users = userRepository.findAllByIdInAndDeletedFalse(manageProjectDto.getUsersIds());
                 if (manageProjectDto.getUsersIds().size() > 0) {
                     for (User user : users) {
                         user.getProjects().add(project);

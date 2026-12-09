@@ -122,7 +122,7 @@ public class PublicController {
         if (ssoProperties.isPasswordLoginDisabled())
             return passwordLoginDisabled("auth.signin-failed", "user=" + authReqDTO.getUsername());
         User user = userRepository.findWithProjectsAndRolesByUsername(authReqDTO.getUsername());
-        if (user == null) {
+        if (user == null || user.isDeleted()) {
             AuditLog.log("auth.signin-failed", "user={} reason=unknown user", authReqDTO.getUsername());
             return exceptionFormatter.customException(new UsernameNotFoundException("Bad credentials"), HttpStatus.UNAUTHORIZED);
         }

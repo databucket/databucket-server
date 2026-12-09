@@ -29,12 +29,13 @@ export default function ResetPasswordDialog(props) {
 
         fetch(getBaseUrl('manage/users/password/reset'), getPostOptions(payload))
             .then(handleErrors)
-            .catch(error => {
-                setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-            })
+            // the password is shown only after the server has saved it
             .then(() => {
                 setPassword(newPassword);
                 setMessageBox({open: true, severity: 'success', title: 'Success', message: 'The user password has been reset.'});
+            })
+            .catch(error => {
+                setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
             });
     }
 
@@ -63,6 +64,9 @@ export default function ResetPasswordDialog(props) {
                 open={props.open}
                 onClose={handleClose}
                 aria-labelledby="alert-dialog-title"
+                // the same width as DeleteUserDialog
+                fullWidth
+                maxWidth="xs"
                 aria-describedby="alert-dialog-description"
             >
                 <DialogTitle id="alert-dialog-title">{'Reset password'}</DialogTitle>
