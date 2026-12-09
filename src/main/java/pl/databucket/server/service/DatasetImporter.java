@@ -19,7 +19,7 @@ import java.util.stream.Collectors;
 
 /**
  * Creates the content of a dataset in the project of the current security context (the tenant), in one transaction:
- * a failure leaves the project as it was, bucket tables included (DDL is transactional in PostgreSQL).
+ * a failure (any exception) leaves the project as it was, bucket tables included (DDL is transactional in PostgreSQL).
  * The objects are created through their services, in the order of their references, and the ids of the dataset
  * are mapped to the new ones, also inside the configurations (enums of class properties, tags in filters and tasks).
  */
@@ -58,7 +58,8 @@ public class DatasetImporter {
         final Map<Long, Long> tasks = new HashMap<>();
     }
 
-    @Transactional
+    // the services throw checked exceptions too, which @Transactional alone would commit: a half-imported project
+    @Transactional(rollbackFor = Exception.class)
     public int importDataset(DatasetDto dataset, User user, int projectId) throws Exception {
         Ids ids = new Ids();
 
