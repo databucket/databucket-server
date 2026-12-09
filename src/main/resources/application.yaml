@@ -55,6 +55,11 @@ spring:
   application:
     # service.name in the ECS (JSON) logs
     name: databucket
+  # messages of the server always in English, as the GUI and the API: Spring Security and the validation would
+  # otherwise translate theirs after the browser's Accept-Language (e.g. "Niepoprawne dane uwierzytelniające")
+  web:
+    locale: en
+    locale-resolver: fixed
   # e-mails (sign-up, forgotten password, access requests): set the SMTP server of your company
   mail:
     host: localhost
