@@ -59,7 +59,7 @@ public class UserService implements UserDetailsService {
     // This method must be as light as possible, so most of logic is moved into public controller when the user is trying to login
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         User user = userRepository.findByUsername(username);
-        if (user == null)
+        if (user == null || user.isDeleted())
             throw new UsernameNotFoundException("User not found: " + username);
 
         return new CustomUserDetails(
@@ -81,7 +81,7 @@ public class UserService implements UserDetailsService {
     @Transactional(readOnly = true)
     public CustomUserDetails loadTokenUser(String username, Integer projectId) throws NoAccessToProjectException {
         User user = userRepository.findWithProjectsAndRolesByUsername(username);
-        if (user == null)
+        if (user == null || user.isDeleted())
             throw new UsernameNotFoundException("User not found: " + username);
         if (!Boolean.TRUE.equals(user.getEnabled()))
             throw new NoAccessToProjectException("The user is disabled!");

@@ -18,11 +18,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmailIgnoreCase(String email);
     boolean existsByEmailIgnoreCaseAndIdNot(String email, long id);
     List<User> findAllByIdIn(Iterable<Long> ids);
+    List<User> findAllByIdInAndDeletedFalse(Iterable<Long> ids);
     List<User> findAllByOrderById();
 
-    // Management > Users: all users with their roles and projects in one query (no query per user)
+    // Management > Users (deleted users not shown): all users with their roles and projects in one query (no query per user)
     @EntityGraph(attributePaths = {"projects", "roles"})
-    List<User> findAllWithProjectsAndRolesByOrderById();
+    List<User> findAllWithProjectsAndRolesByDeletedFalseOrderById();
     List<User> findUsersByProjectsContainsOrderById(Project project);
     List<User> findAllByUsernameIn(Iterable<String> userNames);
 }

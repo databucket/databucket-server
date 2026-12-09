@@ -5,6 +5,12 @@ import pl.databucket.server.entity.Project
 import pl.databucket.server.entity.Role
 import pl.databucket.server.entity.User
 import pl.databucket.server.exception.ItemAlreadyExistsException
+import pl.databucket.server.exception.ItemAlreadyUsedException
+import org.springframework.jdbc.core.RowMapper
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+import org.springframework.security.core.context.SecurityContextHolder
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
 import pl.databucket.server.repository.ProjectRepository
 import pl.databucket.server.repository.RoleRepository
 import pl.databucket.server.repository.UserRepository
@@ -49,7 +55,7 @@ class ManageUserServiceSpec extends Specification {
         def users = manageUserService.getUsers()
 
         then:
-        1 * userRepository.findAllWithProjectsAndRolesByOrderById() >> [user]
+        1 * userRepository.findAllWithProjectsAndRolesByDeletedFalseOrderById() >> [user]
         0 * userRepository.findAllByOrderById()
         users.size() == 1
         with(users[0]) {
@@ -73,7 +79,7 @@ class ManageUserServiceSpec extends Specification {
         def users = manageUserService.getUsers()
 
         then:
-        1 * userRepository.findAllWithProjectsAndRolesByOrderById() >> [user]
+        1 * userRepository.findAllWithProjectsAndRolesByDeletedFalseOrderById() >> [user]
         users[0].rolesIds == null
         users[0].projectsIds == null
     }
@@ -216,6 +222,103 @@ class ManageUserServiceSpec extends Specification {
         reason                          | expired
         "is expired or invalid"         | true
         "belongs to a removed user"     | false
+    }
+
+    // ==================== deleteUser Tests ====================
+
+    private NamedParameterJdbcTemplate signedInAs(String name) {
+        NamedParameterJdbcTemplate jdbc = Mock()
+        setField(manageUserService, "jdbcTemplate", jdbc)
+        setField(manageUserService, "bcryptEncoder", Stub(BCryptPasswordEncoder) { encode(_) >> "hash" })
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(name, null, []))
+        return jdbc
+    }
+
+    def cleanup() {
+        SecurityContextHolder.clearContext()
+    }
+
+    private static User user(long id, String name) {
+        def user = new User()
+        user.id = id; user.username = name; user.email = name + "@example.com"; user.password = "old"
+        user.enabled = true; user.projects = [new Project()] as Set; user.teams = [] as Set
+        return user
+    }
+
+    def "should soft delete a user: disabled, without email, password, projects and links, the name kept"() {
+        given:
+        def jdbc = signedInAs("super")
+        def john = user(7, "john")
+        userRepository.findById(7L) >> Optional.of(john)
+        jdbc.query(_ as String, _ as Map, _ as RowMapper) >> []
+
+        when:
+        manageUserService.deleteUser(7)
+
+        then:
+        john.deleted
+        !john.enabled
+        john.email == null
+        john.password == "hash"
+        john.projects.isEmpty()
+        john.username == "john"
+        1 * userRepository.saveAndFlush(john)
+        1 * jdbc.update({ it.contains("buckets_users") }, [id: 7L])
+        1 * jdbc.update({ it.contains("views_users") }, [id: 7L])
+        1 * jdbc.update({ it.contains("groups_users") }, [id: 7L])
+    }
+
+    def "should refuse to delete a user that jobs run as, naming the jobs"() {
+        given:
+        def jdbc = signedInAs("super")
+        userRepository.findById(7L) >> Optional.of(user(7, "john"))
+        jdbc.query(_ as String, [name: "john"], _ as RowMapper) >> ["Job 'nightly' in the project 'DEMO'"]
+
+        when:
+        manageUserService.deleteUser(7)
+
+        then:
+        def e = thrown(ItemAlreadyUsedException)
+        e.message.contains("Job 'nightly' in the project 'DEMO'")
+        0 * userRepository.saveAndFlush(_)
+        0 * jdbc.update(*_)
+    }
+
+    @Unroll
+    def "should refuse to delete #reason"() {
+        given:
+        signedInAs("super")
+        def found = user(7, name)
+        found.deleted = deleted
+        userRepository.findById(7L) >> Optional.of(found)
+
+        when:
+        manageUserService.deleteUser(7)
+
+        then:
+        thrown(IllegalArgumentException)
+        0 * userRepository.saveAndFlush(_)
+
+        where:
+        reason                        | name    | deleted
+        "the signed-in user"          | "super" | false
+        "an already deleted user"     | "john"  | true
+    }
+
+    def "should not modify a deleted user"() {
+        given:
+        def john = user(7, "john")
+        john.deleted = true
+        userRepository.findByUsername("john") >> john
+        def request = new ManageUserDtoRequest()
+        request.username = "john"; request.enabled = true
+
+        when:
+        manageUserService.modifyUser(request)
+
+        then:
+        thrown(IllegalArgumentException)
+        0 * userRepository.save(_)
     }
 
     private void setField(Object target, String fieldName, Object value) {

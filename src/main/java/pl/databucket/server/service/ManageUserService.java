@@ -1,7 +1,9 @@
 package pl.databucket.server.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.authentication.AccountExpiredException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,7 @@ import pl.databucket.server.entity.Role;
 import pl.databucket.server.entity.User;
 import pl.databucket.server.exception.ForbiddenRepetitionException;
 import pl.databucket.server.exception.ItemAlreadyExistsException;
+import pl.databucket.server.exception.ItemAlreadyUsedException;
 import pl.databucket.server.exception.SomeItemsNotFoundException;
 import pl.databucket.server.logging.AuditLog;
 import pl.databucket.server.repository.ProjectRepository;
@@ -60,9 +63,12 @@ public class ManageUserService {
     @Autowired
     private RegistrationService registrationService;
 
+    @Autowired
+    private NamedParameterJdbcTemplate jdbcTemplate;
+
     @Transactional(readOnly = true)
     public List<ManageUserDtoResponse> getUsers() {
-        return userRepository.findAllWithProjectsAndRolesByOrderById().stream().map(ManageUserService::toDto)
+        return userRepository.findAllWithProjectsAndRolesByDeletedFalseOrderById().stream().map(ManageUserService::toDto)
                 .collect(Collectors.toList());
     }
 
@@ -229,7 +235,7 @@ public class ManageUserService {
 
     @Transactional
     public ManageUserDtoResponse modifyUser(ManageUserDtoRequest manageUserDtoRequest) throws ItemAlreadyExistsException {
-        User user = userRepository.findByUsername(manageUserDtoRequest.getUsername());
+        User user = existingUser(manageUserDtoRequest.getUsername());
 
         String email = User.normalizeEmail(manageUserDtoRequest.getEmail());
         if (email != null && userRepository.existsByEmailIgnoreCaseAndIdNot(email, user.getId()))
@@ -265,7 +271,7 @@ public class ManageUserService {
 
     public void resetAndSendPassword(AuthReqDTO userDto) {
         User user = userRepository.findByUsername(userDto.getUsername());
-        if (user != null) {
+        if (user != null && !user.isDeleted()) {
             user.setPassword(bcryptEncoder.encode(userDto.getPassword()));
             user.setChangePassword(true);
             userRepository.save(user);
@@ -304,6 +310,54 @@ public class ManageUserService {
         user.setLastSendEmailTempPasswordDate(new Date());
         userRepository.save(user);
         AuditLog.log("auth.temp-password", "id={} name={}", user.getId(), user.getUsername());
+    }
+
+    private User existingUser(String username) {
+        User user = userRepository.findByUsername(username);
+        if (user == null || user.isDeleted())
+            throw new IllegalArgumentException("The given user does not exist.");
+        return user;
+    }
+
+    /**
+     * Soft delete: the account can't sign in any more (disabled, password and email cleared) and disappears from the
+     * lists; its projects, teams and the users of buckets, views and groups lose it. The row and the name stay, so
+     * created_by, modified_by, reserved_by, the history and the audit keep pointing at this user, and the name can't
+     * be given to anyone else. Refused for the signed-in user and for a user that jobs run as (they would fail).
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteUser(long id) throws ItemAlreadyUsedException {
+        User user = userRepository.findById(id).filter(found -> !found.isDeleted())
+                .orElseThrow(() -> new IllegalArgumentException("The given user does not exist."));
+
+        if (user.getUsername().equals(SecurityContextHolder.getContext().getAuthentication().getName()))
+            throw new IllegalArgumentException("You can't delete your own account.");
+
+        // plain SQL: jobs of all projects (the entity is limited to the current project)
+        List<String> jobs = jdbcTemplate.query(
+                "SELECT s.schedule_name, p.project_name FROM task_schedules s"
+                        + " JOIN projects p ON p.project_id = s.project_id"
+                        + " WHERE s.run_as = :name AND s.deleted IS NOT TRUE ORDER BY p.project_name, s.schedule_name",
+                Map.of("name", user.getUsername()),
+                (rs, i) -> "Job '" + rs.getString(1) + "' in the project '" + rs.getString(2) + "'");
+        if (!jobs.isEmpty())
+            throw new ItemAlreadyUsedException(String.join("\n", jobs)
+                    + "\nThey run as this user: save them as another user (Settings > Jobs) or delete them first.");
+
+        user.setDeleted(true);
+        user.setEnabled(false);
+        user.setEmail(null);
+        user.setPassword(bcryptEncoder.encode(UUID.randomUUID().toString()));
+        user.setProjects(new HashSet<>());
+        user.setTeams(new HashSet<>());
+        userRepository.saveAndFlush(user);
+
+        // links owned by the project objects, of all projects
+        Map<String, Object> params = Map.of("id", id);
+        for (String table : List.of("buckets_users", "views_users", "groups_users"))
+            jdbcTemplate.update("DELETE FROM " + table + " WHERE user_id = :id", params);
+
+        AuditLog.log("user.delete", "id={} name={}", user.getId(), user.getUsername());
     }
 
     // by hand: ModelMapper (reflection per object) took most of the time of a list of thousands of users

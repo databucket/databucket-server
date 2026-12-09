@@ -22,6 +22,7 @@ import {
     validateItem
 } from "../../utils/JsonHelper";
 import {
+    DeleteOutline as DeleteIcon,
     Refresh,
     VpnKey as ResetPasswordIcon
 } from "@mui/icons-material";
@@ -30,6 +31,7 @@ import SelectProjectsDialog from "../dialogs/SelectProjectsDialog";
 import {useTheme} from "@mui/material";
 import {handleErrors} from "../../utils/FetchHelper";
 import ResetPasswordDialog from "./ResetPasswordDialog";
+import DeleteUserDialog from "./DeleteUserDialog";
 import RolesContext from "../../context/roles/RolesContext";
 import ManageUsersContext from "../../context/users/ManageUsersContext";
 import ProjectsContext from "../../context/projects/ProjectsContext";
@@ -60,10 +62,11 @@ export default function UsersTab() {
     const theme = useTheme();
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
     const [resetPasswordDialog, setResetPasswordDialog] = useState({open: false, username: null});
+    const [deleteUserDialog, setDeleteUserDialog] = useState({open: false, user: null});
     const tableState = useTableState('management-users');
     const tableRef = createRef();
     const usersContext = useContext(ManageUsersContext);
-    const {users, fetchUsers, addUser, editUser} = usersContext;
+    const {users, fetchUsers, addUser, editUser, removeUser} = usersContext;
     const rolesContext = useContext(RolesContext);
     const {roles, fetchRoles} = rolesContext;
     const projectsContext = useContext(ProjectsContext);
@@ -161,6 +164,14 @@ export default function UsersTab() {
                             setResetPasswordDialog({open: true, username: rowData.username});
                         }
                     }),
+                    // soft delete, confirmed by typing the user name
+                    rowData => ({
+                        icon: DeleteIcon,
+                        tooltip: 'Delete',
+                        onClick: (event, rowData) => {
+                            setDeleteUserDialog({open: true, user: rowData});
+                        }
+                    }),
                     {
                         icon: Refresh,
                         tooltip: 'Refresh',
@@ -252,6 +263,15 @@ export default function UsersTab() {
                 open={resetPasswordDialog.open}
                 username={resetPasswordDialog.username}
                 onClose={() => setResetPasswordDialog({...resetPasswordDialog, open: false})}
+            />
+            <DeleteUserDialog
+                open={deleteUserDialog.open}
+                user={deleteUserDialog.user}
+                onClose={() => setDeleteUserDialog({...deleteUserDialog, open: false})}
+                onDeleted={user => {
+                    removeUser(user.id);
+                    notifyProjects('USER', user.id, []);
+                }}
             />
             <MessageBox
                 config={messageBox}

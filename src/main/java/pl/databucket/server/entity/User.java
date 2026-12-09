@@ -3,6 +3,7 @@ package pl.databucket.server.entity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 import pl.databucket.server.configuration.Constants;
 
 import jakarta.validation.constraints.Email;
@@ -51,6 +52,15 @@ public class User extends Auditable<String> implements Serializable {
 
     @Column
     private Boolean enabled = true;
+
+    /**
+     * Deleted in Management > Users: the account stays (soft delete), so its name, which created_by, modified_by,
+     * reserved_by, the history and the audit hold as text, keeps pointing at this user and can't be taken again.
+     * The default fills the column of existing rows.
+     */
+    @ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean deleted = false;
 
     @Column(name = "expiration_date")
     @Temporal(TemporalType.TIMESTAMP)
