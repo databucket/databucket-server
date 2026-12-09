@@ -69,8 +69,9 @@ const SORT = {
  * the buckets the user has access to, how many rows they hold and how many are reserved, and how big their history is; and the
  * buckets visible on the Overview page the user has no access to, where the access can be asked for: the admins of
  * the project get an email and give the access in Settings (only with mail configured, otherwise there is no button).
+ * `button` = an own control that opens it (a function of the open action), instead of the item of the side panel.
  */
-export default function OverviewDialog() {
+export default function OverviewDialog({button}) {
     const theme = useTheme();
     const {buckets, addTab, projects} = useContext(AccessContext);
     const project = projects?.find(project => project.id === getActiveProjectId());
@@ -215,15 +216,16 @@ export default function OverviewDialog() {
 
     return (
         <>
-            <ListItem disablePadding>
-                <ListItemButton onClick={() => setOpen(true)}>
-                    <ListItemIcon>
-                        <Inventory2 sx={{color: getButtonColor(theme)}}/>
-                    </ListItemIcon>
-                    <ListItemText primary={'Overview'}
-                                  primaryTypographyProps={{style: {color: theme.palette.text.primary}}}/>
-                </ListItemButton>
-            </ListItem>
+            {button ? button(() => setOpen(true)) :
+                <ListItem disablePadding>
+                    <ListItemButton onClick={() => setOpen(true)}>
+                        <ListItemIcon>
+                            <Inventory2 sx={{color: getButtonColor(theme)}}/>
+                        </ListItemIcon>
+                        <ListItemText primary={'Overview'}
+                                      primaryTypographyProps={{style: {color: theme.palette.text.primary}}}/>
+                    </ListItemButton>
+                </ListItem>}
             <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="lg">
                 <DialogTitle sx={{display: 'flex', alignItems: 'center', gap: 1, cursor: 'move'}}>
                     <Inventory2 color="action"/>
