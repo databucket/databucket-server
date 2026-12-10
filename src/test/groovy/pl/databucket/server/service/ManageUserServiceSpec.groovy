@@ -86,9 +86,28 @@ class ManageUserServiceSpec extends Specification {
 
     // ==================== createUser Tests ====================
 
+    def "should refuse the name of #state user, saying #expected"() {
+        given:
+        def existing = new User(); existing.username = "john"; existing.deleted = deleted
+        userRepository.findByUsername("john") >> existing
+
+        when:
+        manageUserService.createUser(new ManageUserDtoRequest(username: "john"))
+
+        then:
+        def e = thrown(ItemAlreadyExistsException)
+        e.message.contains(expected)
+        0 * userRepository.save(_)
+
+        where:
+        state       | deleted || expected
+        "a deleted" | true    || "belongs to a deleted user and stays reserved"
+        "an active" | false   || "name 'john' already exists"
+    }
+
     def "should reject creating a user with an email already in use"() {
         given: "another user already has this email in a different case"
-        userRepository.existsByUsername("john") >> false
+        userRepository.findByUsername("john") >> null
         userRepository.existsByEmailIgnoreCase("john@example.com") >> true
 
         when: "creating the user"
@@ -102,7 +121,7 @@ class ManageUserServiceSpec extends Specification {
 
     def "should store a new user's email normalized"() {
         given: "the email is free"
-        userRepository.existsByUsername("john") >> false
+        userRepository.findByUsername("john") >> null
         userRepository.existsByEmailIgnoreCase("john@example.com") >> false
 
         when: "creating the user"
@@ -114,7 +133,7 @@ class ManageUserServiceSpec extends Specification {
 
     def "should create users without email without checking uniqueness"() {
         given: "the username is free"
-        userRepository.existsByUsername("john") >> false
+        userRepository.findByUsername("john") >> null
 
         when: "creating a user with a blank email"
         manageUserService.createUser(new ManageUserDtoRequest(username: "john", email: "  "))

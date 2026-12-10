@@ -74,7 +74,12 @@ public class ManageUserService {
 
     @Transactional
     public ManageUserDtoResponse createUser(ManageUserDtoRequest manageUserDtoRequest) throws ItemAlreadyExistsException, SomeItemsNotFoundException {
-        if (userRepository.existsByUsername(manageUserDtoRequest.getUsername()))
+        User existing = userRepository.findByUsername(manageUserDtoRequest.getUsername());
+        if (existing != null && existing.isDeleted())
+            // the name stays in created_by/modified_by, the history and the audit, so it is never reused
+            throw new ItemAlreadyExistsException("The name '" + existing.getUsername()
+                    + "' belongs to a deleted user and stays reserved, so the history and the audit keep pointing to that user. Choose another name.");
+        if (existing != null)
             throw new ItemAlreadyExistsException(User.class, manageUserDtoRequest.getUsername());
 
         String email = User.normalizeEmail(manageUserDtoRequest.getEmail());
