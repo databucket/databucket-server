@@ -18,6 +18,10 @@ import {getGetOptions, getPostOptions} from "../../utils/MaterialTableHelper";
 import {fetchHelper, handleErrors} from "../../utils/FetchHelper";
 import {getToken} from "../../utils/ConfigurationStorage";
 
+// how often the dialog asks for the state of the import, and how many failed questions in a row it tolerates
+const POLL_INTERVAL = 1500;
+const POLL_MISSES = 5;
+
 // The same limit as the server (DatasetService)
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const FILE = '#file';
@@ -124,23 +128,48 @@ export default function DatasetImportDialog({project, onClose, onDone}) {
         }
     }
 
+    // the import runs on the server in the background (a large one takes longer than a proxy may wait for an
+    // answer): asked for its state until it's done; stops when the dialog goes away
+    const polling = useRef(null);
+    useEffect(() => () => clearTimeout(polling.current), []);
+
+    const failed = e => {
+        setWorking(false);
+        setError(typeof e === 'string' ? e : e.message);
+    }
+
+    const waitFor = (started, dataset, misses = 0) => {
+        polling.current = setTimeout(() =>
+            fetch(getBaseUrl(`manage/projects/${project.id}/dataset-imports/${started.id}`), getGetOptions())
+                .then(handleErrors)
+                .then(state => {
+                    if (state.state === 'DONE')
+                        onDone(project, dataset, state.rows);
+                    else if (state.state === 'FAILED')
+                        failed(state.message ?? 'The import failed');
+                    else
+                        waitFor(started, dataset);
+                })
+                // a lost answer (e.g. the network) doesn't stop the import on the server: ask again a few times
+                .catch(e => misses < POLL_MISSES ? waitFor(started, dataset, misses + 1) : failed(e)),
+            POLL_INTERVAL);
+    }
+
     const importDataset = () => {
         setWorking(true);
         setError(null);
+        const dataset = selected === FILE ? file : selected;
         const request = selected === FILE
-            ? fetch(getBaseUrl(`manage/projects/${project.id}/dataset`), {
+            ? fetch(getBaseUrl(`manage/projects/${project.id}/dataset?background=true`), {
                 method: 'POST',
                 headers: fetchHelper(getToken()),
                 body: file.text
             })
-            : fetch(getBaseUrl(`manage/projects/${project.id}/datasets/${selected.id}`), getPostOptions());
+            : fetch(getBaseUrl(`manage/projects/${project.id}/datasets/${selected.id}?background=true`), getPostOptions());
         request
             .then(handleErrors)
-            .then(result => onDone(project, selected === FILE ? file : selected, result.rows))
-            .catch(e => {
-                setWorking(false);
-                setError(typeof e === 'string' ? e : e.message);
-            });
+            .then(started => waitFor(started, dataset))
+            .catch(failed);
     }
 
     const canImport = !working && (selected === FILE ? file != null : selected != null);
@@ -226,7 +255,12 @@ export default function DatasetImportDialog({project, onClose, onDone}) {
                     Reserved data rows are reserved for you, and you join the teams of the dataset. The users of
                     the dataset are created if they don't exist yet, and get access to the project.
                 </Typography>
-                {working && <LinearProgress sx={{mt: 2}}/>}
+                {working && <>
+                    <LinearProgress sx={{mt: 2}}/>
+                    <Typography variant="body2" color="textSecondary" sx={{mt: 1}}>
+                        Importing… A large dataset (e.g. with a history) can take a minute.
+                    </Typography>
+                </>}
                 {error != null && <Alert severity="error" sx={{mt: 2, whiteSpace: 'pre-line'}}>{error}</Alert>}
             </DialogContent>
             <DialogActions>

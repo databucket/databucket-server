@@ -1,6 +1,7 @@
 package pl.databucket.server.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -8,6 +9,8 @@ import pl.databucket.server.dto.*;
 import pl.databucket.server.entity.Bucket;
 import pl.databucket.server.entity.Project;
 import pl.databucket.server.entity.User;
+import pl.databucket.server.exception.ItemNotFoundException;
+import pl.databucket.server.exception.ProjectNotEmptyException;
 import pl.databucket.server.logging.AuditLog;
 import pl.databucket.server.repository.ProjectRepository;
 import pl.databucket.server.repository.RoleRepository;
@@ -44,6 +47,11 @@ public class DatasetImporter {
     @Autowired private RoleRepository roleRepository;
     @Autowired private ProjectRepository projectRepository;
     @Autowired private BCryptPasswordEncoder passwordEncoder;
+    @Autowired private ProjectContentService projectContentService;
+    @Autowired private NamedParameterJdbcTemplate jdbcTemplate;
+
+    // the first key of the advisory lock of a project's import: "DBDI" (the second one is the project)
+    private static final int LOCK_KEY = 0x44424449;
 
     // the new ids of the dataset's objects, by the ids in the dataset
     static class Ids {
@@ -61,6 +69,15 @@ public class DatasetImporter {
     // the services throw checked exceptions too, which @Transactional alone would commit: a half-imported project
     @Transactional(rollbackFor = Exception.class)
     public int importDataset(DatasetDto dataset, User user, int projectId) throws Exception {
+        // one import of a project at a time, also with several instances: the second one waits here and then finds
+        // the project no longer empty
+        jdbcTemplate.getJdbcTemplate().execute("SELECT pg_advisory_xact_lock(" + LOCK_KEY + ", " + projectId + ")");
+        Project project = projectRepository.findByIdAndDeleted(projectId, false);
+        if (project == null)
+            throw new ItemNotFoundException(Project.class, projectId);
+        if (!projectContentService.isEmpty(projectId))
+            throw new ProjectNotEmptyException(project.getName(), "importing a dataset");
+
         Ids ids = new Ids();
 
         // nothing refers to an icon by its id: the objects keep a copy of the icon they use

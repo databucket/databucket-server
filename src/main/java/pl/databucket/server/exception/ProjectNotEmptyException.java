@@ -8,4 +8,9 @@ public class ProjectNotEmptyException extends Exception {
         super("The project '" + name + "' is not empty. Clear it before " + action + ".");
     }
 
+    // e.g. a dataset import still running in it
+    public ProjectNotEmptyException(String message) {
+        super(message);
+    }
+
 }

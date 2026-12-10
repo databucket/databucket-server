@@ -60,6 +60,8 @@ final class AuditContext {
      * scheduler (its threads) or the server itself (startup, imports).
      */
     static String source() {
+        if (AuditSource.get() != null)
+            return AuditSource.get();
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes) {
             HttpServletRequest request = attributes.getRequest();
             String path = request.getRequestURI();
