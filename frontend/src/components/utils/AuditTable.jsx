@@ -46,7 +46,7 @@ AuditTable.propTypes = {
     height: PropTypes.string
 };
 
-const ACTION_COLORS = {CREATE: 'success', UPDATE: 'info', DELETE: 'error'};
+const ACTION_COLORS = {CREATE: 'success', RESTORE: 'success', UPDATE: 'info', DELETE: 'error'};
 
 // an operation of the operation log (e.g. auth.signin, project.clear): its changes are details, not [before, after]
 const isOperation = event => event.action.includes('.');

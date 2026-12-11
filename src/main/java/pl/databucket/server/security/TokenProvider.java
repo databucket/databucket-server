@@ -39,6 +39,8 @@ public class TokenProvider implements Serializable {
     static final long PASSWORD_CHANGE_MINUTES = 15;
     static final String REQUESTED_PROJECTS = "req-p";
     static final String REQUESTED_MESSAGE = "req-m";
+    /** When the token was issued, in milliseconds (iat has whole seconds): compared with User.tokensValidFrom. */
+    static final String ISSUED_AT_MS = "iat-ms";
 
     // no default: each installation sets its own (JwtSecretCheck)
     @Value("${jwt.secret:}")
@@ -99,6 +101,7 @@ public class TokenProvider implements Serializable {
                 .claim(AUTHORITIES_KEY, authorities)
                 .claim(PROJECT_ID, projectId)
                 .issuedAt(new Date(now))
+                .claim(ISSUED_AT_MS, now)
                 .expiration(new Date(now + expireHours * 60 * 60 * 1000))
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
@@ -112,6 +115,7 @@ public class TokenProvider implements Serializable {
                 .claim(PASSWORD_CHANGE, true)
                 .claim(PROJECT_ID, 0)
                 .issuedAt(new Date(now))
+                .claim(ISSUED_AT_MS, now)
                 .expiration(new Date(now + PASSWORD_CHANGE_MINUTES * 60 * 1000))
                 .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
@@ -124,10 +128,28 @@ public class TokenProvider implements Serializable {
     public Boolean validateToken(String token, UserDetails userDetails) {
         try {
             final String username = getUsernameFromToken(token);
-            return (username.equals(userDetails.getUsername()) && !isTokenExpired(token));
+            return username.equals(userDetails.getUsername()) && !isTokenExpired(token)
+                    && !(userDetails instanceof CustomUserDetails details && issuedBefore(token, details.getTokensValidFrom()));
         } catch (JwtException | IllegalArgumentException e) {
             return false;
         }
+    }
+
+    /**
+     * Whether the token was issued before the given moment (a restored user's tokens from before the restore): by its
+     * time in milliseconds. A token without it (issued before 3.29.3) has only whole seconds in iat, so one of the
+     * same second can't be told apart: it is refused too, as a token from before the deletion must never work again.
+     */
+    boolean issuedBefore(String token, Date validFrom) {
+        if (validFrom == null)
+            return false;
+        Claims claims = getAllClaimsFromToken(token);
+        Number issuedAtMs = claims.get(ISSUED_AT_MS, Number.class);
+        if (issuedAtMs != null)
+            return issuedAtMs.longValue() < validFrom.getTime();
+        Date issuedAt = claims.getIssuedAt();
+        long validFromSecond = (validFrom.getTime() + 999) / 1000 * 1000;
+        return issuedAt == null || issuedAt.getTime() < validFromSecond;
     }
 
     public String packToJwts(String content) {

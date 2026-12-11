@@ -32,6 +32,7 @@ import {useTheme} from "@mui/material";
 import {handleErrors} from "../../utils/FetchHelper";
 import ResetPasswordDialog from "./ResetPasswordDialog";
 import DeleteUserDialog from "./DeleteUserDialog";
+import RestoreUserDialog from "./RestoreUserDialog";
 import RolesContext from "../../context/roles/RolesContext";
 import ManageUsersContext from "../../context/users/ManageUsersContext";
 import ProjectsContext from "../../context/projects/ProjectsContext";
@@ -63,6 +64,7 @@ export default function UsersTab() {
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
     const [resetPasswordDialog, setResetPasswordDialog] = useState({open: false, username: null});
     const [deleteUserDialog, setDeleteUserDialog] = useState({open: false, user: null});
+    const [restoreUserDialog, setRestoreUserDialog] = useState({open: false});
     const tableState = useTableState('management-users');
     const tableRef = createRef();
     const usersContext = useContext(ManageUsersContext);
@@ -201,18 +203,35 @@ export default function UsersTab() {
                                 return;
                             }
 
+                            const added = user => {
+                                addUser(convertNullValuesInObject(user, getManageUserMapper()));
+                                notifyProjects('USER', user.id, user['projectsIds']);
+                                resolve();
+                            };
                             fetch(getBaseUrl('manage/users'), getPostOptions(newData))
-                                .then(handleErrors)
+                                .then(response => response.status === 406
+                                    ? response.clone().json().catch(() => ({}))
+                                        .then(body => body.deletedUser ? body : handleErrors(response))
+                                    : handleErrors(response))
+                                .then(body => {
+                                    if (body.deletedUser) // the name of a deleted user: restore it? The row stays open until answered.
+                                        setRestoreUserDialog({
+                                            open: true, user: newData,
+                                            onRestored: user => {
+                                                setRestoreUserDialog({open: false});
+                                                added(user);
+                                            },
+                                            onCancel: () => {
+                                                setRestoreUserDialog({open: false});
+                                                reject();
+                                            }
+                                        });
+                                    else
+                                        added(body);
+                                })
                                 .catch(error => {
                                     setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
                                     reject();
-                                })
-                                .then((user) => {
-                                    if (user != null) {
-                                        addUser(convertNullValuesInObject(user, getManageUserMapper()));
-                                        notifyProjects('USER', user.id, user['projectsIds']);
-                                        resolve();
-                                    }
                                 });
                         }),
                     onRowUpdate: (newData, oldData) =>
@@ -272,6 +291,12 @@ export default function UsersTab() {
                     removeUser(user.id);
                     notifyProjects('USER', user.id, []);
                 }}
+            />
+            <RestoreUserDialog
+                open={restoreUserDialog.open}
+                user={restoreUserDialog.user}
+                onRestored={user => restoreUserDialog.onRestored(user)}
+                onCancel={() => restoreUserDialog.onCancel()}
             />
             <MessageBox
                 config={messageBox}

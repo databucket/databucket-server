@@ -35,7 +35,7 @@ public final class AuditChanges {
 
     // fields that change without anybody changing the object
     private static final Map<String, Set<String>> IGNORED = Map.of(
-            "User", Set.of("lastSendEmailForgotPasswordLinkDate", "lastSendEmailTempPasswordDate"),
+            "User", Set.of("lastSendEmailForgotPasswordLinkDate", "lastSendEmailTempPasswordDate", "tokensValidFrom"),
             "TaskSchedule", Set.of("nextRunAt", "lastRunAt", "lastStatus", "lastCount", "lastMessage", "failures"));
 
     private static final Pattern SECRET = Pattern.compile("(?i).*(password|secret|token|hash).*");

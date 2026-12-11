@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import pl.databucket.server.dto.AuthReqDTO;
 import pl.databucket.server.dto.ManageUserDtoRequest;
 import pl.databucket.server.dto.ManageUserDtoResponse;
+import pl.databucket.server.exception.DeletedUserNameException;
 import pl.databucket.server.exception.ExceptionFormatter;
 import pl.databucket.server.exception.ItemAlreadyExistsException;
 import pl.databucket.server.exception.ItemAlreadyUsedException;
@@ -16,7 +17,9 @@ import pl.databucket.server.exception.SomeItemsNotFoundException;
 import pl.databucket.server.service.ManageUserService;
 
 import jakarta.validation.Valid;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Hidden
 @PreAuthorize("hasRole('SUPER')")
@@ -30,11 +33,21 @@ public class ManageUserController {
 
     private final ExceptionFormatter exceptionFormatter = new ExceptionFormatter(ManageUserController.class);
 
+    /**
+     * Creates a user. The name of a deleted user is refused with {@code deletedUser: true} in the answer; with
+     * {@code restore=true} that user is brought back with the values of the request instead.
+     */
     @PostMapping
-    public ResponseEntity<?> createUser(@Valid @RequestBody ManageUserDtoRequest manageUserDtoRequest) {
+    public ResponseEntity<?> createUser(@Valid @RequestBody ManageUserDtoRequest manageUserDtoRequest,
+                                        @RequestParam(required = false, defaultValue = "false") boolean restore) {
         try {
-            ManageUserDtoResponse manageUserDtoResponse = manageUserService.createUser(manageUserDtoRequest);
+            ManageUserDtoResponse manageUserDtoResponse = manageUserService.createUser(manageUserDtoRequest, restore);
             return new ResponseEntity<>(manageUserDtoResponse, HttpStatus.CREATED);
+        } catch (DeletedUserNameException e) {
+            ResponseEntity<Map<String, Object>> response = exceptionFormatter.customException(e, HttpStatus.NOT_ACCEPTABLE);
+            Map<String, Object> body = new HashMap<>(response.getBody());
+            body.put("deletedUser", true);
+            return new ResponseEntity<>(body, response.getStatusCode());
         } catch (ItemAlreadyExistsException e) {
             return exceptionFormatter.customException(e, HttpStatus.NOT_ACCEPTABLE);
         } catch (IllegalArgumentException e) {

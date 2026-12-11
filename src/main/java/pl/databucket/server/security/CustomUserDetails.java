@@ -6,6 +6,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
+import java.util.Date;
 
 @Getter
 @Setter
@@ -17,6 +18,8 @@ public class CustomUserDetails implements UserDetails {
     private Integer projectId;
     private Boolean enabled;
     private boolean superUser;
+    /** Tokens issued before it are refused (a restored user); null = no limit. */
+    private Date tokensValidFrom;
 
     public CustomUserDetails(String username,
                              String password,

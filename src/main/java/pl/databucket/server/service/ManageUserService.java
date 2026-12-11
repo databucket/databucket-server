@@ -18,6 +18,7 @@ import pl.databucket.server.dto.SignUpDtoRequest;
 import pl.databucket.server.entity.Project;
 import pl.databucket.server.entity.Role;
 import pl.databucket.server.entity.User;
+import pl.databucket.server.exception.DeletedUserNameException;
 import pl.databucket.server.exception.ForbiddenRepetitionException;
 import pl.databucket.server.exception.ItemAlreadyExistsException;
 import pl.databucket.server.exception.ItemAlreadyUsedException;
@@ -74,36 +75,65 @@ public class ManageUserService {
 
     @Transactional
     public ManageUserDtoResponse createUser(ManageUserDtoRequest manageUserDtoRequest) throws ItemAlreadyExistsException, SomeItemsNotFoundException {
+        return createUser(manageUserDtoRequest, false);
+    }
+
+    /**
+     * Creates a user, or with {@code restore} brings back the deleted user of that name with the values of the
+     * request, as if it were created: the same row, so its name in created_by, modified_by, reserved_by, the history
+     * and the audit points to it again. The password stays the random one from the deletion (the admin resets it as
+     * for a new user) and the tokens issued before the restore stay refused.
+     *
+     * @throws DeletedUserNameException when the name belongs to a deleted user and {@code restore} isn't set
+     */
+    @Transactional
+    public ManageUserDtoResponse createUser(ManageUserDtoRequest manageUserDtoRequest, boolean restore) throws ItemAlreadyExistsException, SomeItemsNotFoundException {
         User existing = userRepository.findByUsername(manageUserDtoRequest.getUsername());
-        if (existing != null && existing.isDeleted())
-            // the name stays in created_by/modified_by, the history and the audit, so it is never reused
-            throw new ItemAlreadyExistsException("The name '" + existing.getUsername()
-                    + "' belongs to a deleted user and stays reserved, so the history and the audit keep pointing to that user. Choose another name.");
-        if (existing != null)
+        boolean restoring = existing != null && existing.isDeleted();
+        if (restoring && !restore)
+            // the name stays in created_by/modified_by, the history and the audit, so it isn't given to anyone else
+            throw new DeletedUserNameException(existing.getUsername());
+        if (existing != null && !restoring)
             throw new ItemAlreadyExistsException(User.class, manageUserDtoRequest.getUsername());
 
         String email = User.normalizeEmail(manageUserDtoRequest.getEmail());
         if (email != null && userRepository.existsByEmailIgnoreCase(email))
             throw new ItemAlreadyExistsException(User.class, "email", email);
 
-        User newUser = new User();
-        newUser.setUsername(manageUserDtoRequest.getUsername());
-        newUser.setEmail(manageUserDtoRequest.getEmail());
-        newUser.setDescription(manageUserDtoRequest.getDescription());
-        newUser.setEnabled(manageUserDtoRequest.isEnabled());
-        newUser.setExpirationDate(manageUserDtoRequest.getExpirationDate());
+        User user;
+        if (restoring) {
+            user = existing;
+            user.setDeleted(false);
+            user.setChangePassword(true);
+            user.setLastSendEmailForgotPasswordLinkDate(null);
+            user.setLastSendEmailTempPasswordDate(null);
+            user.setTokensValidFrom(new Date());
+            user.setRoles(new HashSet<>());
+            user.setTeams(new HashSet<>());
+        } else {
+            user = new User();
+            user.setUsername(manageUserDtoRequest.getUsername());
+        }
+        user.setEmail(manageUserDtoRequest.getEmail());
+        user.setDescription(manageUserDtoRequest.getDescription());
+        user.setEnabled(manageUserDtoRequest.isEnabled());
+        user.setExpirationDate(manageUserDtoRequest.getExpirationDate());
 
         if (manageUserDtoRequest.getRolesIds() != null)
-            newUser.setRoles(new HashSet<>(roleRepository.findAllById(singleRole(manageUserDtoRequest.getRolesIds()))));
+            user.setRoles(new HashSet<>(roleRepository.findAllById(singleRole(manageUserDtoRequest.getRolesIds()))));
 
+        user.setProjects(new HashSet<>());
         if (manageUserDtoRequest.getProjectsIds() != null) {
             List<Project> projects = projectRepository.findAllByDeletedAndIdIn(false, manageUserDtoRequest.getProjectsIds());
-            newUser.setProjects(new HashSet<>(projects));
+            user.setProjects(new HashSet<>(projects));
         }
 
-        User saved = userRepository.save(newUser);
+        User saved = userRepository.save(user);
 
-        AuditLog.log("user.create", "id={} name={}", saved.getId(), saved.getUsername());
+        if (restoring)
+            AuditLog.log("user.restore", "id={} name={}", saved.getId(), saved.getUsername());
+        else
+            AuditLog.log("user.create", "id={} name={}", saved.getId(), saved.getUsername());
 
         return toDto(saved);
     }
