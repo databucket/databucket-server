@@ -102,6 +102,7 @@ public class UserService implements UserDetailsService {
         CustomUserDetails details = new CustomUserDetails(user.getUsername(), user.getPassword(), getAuthority(user),
                 true, user.isSuperUser());
         details.setProjectId(projectId);
+        details.setTokensValidFrom(user.getTokensValidFrom());
         return details;
     }
 

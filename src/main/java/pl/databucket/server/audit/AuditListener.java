@@ -21,7 +21,7 @@ import java.util.*;
 
 /**
  * Records the changes of the settings and management objects (audit_events): created, changed and deleted (soft
- * deletes too: deleted false -> true), with the properties that changed, and the changes of their links to other
+ * deletes too: deleted false -> true; true -> false = RESTORE), with the properties that changed, and the changes of their links to other
  * objects (many-to-many, e.g. the users of a team, the roles of a user) as the lists of names before and after. All
  * changes of one object in a transaction become one event. The events of a transaction are written with plain SQL on
  * its connection just before it commits, so a change and its record are committed together (and a rolled back change
@@ -110,6 +110,9 @@ public class AuditListener implements PostInsertEventListener, PostUpdateEventLi
             audit.changes.clear();
             return;
         }
+        // a deleted user brought back (created again under its name): RESTORE, with the values it got
+        if (deleted >= 0 && before != null && Boolean.TRUE.equals(before[deleted]) && !Boolean.TRUE.equals(after[deleted]))
+            audit.action = "RESTORE";
         if (audit.action == null)
             audit.action = "UPDATE";
         if (!"DELETE".equals(audit.action))

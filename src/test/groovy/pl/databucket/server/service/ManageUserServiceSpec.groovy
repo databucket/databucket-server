@@ -4,6 +4,7 @@ import pl.databucket.server.dto.ManageUserDtoRequest
 import pl.databucket.server.entity.Project
 import pl.databucket.server.entity.Role
 import pl.databucket.server.entity.User
+import pl.databucket.server.exception.DeletedUserNameException
 import pl.databucket.server.exception.ItemAlreadyExistsException
 import pl.databucket.server.exception.ItemAlreadyUsedException
 import org.springframework.jdbc.core.RowMapper
@@ -97,12 +98,91 @@ class ManageUserServiceSpec extends Specification {
         then:
         def e = thrown(ItemAlreadyExistsException)
         e.message.contains(expected)
+        (e instanceof DeletedUserNameException) == deleted
         0 * userRepository.save(_)
 
         where:
         state       | deleted || expected
         "a deleted" | true    || "belongs to a deleted user and stays reserved"
         "an active" | false   || "name 'john' already exists"
+    }
+
+    def "should refuse to restore an active user"() {
+        given:
+        def existing = new User(); existing.username = "john"
+        userRepository.findByUsername("john") >> existing
+
+        when:
+        manageUserService.createUser(new ManageUserDtoRequest(username: "john"), true)
+
+        then:
+        def e = thrown(ItemAlreadyExistsException)
+        !(e instanceof DeletedUserNameException)
+        0 * userRepository.save(_)
+    }
+
+    def "should restore a deleted user with the values of the request, the same row, tokens from before refused"() {
+        given: "a deleted user"
+        def john = user(7, "john")
+        john.deleted = true; john.enabled = false; john.email = null; john.password = "random"
+        john.projects = [] as Set; john.changePassword = false
+        john.lastSendEmailTempPasswordDate = new Date(0)
+        userRepository.findByUsername("john") >> john
+        userRepository.existsByEmailIgnoreCase("john@example.com") >> false
+        def member = new Role(); member.id = 3 as short; member.name = "MEMBER"
+        roleRepository.findAllById([3 as short] as Set) >> [member]
+        def project = new Project(); project.id = 10
+        projectRepository.findAllByDeletedAndIdIn(false, [10] as Set) >> [project]
+        def before = new Date()
+
+        when: "it is created again with restore"
+        def dto = manageUserService.createUser(new ManageUserDtoRequest(username: "john", email: "john@example.com",
+                description: "back", enabled: true, rolesIds: [3 as short] as Set, projectsIds: [10] as Set), true)
+
+        then: "the same user is saved, undeleted, with the new values"
+        1 * userRepository.save(john) >> john
+        0 * userRepository.save({ it != john })
+        dto.id == 7
+        !john.deleted
+        john.enabled
+        john.email == "john@example.com"
+        john.description == "back"
+        john.roles == [member] as Set
+        john.projects == [project] as Set
+
+        and: "the password stays the random one and must be changed, tokens from before the restore are refused"
+        john.password == "random"
+        john.changePassword
+        john.lastSendEmailTempPasswordDate == null
+        john.tokensValidFrom != null && !john.tokensValidFrom.before(before)
+    }
+
+    def "should refuse to restore a deleted user with an email in use"() {
+        given:
+        def john = user(7, "john")
+        john.deleted = true
+        userRepository.findByUsername("john") >> john
+        userRepository.existsByEmailIgnoreCase("anna@example.com") >> true
+
+        when:
+        manageUserService.createUser(new ManageUserDtoRequest(username: "john", email: "anna@example.com"), true)
+
+        then:
+        thrown(ItemAlreadyExistsException)
+        john.deleted
+        0 * userRepository.save(_)
+    }
+
+    def "should create a new user when restore is set but the name is free"() {
+        given:
+        userRepository.findByUsername("john") >> null
+
+        when:
+        def dto = manageUserService.createUser(new ManageUserDtoRequest(username: "john", enabled: true), true)
+
+        then:
+        1 * userRepository.save({ it.username == "john" && it.tokensValidFrom == null && !it.deleted }) >> { User u -> u }
+        dto.username == "john"
     }
 
     def "should reject creating a user with an email already in use"() {

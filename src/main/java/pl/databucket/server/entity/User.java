@@ -62,6 +62,14 @@ public class User extends Auditable<String> implements Serializable {
     @Column(nullable = false)
     private boolean deleted = false;
 
+    /**
+     * Tokens issued before this moment are refused (set when a deleted user is restored, so a token of the account
+     * from before its deletion doesn't work again). Null = no limit.
+     */
+    @Column(name = "tokens_valid_from")
+    @Temporal(TemporalType.TIMESTAMP)
+    private Date tokensValidFrom;
+
     @Column(name = "expiration_date")
     @Temporal(TemporalType.TIMESTAMP)
     private Date expirationDate;
