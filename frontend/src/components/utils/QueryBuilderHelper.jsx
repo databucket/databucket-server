@@ -4,7 +4,7 @@ import {
     Utils as QbUtils
 } from '@react-awesome-query-builder/mui';
 import React, {useState} from "react";
-import {Box, IconButton, styled, TextField, Tooltip, Typography} from "@mui/material";
+import {alpha, Box, IconButton, styled, TextField, Tooltip, Typography} from "@mui/material";
 import {Event as CalendarIcon, Update as RelativeIcon} from "@mui/icons-material";
 import './../styles/query-builder-styles.css';
 import {isRelative, isValidRelative, withRelativeDateFormats} from "../../utils/RelativeDate";
@@ -75,14 +75,27 @@ export const renderResult = ({tree, config}) => {
     } else return (<div/>);
 };
 
+// The theme here is the one of the builder's own MUI provider: config.settings.theme.mui (createConfig), so every
+// createConfig call needs the current theme, or the rules get the light default inside a dark dialog.
 const StyledBuilder = styled('div')(({theme}) => ({
     "& .rule": {
         backgroundColor: theme.palette.background.paper
     },
-    //
-    // "& .group": {
-    //     backgroundColor: alpha(theme.palette.text.primary, 0.5)
-    // },
+    // query-builder-styles.css has the light colours of the library; in the dark theme the groups take the colour of
+    // the dialog (a little lighter) and the tree lines the colour of the text
+    ...(theme.palette.mode === 'dark' && {
+        "&.query-builder-container .group": {
+            backgroundColor: alpha(theme.palette.text.primary, 0.06),
+            borderColor: alpha(theme.palette.text.primary, 0.25)
+        },
+        "&.query-builder-container .rule_group": {
+            backgroundColor: alpha(theme.palette.text.primary, 0.04),
+            borderColor: alpha(theme.palette.text.primary, 0.15)
+        },
+        "&.query-builder-container .group-or-rule-container > .group-or-rule::before, &.query-builder-container .group-or-rule-container > .group-or-rule::after, &.query-builder-container .group--header::before": {
+            borderColor: alpha(theme.palette.text.primary, 0.5)
+        }
+    })
 }));
 
 

@@ -237,7 +237,7 @@ export default function RichFilterDialog(props) {
 
     const onFilterSelected = (filter) => {
         const properties = getMergedProperties(getClassProperties(), filter.configuration.properties);
-        const config = createConfig(properties, bucketTags, accessContext.users, accessContext.enums);
+        const config = createConfig(properties, bucketTags, accessContext.users, accessContext.enums, theme);
         const tree = QbUtils.checkTree(
             getInitialTree(filter.configuration.logic, filter.configuration.tree, config), config);
         setState({
@@ -297,7 +297,7 @@ export default function RichFilterDialog(props) {
     }
 
     const setProperties = (properties) => {
-        const config = createConfig(properties, bucketTags, accessContext.users, accessContext.enums);
+        const config = createConfig(properties, bucketTags, accessContext.users, accessContext.enums, theme);
         const disabledRulesLogic = makeRulesDisabled(props.activeLogic);
         let tree = QbUtils.checkTree(getInitialTree(disabledRulesLogic, null, config), config);
         setState({
