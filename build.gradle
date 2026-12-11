@@ -1,7 +1,7 @@
 plugins {
     id 'java'
     id 'groovy'
-    id 'org.springframework.boot' version '3.5.12'
+    id 'org.springframework.boot' version '3.5.16'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'com.github.node-gradle.node' version '7.1.0'
 }
@@ -27,6 +27,12 @@ configurations {
 repositories {
     mavenCentral()
 }
+
+// Security fixes newer than the versions of Spring Boot 3.5.16 (#340; the 3.5 line no longer gets them all).
+// Remove an override only when Spring Boot brings that version or newer - check with OSV (osv.dev) first.
+ext['tomcat.version'] = '10.1.63'
+ext['jackson-bom.version'] = '2.21.9'
+ext['log4j2.version'] = '2.25.6'
 
 jar {
     enabled = false
