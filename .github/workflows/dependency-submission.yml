@@ -1,0 +1,31 @@
+# Submits the Java dependencies resolved by Gradle to the dependency graph of the repository, so that Dependabot
+# reports their security advisories too (#340). GitHub reads the npm dependencies from frontend/package-lock.json by
+# itself, but cannot read the versions of a Gradle build (Spring Boot BOMs, overrides in build.gradle, transitive
+# dependencies) - those are known only after Gradle resolves them.
+#
+# Only resolves the dependency configurations: nothing is compiled, so the frontend is not built.
+name: Dependency submission
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dependency-submission:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Submit the Gradle dependencies
+        uses: gradle/actions/dependency-submission@v6
