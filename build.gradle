@@ -1,3 +1,18 @@
+// Security fixes in the classpath of the Gradle plugins (the Spring Boot plugin brings them for building OCI images,
+// unused here). They never get into the jar, but the dependency graph of GitHub reports them (#340).
+buildscript {
+    dependencies {
+        constraints {
+            classpath 'com.fasterxml.jackson.core:jackson-databind:2.21.9'
+            classpath 'com.fasterxml.jackson.core:jackson-core:2.21.9'
+            classpath 'org.apache.commons:commons-lang3:3.18.0'
+            classpath 'org.apache.httpcomponents.client5:httpclient5:5.6.6'
+            classpath 'org.apache.httpcomponents.core5:httpcore5:5.4.4'
+            classpath 'org.apache.httpcomponents.core5:httpcore5-h2:5.4.4'
+        }
+    }
+}
+
 plugins {
     id 'java'
     id 'groovy'
@@ -33,6 +48,7 @@ repositories {
 ext['tomcat.version'] = '10.1.63'
 ext['jackson-bom.version'] = '2.21.9'
 ext['log4j2.version'] = '2.25.6'
+ext['commons-lang3.version'] = '3.18.0'
 
 jar {
     enabled = false
@@ -61,7 +77,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-mail'
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.13'
 
-    implementation 'org.postgresql:postgresql:42.7.10'
+    implementation 'org.postgresql:postgresql:42.7.15'
     implementation 'io.jsonwebtoken:jjwt-api:0.13.0'
     runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.13.0'
     runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.13.0'
