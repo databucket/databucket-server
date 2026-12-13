@@ -87,7 +87,7 @@ public class BucketController {
     public ResponseEntity<?> deleteBucket(@PathVariable long bucketId) {
         try {
             DeadlockRetry.run(() -> bucketService.deleteBucket(bucketId));
-            return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         } catch (ItemNotFoundException e) {
             return exceptionFormatter.customException(e, HttpStatus.NOT_FOUND);
         } catch (Exception ee) {

@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonDeserializer;
-import org.springframework.boot.autoconfigure.jackson.Jackson2ObjectMapperBuilderCustomizer;
+import org.springframework.boot.jackson2.autoconfigure.Jackson2ObjectMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -19,7 +19,7 @@ import java.util.Date;
 
 /**
  * Dates in the JSON of the API. They are written as before, {@code yyyy-MM-dd'T'HH:mm:ss.SSS'Z'} in UTC
- * ({@code spring.jackson.date-format}), but read as any ISO 8601 time stamp: with or without fractions of a second
+ * ({@code spring.jackson2.date-format}), but read as any ISO 8601 time stamp: with or without fractions of a second
  * (more digits than milliseconds are cut), with Z or an offset, or a date alone (midnight UTC); also milliseconds since
  * 1970. The date format alone refused "2030-01-01T00:00:00Z" and, being lenient, read ".123456789Z" as 123456789
  * milliseconds, moving the date by days without an error.

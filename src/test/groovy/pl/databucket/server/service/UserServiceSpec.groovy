@@ -5,7 +5,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContext
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.core.userdetails.UsernameNotFoundException
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
+import org.springframework.security.crypto.password.PasswordEncoder
 import pl.databucket.server.configuration.ApplicationConfiguration
 import pl.databucket.server.configuration.Constants
 import pl.databucket.server.dto.ChangePasswordDtoRequest
@@ -30,7 +30,7 @@ class UserServiceSpec extends Specification {
     UserRepository userRepository = Mock()
     ProjectRepository projectRepository = Mock()
     TeamRepository teamRepository = Mock()
-    BCryptPasswordEncoder bcryptEncoder = Mock()
+    PasswordEncoder bcryptEncoder = Mock()
     TeamService teamService = Mock()
 
     @Subject

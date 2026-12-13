@@ -88,7 +88,7 @@ public class ManageUserController {
     public ResponseEntity<?> deleteUser(@PathVariable long id) {
         try {
             manageUserService.deleteUser(id);
-            return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         } catch (ItemAlreadyUsedException e) {
             return exceptionFormatter.customException(e, HttpStatus.CONFLICT);
         } catch (IllegalArgumentException e) {
@@ -102,7 +102,7 @@ public class ManageUserController {
     public ResponseEntity<?> resetPassword(@Valid @RequestBody AuthReqDTO authDtoRequest) {
         try {
             manageUserService.resetAndSendPassword(authDtoRequest);
-            return new ResponseEntity<>(null, HttpStatus.OK);
+            return new ResponseEntity<>(HttpStatus.OK);
         } catch (IllegalArgumentException e1) {
             return exceptionFormatter.customException(e1, HttpStatus.NOT_ACCEPTABLE);
         }

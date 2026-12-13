@@ -71,7 +71,7 @@ public class TaskScheduleController {
     public ResponseEntity<?> deleteSchedule(@PathVariable long id) {
         try {
             scheduleService.deleteSchedule(id);
-            return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         } catch (Exception e) {
             return error(e);
         }

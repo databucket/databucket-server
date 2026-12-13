@@ -74,7 +74,7 @@ public class DataClassController {
     public ResponseEntity<?> deleteDataClass(@PathVariable("classId") long classId) {
         try {
             dataClassService.deleteDataClass(classId);
-            return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         } catch (ItemNotFoundException e) {
             return exceptionFormatter.customException(e, HttpStatus.NOT_FOUND);
         } catch (ItemAlreadyUsedException e) {

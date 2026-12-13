@@ -1,22 +1,7 @@
-// Security fixes in the classpath of the Gradle plugins (the Spring Boot plugin brings them for building OCI images,
-// unused here). They never get into the jar, but the dependency graph of GitHub reports them (#340).
-buildscript {
-    dependencies {
-        constraints {
-            classpath 'com.fasterxml.jackson.core:jackson-databind:2.21.9'
-            classpath 'com.fasterxml.jackson.core:jackson-core:2.21.9'
-            classpath 'org.apache.commons:commons-lang3:3.18.0'
-            classpath 'org.apache.httpcomponents.client5:httpclient5:5.6.6'
-            classpath 'org.apache.httpcomponents.core5:httpcore5:5.4.4'
-            classpath 'org.apache.httpcomponents.core5:httpcore5-h2:5.4.4'
-        }
-    }
-}
-
 plugins {
     id 'java'
     id 'groovy'
-    id 'org.springframework.boot' version '3.5.16'
+    id 'org.springframework.boot' version '4.2.0'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'com.github.node-gradle.node' version '7.1.0'
 }
@@ -43,12 +28,8 @@ repositories {
     mavenCentral()
 }
 
-// Security fixes newer than the versions of Spring Boot 3.5.16 (#340; the 3.5 line no longer gets them all).
-// Remove an override only when Spring Boot brings that version or newer - check with OSV (osv.dev) first.
-ext['tomcat.version'] = '10.1.63'
-ext['jackson-bom.version'] = '2.21.9'
-ext['log4j2.version'] = '2.25.6'
-ext['commons-lang3.version'] = '3.18.0'
+// Groovy of the tests: Spring Boot 4.2 manages Groovy 5, Spock runs here on Groovy 4
+ext['groovy.version'] = '4.0.33'
 
 jar {
     enabled = false
@@ -69,23 +50,25 @@ bootJar {
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-log4j2'
-    implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-security'
-    implementation 'org.springframework.boot:spring-boot-starter-oauth2-client'
+    implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-client'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework.boot:spring-boot-starter-mail'
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.13'
+    // Jackson 2 kept for now (Spring Boot 4 defaults to Jackson 3): the move to Jackson 3 is a separate step
+    implementation 'org.springframework.boot:spring-boot-jackson2'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0'
 
-    implementation 'org.postgresql:postgresql:42.7.15'
+    implementation 'org.postgresql:postgresql'
     implementation 'io.jsonwebtoken:jjwt-api:0.13.0'
     runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.13.0'
     runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.13.0'
     implementation 'org.modelmapper:modelmapper:3.2.6'
     implementation 'com.lmax:disruptor:4.0.0'
     implementation 'commons-io:commons-io:2.21.0'
-    // MCP server for AI agents (/mcp); Spring AI 1.1 is the line for Spring Boot 3.5 (2.x needs Spring Boot 4)
-    implementation platform('org.springframework.ai:spring-ai-bom:1.1.8')
+    // MCP server for AI agents (/mcp); Spring AI 2.x is the line for Spring Boot 4
+    implementation platform('org.springframework.ai:spring-ai-bom:2.1.0')
     implementation 'org.springframework.ai:spring-ai-starter-mcp-server-webmvc'
     // random test data (MCP generate_data)
     implementation 'net.datafaker:datafaker:2.7.0'
@@ -95,11 +78,14 @@ dependencies {
 
     // Spock Framework + Groovy for testing
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation platform('org.spockframework:spock-bom:2.4-M4-groovy-4.0')
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+    testImplementation platform('org.spockframework:spock-bom:2.5-groovy-4.0')
     testImplementation 'org.spockframework:spock-core'
     testImplementation 'org.spockframework:spock-spring'
-    testImplementation 'org.apache.groovy:groovy:4.0.24'
-    testRuntimeOnly 'com.h2database:h2:2.2.224'
+    testImplementation 'org.apache.groovy:groovy'
+    testRuntimeOnly 'com.h2database:h2'
 }
 
 test {

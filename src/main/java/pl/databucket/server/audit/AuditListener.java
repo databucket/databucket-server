@@ -1,12 +1,12 @@
 package pl.databucket.server.audit;
 
-import org.hibernate.action.spi.BeforeTransactionCompletionProcess;
 import org.hibernate.collection.spi.PersistentCollection;
 import org.hibernate.engine.spi.CollectionEntry;
 import org.hibernate.persister.collection.AbstractCollectionPersister;
 import org.hibernate.persister.collection.CollectionPersister;
 import org.hibernate.persister.entity.AbstractEntityPersister;
 import org.hibernate.engine.spi.SharedSessionContractImplementor;
+import org.hibernate.engine.spi.TransactionCompletionCallbacks;
 import org.hibernate.event.spi.*;
 import org.hibernate.persister.entity.EntityPersister;
 import org.hibernate.type.Type;
@@ -64,11 +64,11 @@ public class AuditListener implements PostInsertEventListener, PostUpdateEventLi
     }
 
     /** The events of a session's transaction, by object; written just before the commit. */
-    private static final class Batch implements BeforeTransactionCompletionProcess {
+    private static final class Batch implements TransactionCompletionCallbacks.BeforeCompletionCallback {
         final Map<String, Event> events = new LinkedHashMap<>();
 
         @Override
-        public void doBeforeTransactionCompletion(org.hibernate.engine.spi.SessionImplementor session) {
+        public void doBeforeTransactionCompletion(SharedSessionContractImplementor session) {
             BATCHES.remove(session);
             for (Event event : events.values())
                 if (!("UPDATE".equals(event.action) && event.changes.isEmpty()))
@@ -285,14 +285,14 @@ public class AuditListener implements PostInsertEventListener, PostUpdateEventLi
 
     // ------------------------------------------------------------------ batching
 
-    private static Event event(EventSource session, String type, Object id) {
+    private static Event event(SharedSessionContractImplementor session, String type, Object id) {
         Batch batch;
         synchronized (BATCHES) {
             batch = BATCHES.get(session);
             if (batch == null) {
                 batch = new Batch();
                 BATCHES.put(session, batch);
-                session.getActionQueue().registerProcess(batch);
+                session.getTransactionCompletionCallbacks().registerCallback(batch);
             }
         }
         return batch.events.computeIfAbsent(type + "#" + id, key -> new Event(type, String.valueOf(id)));
