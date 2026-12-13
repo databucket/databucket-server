@@ -1,14 +1,14 @@
 package pl.databucket.server.configuration;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonDeserializer;
-import org.springframework.boot.jackson2.autoconfigure.Jackson2ObjectMapperBuilderCustomizer;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.databind.ValueDeserializer;
+import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.io.IOException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -19,7 +19,7 @@ import java.util.Date;
 
 /**
  * Dates in the JSON of the API. They are written as before, {@code yyyy-MM-dd'T'HH:mm:ss.SSS'Z'} in UTC
- * ({@code spring.jackson2.date-format}), but read as any ISO 8601 time stamp: with or without fractions of a second
+ * ({@code spring.jackson.date-format}), but read as any ISO 8601 time stamp: with or without fractions of a second
  * (more digits than milliseconds are cut), with Z or an offset, or a date alone (midnight UTC); also milliseconds since
  * 1970. The date format alone refused "2030-01-01T00:00:00Z" and, being lenient, read ".123456789Z" as 123456789
  * milliseconds, moving the date by days without an error.
@@ -28,14 +28,14 @@ import java.util.Date;
 public class JacksonConfiguration {
 
     @Bean
-    public Jackson2ObjectMapperBuilderCustomizer isoDates() {
-        return builder -> builder.deserializerByType(Date.class, new IsoDateDeserializer());
+    public JsonMapperBuilderCustomizer isoDates() {
+        return builder -> builder.addModule(new SimpleModule("iso-dates").addDeserializer(Date.class, new IsoDateDeserializer()));
     }
 
-    public static class IsoDateDeserializer extends JsonDeserializer<Date> {
+    public static class IsoDateDeserializer extends ValueDeserializer<Date> {
 
         @Override
-        public Date deserialize(JsonParser parser, DeserializationContext context) throws IOException {
+        public Date deserialize(JsonParser parser, DeserializationContext context) {
             if (parser.currentToken() == JsonToken.VALUE_NUMBER_INT)
                 return new Date(parser.getLongValue());
             String text = parser.getValueAsString();

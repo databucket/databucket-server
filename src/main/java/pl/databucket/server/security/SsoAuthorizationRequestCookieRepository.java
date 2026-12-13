@@ -1,7 +1,8 @@
 package pl.databucket.server.security;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import pl.databucket.server.configuration.Json;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -35,7 +36,7 @@ public class SsoAuthorizationRequestCookieRepository implements AuthorizationReq
     // keeps these signatures apart from anything else signed with the same secret
     private static final String SIGNATURE_CONTEXT = "sso-authorization-request:";
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = Json.MAPPER;
     private final byte[] key;
 
     public SsoAuthorizationRequestCookieRepository(String secret) {

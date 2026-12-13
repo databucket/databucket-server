@@ -1,7 +1,7 @@
 package pl.databucket.server.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -35,7 +35,7 @@ public class DatasetHistoryMaker {
      * @return the number of changes made
      */
     public int makeHistory(DatasetHistoryDto history, Map<String, Bucket> buckets, Map<Long, Long> tagIds, String importer)
-            throws JsonProcessingException {
+            throws JacksonException {
         // counted back from the start of the day of the import: times of a day (e.g. working hours) stay as in the file
         LocalDateTime now = LocalDate.now().atStartOfDay();
         Timestamp created = Timestamp.valueOf(now.minus(Duration.parse(history.getSince())));

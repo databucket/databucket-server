@@ -1,7 +1,7 @@
 package pl.databucket.server.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -9,8 +9,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.databucket.server.dto.*;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -87,11 +85,7 @@ public class DatasetExporter {
     }
 
     private Map<String, Object> properties(String json) {
-        try {
-            return objectMapper.readValue(json, PROPERTIES);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return objectMapper.readValue(json, PROPERTIES);
     }
 
     /**

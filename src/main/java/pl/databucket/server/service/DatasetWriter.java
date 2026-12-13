@@ -1,11 +1,11 @@
 package pl.databucket.server.service;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.core.util.DefaultIndenter;
-import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
-import com.fasterxml.jackson.core.util.Separators;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ObjectWriter;
+import tools.jackson.core.util.DefaultIndenter;
+import tools.jackson.core.util.DefaultPrettyPrinter;
+import tools.jackson.core.util.Separators;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectWriter;
 import pl.databucket.server.dto.*;
 
 import java.io.IOException;
@@ -34,13 +34,14 @@ public final class DatasetWriter {
     private final ObjectWriter compact;
 
     public DatasetWriter(ObjectMapper objectMapper) {
-        ObjectMapper mapper = objectMapper.copy();
         // only on the dataset's objects, never on maps: data properties may have keys like "createdBy"
-        OBJECTS.forEach(type -> mapper.addMixIn(type, WithoutUsersAndAudit.class));
+        var builder = objectMapper.rebuild();
+        OBJECTS.forEach(type -> builder.addMixIn(type, WithoutUsersAndAudit.class));
+        ObjectMapper mapper = builder.build();
 
         DefaultIndenter indenter = new DefaultIndenter("  ", NL);
         Separators separators = Separators.createDefaultInstance()
-                .withObjectFieldValueSpacing(Separators.Spacing.AFTER)
+                .withObjectNameValueSpacing(Separators.Spacing.AFTER)
                 .withObjectEmptySeparator("")
                 .withArrayEmptySeparator("");
         DefaultPrettyPrinter printer = new DefaultPrettyPrinter()
@@ -48,7 +49,7 @@ public final class DatasetWriter {
         printer.indentObjectsWith(indenter);
         printer.indentArraysWith(indenter);
 
-        this.objects = mapper.writer(printer);
+        this.objects = mapper.writer().with(printer);
         this.compact = mapper.writer();
     }
 

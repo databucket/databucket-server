@@ -1,8 +1,8 @@
 package pl.databucket.server.mcp;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -644,7 +644,7 @@ public class McpTools {
         }
     }
 
-    private String json(Object value) throws JsonProcessingException {
+    private String json(Object value) throws JacksonException {
         return objectMapper.writeValueAsString(value);
     }
 }

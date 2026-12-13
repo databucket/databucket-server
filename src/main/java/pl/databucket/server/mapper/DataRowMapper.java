@@ -1,8 +1,8 @@
 package pl.databucket.server.mapper;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import pl.databucket.server.configuration.Json;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
 import lombok.SneakyThrows;
 import org.postgresql.util.PGobject;
 import org.springframework.jdbc.core.RowMapper;
@@ -40,8 +40,8 @@ public final class DataRowMapper implements RowMapper<DataDTO> {
         return dataDto;
     }
 
-    public Map<String, Object> convertPGObjectToMap(PGobject source) throws JsonProcessingException {
-        return new ObjectMapper().readValue(source.getValue(), new TypeReference<Map<String, Object>>() {
+    public Map<String, Object> convertPGObjectToMap(PGobject source) throws JacksonException {
+        return Json.MAPPER.readValue(source.getValue(), new TypeReference<Map<String, Object>>() {
         });
     }
 }

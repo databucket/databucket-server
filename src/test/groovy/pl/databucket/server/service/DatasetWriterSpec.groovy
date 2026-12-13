@@ -1,6 +1,7 @@
 package pl.databucket.server.service
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import pl.databucket.server.configuration.Json
+import tools.jackson.databind.ObjectMapper
 import pl.databucket.server.dto.DataCreateDTO
 import pl.databucket.server.dto.DatasetDto
 import pl.databucket.server.dto.SvgDto
@@ -9,7 +10,7 @@ import spock.lang.Specification
 
 class DatasetWriterSpec extends Specification {
 
-    ObjectMapper objectMapper = new ObjectMapper()
+    ObjectMapper objectMapper = Json.MAPPER
     DatasetWriter writer = new DatasetWriter(objectMapper)
 
     DatasetDto demo() {

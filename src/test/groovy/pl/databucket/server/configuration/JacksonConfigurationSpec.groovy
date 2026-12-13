@@ -1,8 +1,8 @@
 package pl.databucket.server.configuration
 
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.exc.InvalidFormatException
-import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.exc.InvalidFormatException
+import tools.jackson.databind.json.JsonMapper
 import spock.lang.Specification
 import spock.lang.Unroll
 
@@ -17,11 +17,11 @@ class JacksonConfigurationSpec extends Specification {
     ObjectMapper mapper = mapper()
 
     private static ObjectMapper mapper() {
-        def builder = new Jackson2ObjectMapperBuilder()
-        // as spring.jackson.date-format in application.yaml
+        // as spring.jackson.use-jackson2-defaults and spring.jackson.date-format in application.yaml
+        def builder = JsonMapper.builderWithJackson2Defaults()
         def format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
         format.setTimeZone(TimeZone.getTimeZone('UTC'))
-        builder.dateFormat(format)
+        builder.defaultDateFormat(format)
         new JacksonConfiguration().isoDates().customize(builder)
         builder.build()
     }

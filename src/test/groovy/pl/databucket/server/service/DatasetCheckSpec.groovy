@@ -1,6 +1,6 @@
 package pl.databucket.server.service
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import pl.databucket.server.configuration.Json
 import jakarta.validation.Validation
 import jakarta.validation.Validator
 import pl.databucket.server.dto.*
@@ -17,7 +17,7 @@ class DatasetCheckSpec extends Specification {
     Validator validator = Validation.buildDefaultValidatorFactory().validator
 
     DatasetDto demo() {
-        new ObjectMapper().readValue(DatasetCheckSpec.getResourceAsStream("/datasets/demo.json"), DatasetDto)
+        Json.MAPPER.readValue(DatasetCheckSpec.getResourceAsStream("/datasets/demo.json"), DatasetDto)
     }
 
     def "should accept the DEMO dataset"() {

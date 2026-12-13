@@ -1,6 +1,7 @@
 package pl.databucket.server.service.data.filter;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import pl.databucket.server.configuration.Json;
+import tools.jackson.databind.ObjectMapper;
 import pl.databucket.server.exception.InvalidRuleException;
 import pl.databucket.server.service.data.COL;
 
@@ -29,7 +30,7 @@ import java.util.Set;
  */
 public final class LogicSql {
 
-    private static final ObjectMapper mapper = new ObjectMapper();
+    private static final ObjectMapper mapper = Json.MAPPER;
 
     /**
      * The table a filter is translated for: the fields a rule can name, the columns they map to (column names are

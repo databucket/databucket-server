@@ -1,6 +1,6 @@
 package pl.databucket.server.service.data;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import lombok.SneakyThrows;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,7 +51,7 @@ public class DataService {
     }
 
 
-    public DataDTO createData(User user, Bucket bucket, DataCreateDTO dataCreateDto) throws JsonProcessingException, UnexpectedException, ItemNotFoundException, UnknownColumnException, SQLException {
+    public DataDTO createData(User user, Bucket bucket, DataCreateDTO dataCreateDto) throws JacksonException, UnexpectedException, ItemNotFoundException, UnknownColumnException, SQLException {
 
         MapSqlParameterSource paramMap = new MapSqlParameterSource();
         if (dataCreateDto.getTagId() != null)

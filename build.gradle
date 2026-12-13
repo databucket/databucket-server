@@ -71,14 +71,12 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-client'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework.boot:spring-boot-starter-mail'
-    // Jackson 2 kept for now (Spring Boot 4 defaults to Jackson 3): the move to Jackson 3 is a separate step
-    implementation 'org.springframework.boot:spring-boot-jackson2'
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.0'
 
     implementation 'org.postgresql:postgresql'
     implementation 'io.jsonwebtoken:jjwt-api:0.13.0'
     runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.13.0'
-    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.13.0'
+    // the JSON of the tokens: own Jackson 3 serializers (security/jwt, META-INF/services), jjwt-jackson needs Jackson 2
     implementation 'org.modelmapper:modelmapper:3.2.6'
     implementation 'com.lmax:disruptor:4.0.0'
     implementation 'commons-io:commons-io:2.21.0'
