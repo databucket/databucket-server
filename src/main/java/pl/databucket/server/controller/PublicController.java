@@ -20,7 +20,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import pl.databucket.server.configuration.AppProperties;
 import pl.databucket.server.configuration.SsoProperties;
 import pl.databucket.server.dto.*;
@@ -241,18 +241,12 @@ public class PublicController {
     }
 
     private boolean checkReCaptcha(String token) {
-        RestTemplate restTemplate = new RestTemplate();
-
-        String uri = "https://www.google.com/recaptcha/api/siteverify" +
-                "?secret=" + appProperties.getRecaptchaSecretKey() +
-                "&response=" + token;
-
-        HttpHeaders headers = new HttpHeaders();
-        headers.setAccept(Collections.singletonList(MediaType.APPLICATION_JSON));
-
-        HttpEntity<String> entity = new HttpEntity<>("parameters", headers);
-        ResponseEntity<?> result = restTemplate.exchange(uri, HttpMethod.GET, entity, ReCaptchaSiteVerifyResponseDTO.class);
-        ReCaptchaSiteVerifyResponseDTO reCaptchaSiteVerifyResponse = (ReCaptchaSiteVerifyResponseDTO) result.getBody();
+        ReCaptchaSiteVerifyResponseDTO reCaptchaSiteVerifyResponse = RestClient.create().get()
+                .uri("https://www.google.com/recaptcha/api/siteverify?secret={secret}&response={response}",
+                        appProperties.getRecaptchaSecretKey(), token)
+                .accept(MediaType.APPLICATION_JSON)
+                .retrieve()
+                .body(ReCaptchaSiteVerifyResponseDTO.class);
         assert reCaptchaSiteVerifyResponse != null;
 
         if (!reCaptchaSiteVerifyResponse.isSuccess())

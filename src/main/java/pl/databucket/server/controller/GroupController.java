@@ -65,7 +65,7 @@ public class GroupController {
   public ResponseEntity<?> deleteGroup(@PathVariable("groupId") Long groupId) {
     try {
       groupService.deleteGroup(groupId);
-      return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
+      return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     } catch (ItemNotFoundException e) {
       return exceptionFormatter.customException(e, HttpStatus.NOT_FOUND);
     } catch (Exception e) {

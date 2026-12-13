@@ -72,6 +72,8 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+        # jsonb columns with Jackson 2, like the rest of the application (Hibernate 7 would pick Jackson 3)
+        type.json_format_mapper: jackson
   datasource:
     driver-class-name: org.postgresql.Driver
     hikari:
@@ -84,7 +86,11 @@ spring:
   sql:
     init:
       mode: always
-  jackson:
+  # Jackson 2 for now (Spring Boot 4 defaults to Jackson 3); the move to Jackson 3 is a separate step
+  http:
+    converters:
+      preferred-json-mapper: jackson2
+  jackson2:
     date-format: yyyy-MM-dd'T'HH:mm:ss.SSS'Z'
   ai:
     mcp:

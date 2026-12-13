@@ -171,7 +171,7 @@ public class ManageProjectController {
     public ResponseEntity<?> clearProject(@PathVariable Integer projectId) {
         try {
             DeadlockRetry.run(() -> manageProjectService.clearProject(projectId));
-            return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         } catch (ItemNotFoundException e) {
             return exceptionFormatter.customException(e, HttpStatus.NOT_FOUND);
         } catch (Exception e) {
@@ -183,7 +183,7 @@ public class ManageProjectController {
     public ResponseEntity<?> deleteProject(@PathVariable Integer projectId) {
         try {
             DeadlockRetry.run(() -> manageProjectService.deleteProject(projectId));
-            return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         } catch (ItemNotFoundException e) {
             return exceptionFormatter.customException(e, HttpStatus.NOT_FOUND);
         } catch (ProjectNotEmptyException e) {

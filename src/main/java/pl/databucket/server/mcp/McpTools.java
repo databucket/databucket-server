@@ -3,8 +3,9 @@ package pl.databucket.server.mcp;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.springaicommunity.mcp.annotation.McpTool;
-import org.springaicommunity.mcp.annotation.McpToolParam;
+import io.modelcontextprotocol.spec.McpSchema.CallToolResult;
+import org.springframework.ai.mcp.annotation.McpTool;
+import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -125,8 +126,10 @@ public class McpTools {
             + "whether the data is protected (then the user sees only the rows they reserved). Start here.",
             annotations = @McpTool.McpAnnotations(title = "List buckets", readOnlyHint = true, destructiveHint = false,
                     idempotentHint = true, openWorldHint = false))
-    public String listBuckets() throws JsonProcessingException {
-        return json(bucketInfo.listBuckets());
+    public CallToolResult listBuckets() {
+        return result(() -> {
+            return json(bucketInfo.listBuckets());
+        });
     }
 
     @McpTool(name = "describe_bucket", description = "Describes a bucket: the fields of its data class (title, "
@@ -136,9 +139,11 @@ public class McpTools {
             + "of the bucket, run with run_task.",
             annotations = @McpTool.McpAnnotations(title = "Describe a bucket", readOnlyHint = true, destructiveHint = false,
                     idempotentHint = true, openWorldHint = false))
-    public String describeBucket(
-            @McpToolParam(description = "Bucket name, as returned by list_buckets") String bucket) throws JsonProcessingException {
-        return json(bucketInfo.describeBucket(bucket));
+    public CallToolResult describeBucket(
+            @McpToolParam(description = "Bucket name, as returned by list_buckets") String bucket) {
+        return result(() -> {
+            return json(bucketInfo.describeBucket(bucket));
+        });
     }
 
     @McpTool(name = "create_bucket", description = "Creates a new bucket ready to use: its data class with the fields "
@@ -148,7 +153,7 @@ public class McpTools {
             + "ADMIN role. Returns the bucket as describe_bucket does; fill it with generate_data or insert_data.",
             annotations = @McpTool.McpAnnotations(title = "Create a bucket", readOnlyHint = false, destructiveHint = false,
                     idempotentHint = false, openWorldHint = false))
-    public String createBucket(
+    public CallToolResult createBucket(
             @McpToolParam(description = "Name of the new bucket, 1..30 characters, unique in the project") String name,
             @McpToolParam(description = "What the data is for", required = false) String description,
             @McpToolParam(description = "An example row, e.g. {\"login\": \"anna\", \"age\": 34, \"active\": true, "
@@ -169,17 +174,19 @@ public class McpTools {
                     + "[{\"path\": \"$.login\", \"type\": \"text\"}, {\"path\": \"$.age\", \"type\": \"number\"}]",
                     required = false) List<IndexedPropertyDto> indexedProperties,
             @McpToolParam(description = "The lowest role that may use the bucket: AGENT (default: everyone in the "
-                    + "project, also AI agents), ROBOT, MEMBER or ADMIN", required = false) String access) throws Exception {
-        User user = userService.getCurrentUser();
-        if (!user.hasRoleAtLeast(Constants.ROLE_ADMIN))
-            throw new IllegalArgumentException("Creating a bucket needs the ADMIN role; the user's role is "
-                    + user.getTopRole().getName() + ". Ask an admin, or sign in as one.");
-        BucketSchema.Result schema = BucketSchema.of(sample, fields);
-        McpBucketCreator.Created created = bucketCreator.create(new McpBucketCreator.Request(name, description,
-                schema.fields(), history == null || history, Boolean.TRUE.equals(protectedData), indexedProperties, access));
-        return json(new CreatedBucket(bucketInfo.describeBucket(name.trim()), created.view(), created.enums(),
-                schema.skipped(), "Created the bucket '" + name.trim() + "' with the data class '" + created.dataClass()
-                + "' and the view '" + created.view() + "'. Fill it with generate_data."));
+                    + "project, also AI agents), ROBOT, MEMBER or ADMIN", required = false) String access) {
+        return result(() -> {
+            User user = userService.getCurrentUser();
+            if (!user.hasRoleAtLeast(Constants.ROLE_ADMIN))
+                throw new IllegalArgumentException("Creating a bucket needs the ADMIN role; the user's role is "
+                        + user.getTopRole().getName() + ". Ask an admin, or sign in as one.");
+            BucketSchema.Result schema = BucketSchema.of(sample, fields);
+            McpBucketCreator.Created created = bucketCreator.create(new McpBucketCreator.Request(name, description,
+                    schema.fields(), history == null || history, Boolean.TRUE.equals(protectedData), indexedProperties, access));
+            return json(new CreatedBucket(bucketInfo.describeBucket(name.trim()), created.view(), created.enums(),
+                    schema.skipped(), "Created the bucket '" + name.trim() + "' with the data class '" + created.dataClass()
+                    + "' and the view '" + created.view() + "'. Fill it with generate_data."));
+        });
     }
 
     // ---------------------------------------------------------------- reading
@@ -189,40 +196,44 @@ public class McpTools {
             + "by/at. Returns total (all matching rows), page, totalPages and data. limit 0 only counts.",
             annotations = @McpTool.McpAnnotations(title = "Find data", readOnlyHint = true, destructiveHint = false,
                     idempotentHint = true, openWorldHint = false))
-    public String findData(
+    public CallToolResult findData(
             @McpToolParam(description = "Bucket name") String bucket,
             @McpToolParam(description = RULES, required = false) List<Object> rules,
             @McpToolParam(description = LOGIC, required = false) Map<String, Object> logic,
             @McpToolParam(description = "Page number, from 1. Default 1.", required = false) Integer page,
             @McpToolParam(description = "Rows per page, 0.." + MAX_ROWS + ". Default 20.", required = false) Integer limit,
-            @McpToolParam(description = SORT, required = false) String sort) throws Exception {
-        int pageNo = page != null ? page : 1;
-        int rows = limit != null ? limit : 20;
-        if (pageNo < 1 || rows < 0 || rows > MAX_ROWS)
-            throw new IllegalArgumentException("The page starts from 1 and the limit is 0.." + MAX_ROWS);
-        Access access = access(bucket);
-        String order = sort != null && !sort.isBlank() ? sort : "id";
+            @McpToolParam(description = SORT, required = false) String sort) {
+        return result(() -> {
+            int pageNo = page != null ? page : 1;
+            int rows = limit != null ? limit : 20;
+            if (pageNo < 1 || rows < 0 || rows > MAX_ROWS)
+                throw new IllegalArgumentException("The page starts from 1 and the limit is 0.." + MAX_ROWS);
+            Access access = access(bucket);
+            String order = sort != null && !sort.isBlank() ? sort : "id";
 
-        Map<ResultField, Object> result = withFriendlyErrors(() -> dataService.getData(access.user(), access.bucket(),
-                Optional.empty(), filter(access.user(), rules, logic), pageNo, rows, order));
-        long total = (long) result.get(ResultField.TOTAL);
-        @SuppressWarnings("unchecked")
-        List<DataDTO> data = (List<DataDTO>) result.get(ResultField.DATA);
-        return json(rows > 0
-                ? new DataPage(total, pageNo, rows, (int) Math.ceil(total / (double) rows), data)
-                : new DataPage(total, null, 0, null, null));
+            Map<ResultField, Object> result = withFriendlyErrors(() -> dataService.getData(access.user(), access.bucket(),
+                    Optional.empty(), filter(access.user(), rules, logic), pageNo, rows, order));
+            long total = (long) result.get(ResultField.TOTAL);
+            @SuppressWarnings("unchecked")
+            List<DataDTO> data = (List<DataDTO>) result.get(ResultField.DATA);
+            return json(rows > 0
+                    ? new DataPage(total, pageNo, rows, (int) Math.ceil(total / (double) rows), data)
+                    : new DataPage(total, null, 0, null, null));
+        });
     }
 
     @McpTool(name = "get_data", description = "Gets data rows of a bucket by their ids (ids that don't exist, or rows "
             + "of others in a bucket with protected data, are left out).",
             annotations = @McpTool.McpAnnotations(title = "Get data by ids", readOnlyHint = true, destructiveHint = false,
                     idempotentHint = true, openWorldHint = false))
-    public String getData(
+    public CallToolResult getData(
             @McpToolParam(description = "Bucket name") String bucket,
-            @McpToolParam(description = "Data row ids") List<Long> ids) throws Exception {
-        requireIds(ids);
-        Access access = access(bucket);
-        return json(dataService.getData(access.user(), access.bucket(), ids));
+            @McpToolParam(description = "Data row ids") List<Long> ids) {
+        return result(() -> {
+            requireIds(ids);
+            Access access = access(bucket);
+            return json(dataService.getData(access.user(), access.bucket(), ids));
+        });
     }
 
     // ---------------------------------------------------------------- reserving
@@ -232,40 +243,44 @@ public class McpTools {
             + "release_data when done. 'available' is the number of free rows still matching the rules.",
             annotations = @McpTool.McpAnnotations(title = "Reserve data", readOnlyHint = false, destructiveHint = false,
                     idempotentHint = false, openWorldHint = false))
-    public String reserveData(
+    public CallToolResult reserveData(
             @McpToolParam(description = "Bucket name") String bucket,
             @McpToolParam(description = RULES, required = false) List<Object> rules,
             @McpToolParam(description = LOGIC, required = false) Map<String, Object> logic,
             @McpToolParam(description = "Number of rows to reserve, 1.." + MAX_ROWS + ". Default 1.", required = false) Integer limit,
-            @McpToolParam(description = SORT, required = false) String sort) throws Exception {
-        int rows = limit != null ? limit : 1;
-        if (rows < 1 || rows > MAX_ROWS)
-            throw new IllegalArgumentException("The limit is 1.." + MAX_ROWS);
-        Access access = access(bucket);
-        String order = sort != null && !sort.isBlank() ? sort : "id";
-        User user = access.user();
+            @McpToolParam(description = SORT, required = false) String sort) {
+        return result(() -> {
+            int rows = limit != null ? limit : 1;
+            if (rows < 1 || rows > MAX_ROWS)
+                throw new IllegalArgumentException("The limit is 1.." + MAX_ROWS);
+            Access access = access(bucket);
+            String order = sort != null && !sort.isBlank() ? sort : "id";
+            User user = access.user();
 
-        List<Long> ids = withFriendlyErrors(() -> dataService.reserveData(user, access.bucket(),
-                filter(user, rules, logic), rows, order, user.getUsername()));
-        long available = dataService.countFreeData(access.bucket(), filter(user, rules, logic));
-        if (ids == null || ids.isEmpty())
-            return json(new Reservation(0, available, null, "No free data row matches the rules"));
-        return json(new Reservation(ids.size(), available, dataService.getData(user, access.bucket(), ids), null));
+            List<Long> ids = withFriendlyErrors(() -> dataService.reserveData(user, access.bucket(),
+                    filter(user, rules, logic), rows, order, user.getUsername()));
+            long available = dataService.countFreeData(access.bucket(), filter(user, rules, logic));
+            if (ids == null || ids.isEmpty())
+                return json(new Reservation(0, available, null, "No free data row matches the rules"));
+            return json(new Reservation(ids.size(), available, dataService.getData(user, access.bucket(), ids), null));
+        });
     }
 
     @McpTool(name = "release_data", description = "Releases reserved data rows by their ids, so others can reserve them.",
             annotations = @McpTool.McpAnnotations(title = "Release data", readOnlyHint = false, destructiveHint = false,
                     idempotentHint = true, openWorldHint = false))
-    public String releaseData(
+    public CallToolResult releaseData(
             @McpToolParam(description = "Bucket name") String bucket,
-            @McpToolParam(description = "Data row ids") List<Long> ids) throws Exception {
-        requireIds(ids);
-        Access access = access(bucket);
-        DataModifyDTO change = new DataModifyDTO();
-        change.setReserved(false);
-        int count = withFriendlyErrors(() -> dataService.modifyData(access.user(), access.bucket(), Optional.of(ids),
-                change, filter(access.user(), null, null)));
-        return json(new Count(count, "Released " + count + " data row(s)"));
+            @McpToolParam(description = "Data row ids") List<Long> ids) {
+        return result(() -> {
+            requireIds(ids);
+            Access access = access(bucket);
+            DataModifyDTO change = new DataModifyDTO();
+            change.setReserved(false);
+            int count = withFriendlyErrors(() -> dataService.modifyData(access.user(), access.bucket(), Optional.of(ids),
+                    change, filter(access.user(), null, null)));
+            return json(new Count(count, "Released " + count + " data row(s)"));
+        });
     }
 
     // ---------------------------------------------------------------- writing
@@ -274,28 +289,30 @@ public class McpTools {
             + "All rows or none. Use the property paths and tag ids from describe_bucket.",
             annotations = @McpTool.McpAnnotations(title = "Insert data", readOnlyHint = false, destructiveHint = false,
                     idempotentHint = false, openWorldHint = false))
-    public String insertData(
+    public CallToolResult insertData(
             @McpToolParam(description = "Bucket name") String bucket,
             @McpToolParam(description = "The rows (1.." + MAX_ROWS + "), each {\"properties\": {...the data...}, "
                     + "\"tagId\": optional tag id, \"reserved\": optional, true reserves the row for the user}")
-            List<DataCreateDTO> rows) throws Exception {
-        if (rows == null || rows.isEmpty() || rows.size() > MAX_ROWS)
-            throw new IllegalArgumentException("Give 1.." + MAX_ROWS + " rows");
-        Access access = access(bucket);
-        List<DataDTO> inserted = withFriendlyErrors(() -> transactionTemplate.execute(status -> {
-            List<DataDTO> result = new ArrayList<>();
-            for (DataCreateDTO row : rows) {
-                try {
-                    result.add(dataService.createData(access.user(), access.bucket(), row));
-                } catch (RuntimeException e) {
-                    throw e;
-                } catch (Exception e) {
-                    throw new IllegalStateException(e.getMessage(), e);
+            List<DataCreateDTO> rows) {
+        return result(() -> {
+            if (rows == null || rows.isEmpty() || rows.size() > MAX_ROWS)
+                throw new IllegalArgumentException("Give 1.." + MAX_ROWS + " rows");
+            Access access = access(bucket);
+            List<DataDTO> inserted = withFriendlyErrors(() -> transactionTemplate.execute(status -> {
+                List<DataDTO> result = new ArrayList<>();
+                for (DataCreateDTO row : rows) {
+                    try {
+                        result.add(dataService.createData(access.user(), access.bucket(), row));
+                    } catch (RuntimeException e) {
+                        throw e;
+                    } catch (Exception e) {
+                        throw new IllegalStateException(e.getMessage(), e);
+                    }
                 }
-            }
-            return result;
-        }));
-        return json(inserted);
+                return result;
+            }));
+            return json(inserted);
+        });
     }
 
     @McpTool(name = "generate_data", description = "Generates random data rows on the server and inserts them into "
@@ -304,7 +321,7 @@ public class McpTools {
             + "Use the property paths and enum values from describe_bucket.",
             annotations = @McpTool.McpAnnotations(title = "Generate data", readOnlyHint = false, destructiveHint = false,
                     idempotentHint = false, openWorldHint = false))
-    public String generateData(
+    public CallToolResult generateData(
             @McpToolParam(description = "Bucket name") String bucket,
             @McpToolParam(description = "Property path -> generator, e.g. {\"$.firstName\": \"#{Name.firstName}\", "
                     + "\"$.email\": \"user-{n}@example.com\", \"$.address.city\": \"#{Address.city}\", "
@@ -326,20 +343,22 @@ public class McpTools {
             @McpToolParam(description = "Seed: the same seed and fields give the same rows again", required = false)
             Long seed,
             @McpToolParam(description = "Number {n} of the first row. Default: after the last id of the bucket, so {n} "
-                    + "stays unique between calls", required = false) Long startN) throws Exception {
-        DataGenerateDTO request = new DataGenerateDTO();
-        request.setFields(fields);
-        request.setCount(count);
-        request.setTagId(tagId);
-        request.setReserved(reserved);
-        request.setLocale(locale);
-        request.setSeed(seed);
-        request.setStartN(startN);
-        Access access = access(bucket);
-        DataGenerateService.Generated generated = withFriendlyErrors(() ->
-                generateService.generate(access.user(), access.bucket(), request));
-        return json(new Generated(generated.inserted(), generated.firstN(), generated.lastN(), generated.rows(),
-                "Inserted " + generated.inserted() + " data row(s)"));
+                    + "stays unique between calls", required = false) Long startN) {
+        return result(() -> {
+            DataGenerateDTO request = new DataGenerateDTO();
+            request.setFields(fields);
+            request.setCount(count);
+            request.setTagId(tagId);
+            request.setReserved(reserved);
+            request.setLocale(locale);
+            request.setSeed(seed);
+            request.setStartN(startN);
+            Access access = access(bucket);
+            DataGenerateService.Generated generated = withFriendlyErrors(() ->
+                    generateService.generate(access.user(), access.bucket(), request));
+            return json(new Generated(generated.inserted(), generated.firstN(), generated.lastN(), generated.rows(),
+                    "Inserted " + generated.inserted() + " data row(s)"));
+        });
     }
 
     @McpTool(name = "update_data", description = "Changes data rows selected by ids or by rules: sets or removes "
@@ -347,7 +366,7 @@ public class McpTools {
             + "rows that are free. Returns the number of changed rows.",
             annotations = @McpTool.McpAnnotations(title = "Update data", readOnlyHint = false, destructiveHint = false,
                     idempotentHint = true, openWorldHint = false))
-    public String updateData(
+    public CallToolResult updateData(
             @McpToolParam(description = "Bucket name") String bucket,
             @McpToolParam(description = "Data row ids; either ids or rules/logic", required = false) List<Long> ids,
             @McpToolParam(description = RULES + " Either ids or rules/logic.", required = false) List<Object> rules,
@@ -358,46 +377,50 @@ public class McpTools {
             List<String> propertiesToRemove,
             @McpToolParam(description = "Tag id to set", required = false) Long tagId,
             @McpToolParam(description = "true reserves the rows for the user, false releases them", required = false)
-            Boolean reserved) throws Exception {
-        boolean byIds = ids != null && !ids.isEmpty();
-        if (byIds == hasRules(rules, logic))
-            throw new IllegalArgumentException("Select the rows either by ids or by rules/logic");
-        if (isEmpty(propertiesToSet) && (propertiesToRemove == null || propertiesToRemove.isEmpty())
-                && tagId == null && reserved == null)
-            throw new IllegalArgumentException("Nothing to change: give propertiesToSet, propertiesToRemove, tagId or reserved");
-        Access access = access(bucket);
+            Boolean reserved) {
+        return result(() -> {
+            boolean byIds = ids != null && !ids.isEmpty();
+            if (byIds == hasRules(rules, logic))
+                throw new IllegalArgumentException("Select the rows either by ids or by rules/logic");
+            if (isEmpty(propertiesToSet) && (propertiesToRemove == null || propertiesToRemove.isEmpty())
+                    && tagId == null && reserved == null)
+                throw new IllegalArgumentException("Nothing to change: give propertiesToSet, propertiesToRemove, tagId or reserved");
+            Access access = access(bucket);
 
-        DataModifyDTO change = new DataModifyDTO();
-        change.setPropertiesToSet(propertiesToSet);
-        change.setPropertiesToRemove(propertiesToRemove);
-        change.setTagId(tagId);
-        change.setReserved(reserved);
-        int count = withFriendlyErrors(() -> dataService.modifyData(access.user(), access.bucket(),
-                byIds ? Optional.of(ids) : Optional.empty(), change, filter(access.user(), rules, logic)));
-        return json(new Count(count, "Modified " + count + " data row(s)"));
+            DataModifyDTO change = new DataModifyDTO();
+            change.setPropertiesToSet(propertiesToSet);
+            change.setPropertiesToRemove(propertiesToRemove);
+            change.setTagId(tagId);
+            change.setReserved(reserved);
+            int count = withFriendlyErrors(() -> dataService.modifyData(access.user(), access.bucket(),
+                    byIds ? Optional.of(ids) : Optional.empty(), change, filter(access.user(), rules, logic)));
+            return json(new Count(count, "Modified " + count + " data row(s)"));
+        });
     }
 
     @McpTool(name = "delete_data", description = "Removes data rows, with their history, selected by ids or by rules. "
             + "Can't be undone. Needs the ROBOT role or higher (not AGENT). Returns the number of removed rows.",
             annotations = @McpTool.McpAnnotations(title = "Delete data", readOnlyHint = false, destructiveHint = true,
                     idempotentHint = true, openWorldHint = false))
-    public String deleteData(
+    public CallToolResult deleteData(
             @McpToolParam(description = "Bucket name") String bucket,
             @McpToolParam(description = "Data row ids; either ids or rules/logic", required = false) List<Long> ids,
             @McpToolParam(description = RULES + " Either ids or rules/logic.", required = false) List<Object> rules,
-            @McpToolParam(description = LOGIC, required = false) Map<String, Object> logic) throws Exception {
-        boolean byIds = ids != null && !ids.isEmpty();
-        if (byIds == hasRules(rules, logic))
-            throw new IllegalArgumentException("Select the rows either by ids or by rules/logic");
-        Access access = access(bucket);
-        if (!access.user().hasRoleAtLeast(Constants.ROLE_ROBOT))
-            throw new IllegalArgumentException("Removing data rows needs the ROBOT role or higher; the user's role is "
-                    + access.user().getTopRole().getName());
+            @McpToolParam(description = LOGIC, required = false) Map<String, Object> logic) {
+        return result(() -> {
+            boolean byIds = ids != null && !ids.isEmpty();
+            if (byIds == hasRules(rules, logic))
+                throw new IllegalArgumentException("Select the rows either by ids or by rules/logic");
+            Access access = access(bucket);
+            if (!access.user().hasRoleAtLeast(Constants.ROLE_ROBOT))
+                throw new IllegalArgumentException("Removing data rows needs the ROBOT role or higher; the user's role is "
+                        + access.user().getTopRole().getName());
 
-        int count = withFriendlyErrors(() -> byIds
-                ? dataService.deleteDataByIds(access.user(), access.bucket(), ids)
-                : dataService.deleteDataByRules(access.user(), access.bucket(), filter(access.user(), rules, logic)));
-        return json(new Count(count, "Removed " + count + " data row(s)"));
+            int count = withFriendlyErrors(() -> byIds
+                    ? dataService.deleteDataByIds(access.user(), access.bucket(), ids)
+                    : dataService.deleteDataByRules(access.user(), access.bucket(), filter(access.user(), rules, logic)));
+            return json(new Count(count, "Removed " + count + " data row(s)"));
+        });
     }
 
     @McpTool(name = "run_task", description = "Runs a saved task of a bucket (see the tasks in describe_bucket): "
@@ -407,29 +430,31 @@ public class McpTools {
             + "first to see how many rows it would change. Returns the number of rows.",
             annotations = @McpTool.McpAnnotations(title = "Run a task", readOnlyHint = false, destructiveHint = true,
                     idempotentHint = false, openWorldHint = false))
-    public String runTask(
+    public CallToolResult runTask(
             @McpToolParam(description = "Bucket name") String bucket,
             @McpToolParam(description = "Task id or name, from describe_bucket") String task,
             @McpToolParam(description = RULES + " Narrow the task's filter; required when the task has no filter.",
                     required = false) List<Object> rules,
             @McpToolParam(description = LOGIC, required = false) Map<String, Object> logic,
             @McpToolParam(description = "true: change nothing, only count the rows the task would run on. Default false.",
-                    required = false) Boolean preview) throws Exception {
-        if (task == null || task.isBlank())
-            throw new IllegalArgumentException("Give the task id or name; see the tasks in describe_bucket");
-        TaskRunDTO request = new TaskRunDTO();
-        request.setRules(rules);
-        request.setLogic(isEmpty(logic) ? null : logic);
-        try {
-            return json(withFriendlyErrors(() -> taskRunService.run(bucket, task.trim(), request, Boolean.TRUE.equals(preview))));
-        } catch (BucketNotFoundException e) {
-            throw noBucket(bucket);
-        } catch (TaskRunService.TaskNotFoundException e) {
-            throw new IllegalArgumentException("The bucket '" + bucket + "' has no task '" + task
-                    + "'; see the tasks in describe_bucket");
-        } catch (TaskAction.InvalidTaskException | TaskRunService.ForbiddenTaskException e) {
-            throw new IllegalArgumentException(e.getMessage());
-        }
+                    required = false) Boolean preview) {
+        return result(() -> {
+            if (task == null || task.isBlank())
+                throw new IllegalArgumentException("Give the task id or name; see the tasks in describe_bucket");
+            TaskRunDTO request = new TaskRunDTO();
+            request.setRules(rules);
+            request.setLogic(isEmpty(logic) ? null : logic);
+            try {
+                return json(withFriendlyErrors(() -> taskRunService.run(bucket, task.trim(), request, Boolean.TRUE.equals(preview))));
+            } catch (BucketNotFoundException e) {
+                throw noBucket(bucket);
+            } catch (TaskRunService.TaskNotFoundException e) {
+                throw new IllegalArgumentException("The bucket '" + bucket + "' has no task '" + task
+                        + "'; see the tasks in describe_bucket");
+            } catch (TaskAction.InvalidTaskException | TaskRunService.ForbiddenTaskException e) {
+                throw new IllegalArgumentException(e.getMessage());
+            }
+        });
     }
 
     @McpTool(name = "run_jobs", description = "Runs all the jobs (Settings > Jobs) with the given keyword, e.g. "
@@ -439,20 +464,22 @@ public class McpTools {
             + "error lists the keywords there are.",
             annotations = @McpTool.McpAnnotations(title = "Run the jobs of a keyword", readOnlyHint = false,
                     destructiveHint = true, idempotentHint = false, openWorldHint = false))
-    public String runJobs(
+    public CallToolResult runJobs(
             @McpToolParam(description = "The keyword of the jobs, compared ignoring case") String keyword,
             @McpToolParam(description = "true: change nothing, only count the rows each job would run on. Default false.",
-                    required = false) Boolean preview) throws Exception {
-        User user = userService.getCurrentUser();
-        if (!user.hasRoleAtLeast(Constants.ROLE_ROBOT))
-            throw new IllegalArgumentException("Running jobs needs the ROBOT role or higher; the user's role is "
-                    + user.getTopRole().getName());
-        try {
-            return json(scheduleService.runKeyword(keyword, Boolean.TRUE.equals(preview)));
-        } catch (TaskScheduleService.InvalidScheduleException | TaskScheduleService.KeywordNotFoundException
-                 | TaskScheduleService.KeywordRunningException e) {
-            throw new IllegalArgumentException(e.getMessage());
-        }
+                    required = false) Boolean preview) {
+        return result(() -> {
+            User user = userService.getCurrentUser();
+            if (!user.hasRoleAtLeast(Constants.ROLE_ROBOT))
+                throw new IllegalArgumentException("Running jobs needs the ROBOT role or higher; the user's role is "
+                        + user.getTopRole().getName());
+            try {
+                return json(scheduleService.runKeyword(keyword, Boolean.TRUE.equals(preview)));
+            } catch (TaskScheduleService.InvalidScheduleException | TaskScheduleService.KeywordNotFoundException
+                     | TaskScheduleService.KeywordRunningException e) {
+                throw new IllegalArgumentException(e.getMessage());
+            }
+        });
     }
 
     // ---------------------------------------------------------------- activity
@@ -463,7 +490,7 @@ public class McpTools {
             + "Only for ADMIN or higher. Filters are optional.",
             annotations = @McpTool.McpAnnotations(title = "Get activity", readOnlyHint = true, destructiveHint = false,
                     idempotentHint = true, openWorldHint = false))
-    public String getActivity(
+    public CallToolResult getActivity(
             @McpToolParam(description = "Who made the change (user name)", required = false) String actor,
             @McpToolParam(description = "The type of the object: Bucket, Class, Columns, Enum, Filter, Group, Icon, "
                     + "Tag, Task, Job, Team, View, Project, User, Account (sign-ins), Data (bulk operations)",
@@ -474,26 +501,27 @@ public class McpTools {
             String from,
             @McpToolParam(description = "To, as from", required = false) String to,
             @McpToolParam(description = "Page number, from 1. Default 1.", required = false) Integer page,
-            @McpToolParam(description = "Events per page, 1.." + MAX_ROWS + ". Default 20.", required = false) Integer limit)
-            throws Exception {
-        User user = userService.getCurrentUser();
-        if (!user.hasRoleAtLeast(Constants.ROLE_ADMIN))
-            throw new IllegalArgumentException("The activity of the project needs the ADMIN role or higher; the user's role is "
-                    + user.getTopRole().getName());
-        Integer projectId = currentProject();
-        if (projectId == null)
-            throw new IllegalArgumentException("Sign in to a project");
-        int rows = limit != null ? limit : 20;
-        if (rows < 1 || rows > MAX_ROWS)
-            throw new IllegalArgumentException("The limit is 1.." + MAX_ROWS);
-        AuditService.Filter filter;
-        try {
-            filter = new AuditService.Filter(projectId, false, actor, type, action, AuditService.instant(from),
-                    AuditService.instant(to));
-        } catch (java.time.format.DateTimeParseException e) {
-            throw new IllegalArgumentException("A date like 2026-11-21T10:00:00Z or @now-1d, not: " + e.getParsedString());
-        }
-        return json(auditService.search(filter, page != null ? page : 1, rows));
+            @McpToolParam(description = "Events per page, 1.." + MAX_ROWS + ". Default 20.", required = false) Integer limit) {
+        return result(() -> {
+            User user = userService.getCurrentUser();
+            if (!user.hasRoleAtLeast(Constants.ROLE_ADMIN))
+                throw new IllegalArgumentException("The activity of the project needs the ADMIN role or higher; the user's role is "
+                        + user.getTopRole().getName());
+            Integer projectId = currentProject();
+            if (projectId == null)
+                throw new IllegalArgumentException("Sign in to a project");
+            int rows = limit != null ? limit : 20;
+            if (rows < 1 || rows > MAX_ROWS)
+                throw new IllegalArgumentException("The limit is 1.." + MAX_ROWS);
+            AuditService.Filter filter;
+            try {
+                filter = new AuditService.Filter(projectId, false, actor, type, action, AuditService.instant(from),
+                        AuditService.instant(to));
+            } catch (java.time.format.DateTimeParseException e) {
+                throw new IllegalArgumentException("A date like 2026-11-21T10:00:00Z or @now-1d, not: " + e.getParsedString());
+            }
+            return json(auditService.search(filter, page != null ? page : 1, rows));
+        });
     }
 
     private static Integer currentProject() {
@@ -511,7 +539,7 @@ public class McpTools {
             + "modifiedBy, modifiedAt; e.g. [[\"modifiedBy\", \"==\", \"anna\"]]).",
             annotations = @McpTool.McpAnnotations(title = "Search history", readOnlyHint = true, destructiveHint = false,
                     idempotentHint = true, openWorldHint = false))
-    public String searchHistory(
+    public CallToolResult searchHistory(
             @McpToolParam(description = "Bucket name") String bucket,
             @McpToolParam(description = RULES, required = false) List<Object> rules,
             @McpToolParam(description = LOGIC, required = false) Map<String, Object> logic,
@@ -522,23 +550,25 @@ public class McpTools {
             @McpToolParam(description = "id, dataId, tagId, reserved, modifiedBy or modifiedAt, e.g. desc(modifiedAt). "
                     + "Default id.", required = false) String sort,
             @McpToolParam(description = "true: also the properties of each version", required = false)
-            Boolean properties) throws Exception {
-        int pageNo = page != null ? page : 1;
-        int rows = limit != null ? limit : 20;
-        if (pageNo < 1 || rows < 0 || rows > MAX_ROWS)
-            throw new IllegalArgumentException("The page starts from 1 and the limit is 0.." + MAX_ROWS);
-        Access access = access(bucket);
-        if (!access.bucket().isHistory())
-            throw new IllegalArgumentException("The bucket '" + bucket + "' keeps no history");
+            Boolean properties) {
+        return result(() -> {
+            int pageNo = page != null ? page : 1;
+            int rows = limit != null ? limit : 20;
+            if (pageNo < 1 || rows < 0 || rows > MAX_ROWS)
+                throw new IllegalArgumentException("The page starts from 1 and the limit is 0.." + MAX_ROWS);
+            Access access = access(bucket);
+            if (!access.bucket().isHistory())
+                throw new IllegalArgumentException("The bucket '" + bucket + "' keeps no history");
 
-        Object historyLogic = historyRules != null && !historyRules.isEmpty()
-                ? RulesToLogic.convert(historyRules, LogicSql.Fields.HISTORY.names()) : null;
-        DataHistorySearchService.Result result = withFriendlyErrors(() -> historySearch.search(access.user(),
-                access.bucket(), filter(access.user(), rules, logic), historyLogic, pageNo, rows,
-                sort != null && !sort.isBlank() ? sort : "id", Boolean.TRUE.equals(properties)));
-        return json(rows > 0
-                ? new HistoryPage(result.total(), pageNo, rows, (int) Math.ceil(result.total() / (double) rows), result.entries())
-                : new HistoryPage(result.total(), null, 0, null, null));
+            Object historyLogic = historyRules != null && !historyRules.isEmpty()
+                    ? RulesToLogic.convert(historyRules, LogicSql.Fields.HISTORY.names()) : null;
+            DataHistorySearchService.Result result = withFriendlyErrors(() -> historySearch.search(access.user(),
+                    access.bucket(), filter(access.user(), rules, logic), historyLogic, pageNo, rows,
+                    sort != null && !sort.isBlank() ? sort : "id", Boolean.TRUE.equals(properties)));
+            return json(rows > 0
+                    ? new HistoryPage(result.total(), pageNo, rows, (int) Math.ceil(result.total() / (double) rows), result.entries())
+                    : new HistoryPage(result.total(), null, 0, null, null));
+        });
     }
 
     // ---------------------------------------------------------------- helpers
@@ -598,6 +628,19 @@ public class McpTools {
             if (message.contains("cannot cast jsonb null"))
                 throw new IllegalArgumentException("A property in the rules is empty and can't be compared");
             throw new IllegalArgumentException("The data could not be saved: " + e.getMostSpecificCause().getMessage());
+        }
+    }
+
+    /**
+     * The answer of a tool: its JSON, or the message of its error ({@code isError}), which says the agent what to do.
+     * Spring AI 2 would answer a checked exception with "Internal error" and repeat the message of the others.
+     */
+    private static CallToolResult result(Call<String> call) {
+        try {
+            return CallToolResult.builder().addTextContent(call.run()).build();
+        } catch (Exception e) {
+            String message = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            return CallToolResult.builder().isError(true).addTextContent(message).build();
         }
     }
 

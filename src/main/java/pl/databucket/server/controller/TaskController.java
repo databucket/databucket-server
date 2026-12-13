@@ -67,7 +67,7 @@ public class TaskController {
     public ResponseEntity<?> deleteTask(@PathVariable long taskId) {
         try {
             taskService.deleteTask(taskId);
-            return new ResponseEntity<>(null, HttpStatus.NO_CONTENT);
+            return new ResponseEntity<>(HttpStatus.NO_CONTENT);
         } catch (ItemNotFoundException e) {
             return exceptionFormatter.customException(e, HttpStatus.NOT_FOUND);
         } catch (ItemAlreadyUsedException e) {

@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.RowMapper
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.context.SecurityContextHolder
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder
+import org.springframework.security.crypto.password.PasswordEncoder
 import pl.databucket.server.repository.ProjectRepository
 import pl.databucket.server.repository.RoleRepository
 import pl.databucket.server.repository.UserRepository
@@ -328,7 +328,7 @@ class ManageUserServiceSpec extends Specification {
     private NamedParameterJdbcTemplate signedInAs(String name) {
         NamedParameterJdbcTemplate jdbc = Mock()
         setField(manageUserService, "jdbcTemplate", jdbc)
-        setField(manageUserService, "bcryptEncoder", Stub(BCryptPasswordEncoder) { encode(_) >> "hash" })
+        setField(manageUserService, "bcryptEncoder", Stub(PasswordEncoder) { encode(_) >> "hash" })
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(name, null, []))
         return jdbc
     }

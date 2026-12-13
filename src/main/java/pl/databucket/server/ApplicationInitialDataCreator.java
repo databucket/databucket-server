@@ -6,7 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import pl.databucket.server.configuration.Constants;
 import pl.databucket.server.entity.Role;
@@ -40,7 +40,7 @@ public class ApplicationInitialDataCreator implements ApplicationRunner {
     private RoleRepository roleRepository;
 
     @Autowired
-    private BCryptPasswordEncoder bcryptEncoder;
+    private PasswordEncoder bcryptEncoder;
 
     public void run(ApplicationArguments args) throws IOException {
         createRoles();
