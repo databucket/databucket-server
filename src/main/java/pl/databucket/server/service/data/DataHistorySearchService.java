@@ -1,8 +1,9 @@
 package pl.databucket.server.service.data;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import pl.databucket.server.configuration.Json;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -34,7 +35,7 @@ import java.util.regex.Pattern;
 public class DataHistorySearchService {
 
     private static final Logger logger = LoggerFactory.getLogger(DataHistorySearchService.class);
-    private static final ObjectMapper mapper = new ObjectMapper();
+    private static final ObjectMapper mapper = Json.MAPPER;
     private static final Pattern SORT = Pattern.compile("^\\s*(?:(asc|desc)\\(\\s*(\\w+)\\s*\\)|(\\w+))\\s*$");
 
     public static final int MAX_LIMIT = 1000;
@@ -133,7 +134,7 @@ public class DataHistorySearchService {
         try {
             return mapper.readValue(json, new TypeReference<>() {
             });
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Invalid properties in the history", e);
         }
     }

@@ -1,7 +1,8 @@
 package pl.databucket.server.service.data;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import pl.databucket.server.configuration.Json;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import pl.databucket.server.dto.CustomColumnDto;
@@ -13,7 +14,7 @@ import java.util.stream.Collectors;
 
 public class Query {
 
-    private static final ObjectMapper mapper = new ObjectMapper();
+    private static final ObjectMapper mapper = Json.MAPPER;
     private static final Set<String> COLUMNS = Set.of(COL.ID, COL.DATA_ID, COL.TAG_ID, COL.RESERVED, COL.RESERVED_BY,
             COL.PROPERTIES, COL.CREATED_BY, COL.CREATED_AT, COL.MODIFIED_BY, COL.MODIFIED_AT);
     String query;
@@ -62,7 +63,7 @@ public class Query {
      * Removes and sets single properties instead of replacing all of them. The paths and values come from the
      * client, so they go into the statement only as parameters (added to paramMap), never as SQL text.
      */
-    public Query removeAndSetProperties(boolean execute, DataModifyDTO dataModifyDto, Map<String, Object> paramMap) throws JsonProcessingException {
+    public Query removeAndSetProperties(boolean execute, DataModifyDTO dataModifyDto, Map<String, Object> paramMap) throws JacksonException {
         if (execute) {
             List<String> propertiesToRemove = dataModifyDto.getPropertiesToRemove();
             Map<String, Object> propertiesToUpdate = dataModifyDto.getPropertiesToSet();

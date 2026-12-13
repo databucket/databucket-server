@@ -1,8 +1,9 @@
 package pl.databucket.server.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import pl.databucket.server.configuration.Json;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import org.postgresql.util.PGobject;
 import pl.databucket.server.exception.UnexpectedException;
 
@@ -50,7 +51,7 @@ public class ServiceUtils {
 
     public void convertStringToMap(List<Map<String, Object>> source, String targetItemName) throws UnexpectedException {
         try {
-            ObjectMapper mapper = new ObjectMapper();
+            ObjectMapper mapper = Json.MAPPER;
             for (Map<String, Object> itemMap : source) {
                 String targetItemValueStr = (String) itemMap.get(targetItemName);
                 if (targetItemValueStr != null) {
@@ -64,8 +65,8 @@ public class ServiceUtils {
         }
     }
 
-    public PGobject javaObjectToPGObject(Object object) throws JsonProcessingException, SQLException {
-        String jsonObjectAsStr = new ObjectMapper().writeValueAsString(object);
+    public PGobject javaObjectToPGObject(Object object) throws JacksonException, SQLException {
+        String jsonObjectAsStr = Json.MAPPER.writeValueAsString(object);
         PGobject pgObject = new PGobject();
         pgObject.setType("jsonb");
         pgObject.setValue(jsonObjectAsStr);

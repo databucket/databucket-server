@@ -1,7 +1,7 @@
 package pl.databucket.server.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.annotation.PreDestroy;
 import jakarta.validation.Validator;
 import org.slf4j.Logger;
@@ -145,7 +145,7 @@ public class DatasetService {
         DatasetDto dataset;
         try {
             dataset = objectMapper.readValue(content, DatasetDto.class);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new DatasetInvalidException("The file is not a dataset: " + e.getOriginalMessage());
         }
         if (dataset == null)

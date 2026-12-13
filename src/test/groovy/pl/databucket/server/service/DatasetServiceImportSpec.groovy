@@ -1,6 +1,6 @@
 package pl.databucket.server.service
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import pl.databucket.server.configuration.Json
 import jakarta.validation.Validation
 import org.slf4j.MDC
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
@@ -43,7 +43,7 @@ class DatasetServiceImportSpec extends Specification {
     DatasetService service = new DatasetService()
 
     def setup() {
-        service.objectMapper = new ObjectMapper().findAndRegisterModules()
+        service.objectMapper = Json.MAPPER
         service.validator = Validation.buildDefaultValidatorFactory().validator
         service.projectRepository = projectRepository
         service.projectContentService = projectContentService

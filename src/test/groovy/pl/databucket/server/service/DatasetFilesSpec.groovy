@@ -1,6 +1,6 @@
 package pl.databucket.server.service
 
-import com.fasterxml.jackson.databind.ObjectMapper
+import pl.databucket.server.configuration.Json
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 import pl.databucket.server.dto.DatasetDto
 import spock.lang.Specification
@@ -17,7 +17,7 @@ class DatasetFilesSpec extends Specification {
     }
 
     static DatasetDto read(String file) {
-        new ObjectMapper().readValue(DatasetFilesSpec.getResourceAsStream("/datasets/" + file), DatasetDto)
+        Json.MAPPER.readValue(DatasetFilesSpec.getResourceAsStream("/datasets/" + file), DatasetDto)
     }
 
     def "should ship the DEMO dataset"() {
