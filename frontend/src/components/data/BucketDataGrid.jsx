@@ -1,5 +1,5 @@
 import React, {useCallback, useContext, useEffect, useMemo, useState} from 'react';
-import {DataGrid, GridActionsCellItem, useGridApiRef} from '@mui/x-data-grid';
+import {DataGrid, GridActionsCellItem, GridEditSingleSelectCell, useGridApiContext, useGridApiRef} from '@mui/x-data-grid';
 import {Alert, Box, Button, Chip, IconButton, Snackbar, TextField, Tooltip, useTheme} from '@mui/material';
 import {alpha} from '@mui/material/styles';
 import Refresh from '@mui/icons-material/Refresh';
@@ -34,6 +34,14 @@ const PAGE_SIZES = [25, 50, 100];
 
 const isMine = row => row[RESERVED] === true && row[OWNER] === getUsername();
 
+// a choice from the list is saved at once (the grid would wait for Enter or a click elsewhere)
+const SelectEditCell = props => {
+    const apiRef = useGridApiContext();
+    // after the grid has set the chosen value (handleChange of the cell sets it after this callback)
+    const onValueChange = () => setTimeout(() => apiRef.current.stopCellEditMode({id: props.id, field: props.field}));
+    return <GridEditSingleSelectCell {...props} onValueChange={onValueChange}/>;
+}
+
 const lookupOptions = lookup => Object.entries(lookup).map(([value, label]) => ({
     value: isNaN(Number(value)) ? value : Number(value),
     label
@@ -45,14 +53,20 @@ const toGridColumn = column => {
         field: column.field,
         headerName: column.title,
         source: column.source,
-        editable: column.editable === true && !READ_ONLY_SOURCES.includes(column.source),
+        // the columns definition says it as material-table does: always, onUpdate, onAdd or never
+        editable: (column.editable === 'always' || column.editable === 'onUpdate') && !READ_ONLY_SOURCES.includes(column.source),
         sortable: true,
         filterable: false,
         minWidth: column.field === 'Id' ? 70 : 110,
         flex: column.field === 'Id' ? 0 : 1
     };
     if (column.lookup != null && column.source !== 'owner' && column.source !== 'createdBy' && column.source !== 'modifiedBy')
-        return {...base, type: 'singleSelect', valueOptions: lookupOptions(column.lookup)};
+        return {
+            ...base,
+            type: 'singleSelect',
+            valueOptions: lookupOptions(column.lookup),
+            renderEditCell: params => <SelectEditCell {...params}/>
+        };
     switch (column.type) {
         case 'numeric':
             return {...base, type: 'number', align: 'left', headerAlign: 'left'};
@@ -176,10 +190,10 @@ export default function BucketDataGrid({onSwitchToTable}) {
             if (!reservation)
                 return [];
             if (isMine(row))
-                return [<GridActionsCellItem key="release" icon={<Tooltip title="Release"><LockOpen fontSize="small"/></Tooltip>}
+                return [<GridActionsCellItem key="release" icon={<LockOpen fontSize="small"/>} title="Release"
                                             label="Release" onClick={() => reserve(row, false)}/>];
             if (row[RESERVED] !== true)
-                return [<GridActionsCellItem key="reserve" icon={<Tooltip title="Reserve to edit"><Lock fontSize="small" color="disabled"/></Tooltip>}
+                return [<GridActionsCellItem key="reserve" icon={<Lock fontSize="small" color="disabled"/>} title="Reserve to edit"
                                             label="Reserve" onClick={() => reserve(row, true)}/>];
             return [<Tooltip key="other" title={`Reserved by ${row[OWNER]}`}><Lock fontSize="small" color="warning"/></Tooltip>];
         }
