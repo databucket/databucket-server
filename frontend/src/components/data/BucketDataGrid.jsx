@@ -14,6 +14,7 @@ import {
     DialogContentText,
     DialogTitle,
     IconButton,
+    InputAdornment,
     ListItemIcon,
     ListItemText,
     MenuItem,
@@ -36,6 +37,7 @@ import LocalOffer from '@mui/icons-material/LocalOffer';
 import Delete from '@mui/icons-material/Delete';
 import Add from '@mui/icons-material/Add';
 import Close from '@mui/icons-material/Close';
+import SearchIcon from '@mui/icons-material/Search';
 import ImportExport from '@mui/icons-material/ImportExport';
 import ViewColumn from '@mui/icons-material/ViewColumn';
 import FilterAlt from '@mui/icons-material/FilterAlt';
@@ -388,6 +390,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
         setFiltering(savedState.filtering === true);
         setFilterValues(savedState.filters ?? {});
         setFilterInputs(version => version + 1);
+        setSearch(savedState.searchText ?? '');
+        setAppliedSearch(savedState.searchText ?? '');
         setLayout(getBucketColumns(activeBucket.id, view.id) ?? null);
     };
 
@@ -976,6 +980,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
             if (search !== appliedSearch)
                 whenLeaving(() => {
                     setAppliedSearch(search);
+                    // kept for the bucket and view, shared with the classic table
+                    setBucketTableState(activeBucket.id, {searchText: search});
                     setPaginationModel(model => ({...model, page: 0}));
                 }, () => setSearch(appliedSearch));
         }, 600);
@@ -1091,7 +1097,22 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 <Box sx={{flexGrow: 1}}/>
                 {isFeatureEnabled(FEATURE_SEARCH, activeView) &&
                     <TextField size="small" variant="standard" placeholder="Search properties, id, tag" value={search}
-                               onChange={event => setSearch(event.target.value)} sx={{width: 300}}/>}
+                               onChange={event => setSearch(event.target.value)} sx={{width: 350}}
+                               InputProps={{
+                                   startAdornment: <InputAdornment position="start">
+                                       <SearchIcon fontSize="small"/>
+                                   </InputAdornment>,
+                                   endAdornment: <InputAdornment position="end">
+                                       <Tooltip title="Clear search">
+                                           <span>
+                                               <IconButton size="small" disabled={search === ''}
+                                                           onClick={() => setSearch('')}>
+                                                   <Close fontSize="small"/>
+                                               </IconButton>
+                                           </span>
+                                       </Tooltip>
+                                   </InputAdornment>
+                               }}/>}
                 {creation &&
                     <Tooltip title="Add">
                         <IconButton onClick={addRow}><Add/></IconButton>
