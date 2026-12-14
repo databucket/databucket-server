@@ -60,6 +60,7 @@ export default function ViewMenuSelector(props) {
     };
 
     const handleSelected = (view) => {
+        setAnchorEl(null);
         props.onChange(view);
     }
 

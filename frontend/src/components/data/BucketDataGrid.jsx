@@ -1,11 +1,28 @@
-import React, {useCallback, useContext, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
 import {DataGrid, GridActionsCellItem, GridEditSingleSelectCell, useGridApiContext, useGridApiRef} from '@mui/x-data-grid';
-import {Alert, Box, Button, Chip, IconButton, Snackbar, TextField, Tooltip, useTheme} from '@mui/material';
+import {
+    Alert,
+    Box,
+    Button,
+    Chip,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogContentText,
+    DialogTitle,
+    IconButton,
+    Snackbar,
+    TextField,
+    Tooltip,
+    useTheme
+} from '@mui/material';
 import {alpha} from '@mui/material/styles';
 import Refresh from '@mui/icons-material/Refresh';
 import Lock from '@mui/icons-material/Lock';
 import LockOpen from '@mui/icons-material/LockOpen';
 import TableRows from '@mui/icons-material/TableRows';
+import Save from '@mui/icons-material/Save';
+import Undo from '@mui/icons-material/Undo';
 import AccessContext from '../../context/access/AccessContext';
 import ViewMenuSelector from './ViewMenuSelector';
 import MissingBucketTable from './MissingBucketTable';
@@ -15,10 +32,12 @@ import {getBucketTableState, getLastActiveView, getUsername, setLastActiveView} 
 import {getPatchOptions, getPostOptions} from '../../utils/MaterialTableHelper';
 import {getDataByIdUrl, getDataUrl} from '../../utils/UrlBuilder';
 import {handleErrors} from '../../utils/FetchHelper';
+import {setUnsavedChangesGuard, whenLeaving} from '../../utils/UnsavedChanges';
 import {FEATURE_MODIFYING, FEATURE_RESERVATION, FEATURE_SEARCH, isFeatureEnabled} from '../utils/ViewFeatures';
 
 // PROTOTYPE: the bucket data in MUI X DataGrid (MIT) with editing in the cell. A cell can be edited without the edit
-// button in a row reserved by the signed-in user (the reservation is the lock), when the view allows modifying.
+// button in a row reserved by the signed-in user (the reservation is the lock), when the view allows modifying. The
+// edits stay in the browser until Save (or Ctrl+S); leaving them (another bucket, view, page…) asks first.
 
 // fetched besides the view's columns: the row's id and reservation, also when the view doesn't show them
 const ID = '__id';
@@ -130,8 +149,15 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const [search, setSearch] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
-    // {severity, message, undo}
+    // {severity, message}
     const [toast, setToast] = useState(null);
+    // the edited rows not saved yet: id -> {original: the row as loaded, row: as edited}
+    const [pending, setPending] = useState({});
+    const pendingRef = useRef(pending);
+    pendingRef.current = pending;
+    const [saving, setSaving] = useState(false);
+    // an action waiting for the answer to "save the changes?": {proceed, cancel}
+    const [leaveRequest, setLeaveRequest] = useState(null);
 
     const bucketViews = useMemo(() => getBucketViews(activeBucket, views), [activeBucket, views]);
     const bucketTags = useMemo(() => activeBucket != null && tags != null ? getBucketTags(activeBucket, tags) : [],
@@ -168,18 +194,117 @@ export default function BucketDataGrid({onSwitchToTable}) {
         return filter != null ? filter.configuration.logic : null;
     }, [activeView, activeBucket, filters]);
 
-    const reload = () => setReloadKey(key => key + 1);
+    const gridColumns = useMemo(() => tableColumns.map(toGridColumn), [tableColumns]);
+    const visibility = useMemo(() => Object.fromEntries(tableColumns.map(c => [c.field, c.hidden !== true])), [tableColumns]);
+
+    const changedCells = Object.values(pending)
+        .reduce((count, entry) => count + changedColumns(gridColumns, entry.row, entry.original).length, 0);
+    const changedRows = Object.keys(pending).length;
 
     const showError = error => setToast({severity: 'error', message: `${error}`});
 
     const patchRow = (id, payload) => fetch(getDataByIdUrl(activeBucket, id), getPatchOptions(payload)).then(handleErrors);
 
-    const reserve = (row, reserved) => patchRow(row[ID], {reserved})
+    // --- unsaved changes
+
+    // saves the edited rows one by one; the rows that failed stay unsaved. True when all were saved.
+    const save = async () => {
+        const entries = Object.values(pendingRef.current);
+        if (entries.length === 0)
+            return true;
+        setSaving(true);
+        const failed = {};
+        const errors = [];
+        for (const entry of entries) {
+            try {
+                await patchRow(entry.row[ID], toPatch(gridColumns, entry.row, entry.original));
+            } catch (error) {
+                failed[entry.row[ID]] = entry;
+                errors.push(`row ${entry.row[ID]}: ${error}`);
+            }
+        }
+        setSaving(false);
+        setPending(failed);
+        const saved = entries.length - errors.length;
+        if (errors.length === 0)
+            setToast({severity: 'success', message: `Saved ${saved} ${saved === 1 ? 'row' : 'rows'}`});
+        else
+            setToast({severity: 'error', message: `Saved ${saved} of ${entries.length} rows. Not saved: ${errors.join('; ')}`});
+        return errors.length === 0;
+    };
+
+    // the edited cells get their loaded values back
+    const discard = () => {
+        const originals = Object.values(pendingRef.current).map(entry => entry.original);
+        if (originals.length > 0)
+            apiRef.current.updateRows(originals);
+        setPending({});
+    };
+
+    // another bucket (AccessProvider), view, page… asks first when there are unsaved changes
+    useEffect(() => setUnsavedChangesGuard((proceed, cancel) => {
+        if (Object.keys(pendingRef.current).length === 0)
+            proceed();
+        else
+            setLeaveRequest({proceed, cancel});
+    }), []);
+
+    const answerLeave = async (answer) => {
+        const request = leaveRequest;
+        if (answer === 'save') {
+            if (!(await save()))
+                return; // the dialog stays: the user can try again, discard or cancel
+        } else if (answer === 'discard') {
+            discard();
+        }
+        setLeaveRequest(null);
+        if (answer === 'cancel')
+            request.cancel();
+        else
+            request.proceed();
+    };
+
+    // closing or reloading the browser tab: the browser asks
+    useEffect(() => {
+        if (changedRows === 0)
+            return;
+        const onBeforeUnload = event => {
+            event.preventDefault();
+            event.returnValue = '';
+        };
+        window.addEventListener('beforeunload', onBeforeUnload);
+        return () => window.removeEventListener('beforeunload', onBeforeUnload);
+    }, [changedRows]);
+
+    // a link of the application (settings, management, another project) asks first too, then is followed
+    useEffect(() => {
+        if (changedRows === 0)
+            return;
+        let following = false;
+        const onClick = event => {
+            const link = event.target.closest?.('a[href]');
+            if (following || link == null || link.target === '_blank')
+                return;
+            event.preventDefault();
+            event.stopPropagation();
+            whenLeaving(() => {
+                following = true;
+                link.click();
+                following = false;
+            });
+        };
+        document.addEventListener('click', onClick, true);
+        return () => document.removeEventListener('click', onClick, true);
+    }, [changedRows]);
+
+    const reload = () => whenLeaving(() => setReloadKey(key => key + 1));
+
+    const reserve = (row, reserved) => whenLeaving(() => patchRow(row[ID], {reserved})
         .then(() => {
             setToast({severity: 'success', message: reserved ? `Row ${row[ID]} reserved — you can edit its cells now` : `Row ${row[ID]} released`});
-            reload();
+            setReloadKey(key => key + 1);
         })
-        .catch(showError);
+        .catch(showError));
 
     const actionsColumn = {
         field: '__actions',
@@ -195,16 +320,18 @@ export default function BucketDataGrid({onSwitchToTable}) {
             if (row[RESERVED] !== true)
                 return [<GridActionsCellItem key="reserve" icon={<Lock fontSize="small" color="disabled"/>} title="Reserve to edit"
                                             label="Reserve" onClick={() => reserve(row, true)}/>];
-            return [<Tooltip key="other" title={`Reserved by ${row[OWNER]}`}><Lock fontSize="small" color="warning"/></Tooltip>];
+            // reserved by someone else: only says by whom (the grid gives its action items props a plain element can't take)
+            return [<GridActionsCellItem key="other" icon={<Lock fontSize="small" color="warning"/>}
+                                        title={`Reserved by ${row[OWNER]}`} label={`Reserved by ${row[OWNER]}`}
+                                        onClick={() => undefined}/>];
         }
     };
 
-    const gridColumns = useMemo(() => tableColumns.map(toGridColumn), [tableColumns]);
-    const visibility = useMemo(() => Object.fromEntries(tableColumns.map(c => [c.field, c.hidden !== true])), [tableColumns]);
-
     // loads the page
     useEffect(() => {
-        if (activeBucket == null || activeView == null || tableColumns.length === 0)
+        // just after another bucket the view is still the old bucket's one (set by the effect above)
+        if (activeBucket == null || activeView == null || tableColumns.length === 0
+            || !bucketViews.some(view => view.id === activeView.id))
             return;
         let cancelled = false;
         const parts = [];
@@ -228,6 +355,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
             .then(result => {
                 if (cancelled)
                     return;
+                // the loaded rows replace the edited ones (the user was asked before)
+                setPending({});
                 setRows(result.customData || []);
                 setRowCount(result.total ?? 0);
             })
@@ -236,15 +365,16 @@ export default function BucketDataGrid({onSwitchToTable}) {
         return () => {
             cancelled = true;
         };
-    }, [activeBucket, activeView, tableColumns, gridColumns, activeLogic, paginationModel, sortModel, appliedSearch, reloadKey]);
+    }, [activeBucket, bucketViews, activeView, tableColumns, gridColumns, activeLogic, paginationModel, sortModel, appliedSearch, reloadKey]);
 
-    // search after a pause in typing
+    // search after a pause in typing; with unsaved changes the user is asked, and staying puts the old text back
     useEffect(() => {
         const timer = setTimeout(() => {
-            if (search !== appliedSearch) {
-                setAppliedSearch(search);
-                setPaginationModel(model => ({...model, page: 0}));
-            }
+            if (search !== appliedSearch)
+                whenLeaving(() => {
+                    setAppliedSearch(search);
+                    setPaginationModel(model => ({...model, page: 0}));
+                }, () => setSearch(appliedSearch));
         }, 600);
         return () => clearTimeout(timer);
     }, [search]);
@@ -252,25 +382,31 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const isCellEditable = useCallback(params => modifying && params.colDef.editable && isMine(params.row),
         [modifying]);
 
-    // one PATCH per committed cell; an error puts the old value back
+    // an edited cell is kept in the browser until Save; a cell edited back to its loaded value isn't a change
     const processRowUpdate = (newRow, oldRow) => {
-        const payload = toPatch(gridColumns, newRow, oldRow);
-        if (Object.keys(payload).length === 0)
-            return oldRow;
-        return patchRow(newRow[ID], payload).then(() => {
-            const changed = changedColumns(gridColumns, newRow, oldRow);
-            setToast({
-                severity: 'success',
-                message: `Saved: ${changed.map(c => c.headerName).join(', ') || 'row'} (row ${newRow[ID]})`,
-                undo: () => patchRow(oldRow[ID], toPatch(gridColumns, oldRow, newRow))
-                    .then(() => {
-                        apiRef.current.updateRows([oldRow]);
-                        setToast({severity: 'info', message: 'Change undone'});
-                    })
-                    .catch(showError)
-            });
-            return newRow;
-        });
+        const id = newRow[ID];
+        const original = pendingRef.current[id]?.original ?? oldRow;
+        const next = {...pendingRef.current};
+        if (changedColumns(gridColumns, newRow, original).length === 0)
+            delete next[id];
+        else
+            next[id] = {original, row: newRow};
+        pendingRef.current = next;
+        setPending(next);
+        return newRow;
+    };
+
+    const isChangedCell = params => {
+        const entry = pending[params.id];
+        return entry != null && params.colDef.editable && !sameValue(entry.original[params.field], entry.row[params.field]);
+    };
+
+    const onKeyDown = event => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+            event.preventDefault();
+            if (changedRows > 0 && !saving)
+                save();
+        }
     };
 
     if (activeBucket == null && buckets.length === 0)
@@ -281,17 +417,27 @@ export default function BucketDataGrid({onSwitchToTable}) {
         return <MissingActiveView/>;
 
     return (
-        <Box sx={{height: 'calc(100vh - 74px)', display: 'flex', flexDirection: 'column'}}>
+        <Box sx={{height: 'calc(100vh - 74px)', display: 'flex', flexDirection: 'column'}} onKeyDownCapture={onKeyDown}>
             <Box sx={{display: 'flex', alignItems: 'center', gap: 1, pr: 1}}>
                 <Box sx={{flexGrow: 0}}>
-                    <ViewMenuSelector views={bucketViews} activeView={activeView} onChange={view => {
+                    <ViewMenuSelector views={bucketViews} activeView={activeView} onChange={view => whenLeaving(() => {
                         setLastActiveView(activeBucket.id, view.id);
                         setActiveView(view);
                         setPaginationModel(model => ({...model, page: 0}));
                         setSortModel([]);
-                    }}/>
+                    })}/>
                 </Box>
-                <Chip size="small" color="secondary" variant="outlined" label="Prototype: edit cells in rows reserved by you"/>
+                {changedRows === 0 ?
+                    <Chip size="small" color="secondary" variant="outlined" label="Prototype: edit cells in rows reserved by you"/>
+                    :
+                    <>
+                        <Chip size="small" color="warning"
+                              label={`${changedCells} unsaved ${changedCells === 1 ? 'change' : 'changes'} in ${changedRows} ${changedRows === 1 ? 'row' : 'rows'}`}/>
+                        <Button size="small" variant="contained" color="secondary" disabled={saving} onClick={save}
+                                startIcon={<Save/>}>Save</Button>
+                        <Button size="small" color="inherit" disabled={saving} onClick={discard}
+                                startIcon={<Undo/>}>Discard</Button>
+                    </>}
                 <Box sx={{flexGrow: 1}}/>
                 {isFeatureEnabled(FEATURE_SEARCH, activeView) &&
                     <TextField size="small" variant="standard" placeholder="Search properties" value={search}
@@ -300,7 +446,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     <IconButton onClick={reload}><Refresh/></IconButton>
                 </Tooltip>
                 <Tooltip title="Back to the classic table">
-                    <IconButton onClick={onSwitchToTable}><TableRows/></IconButton>
+                    <IconButton onClick={() => whenLeaving(onSwitchToTable)}><TableRows/></IconButton>
                 </Tooltip>
             </Box>
             <DataGrid
@@ -316,17 +462,20 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 paginationMode="server"
                 sortingMode="server"
                 paginationModel={paginationModel}
-                onPaginationModelChange={setPaginationModel}
+                onPaginationModelChange={model => whenLeaving(() => setPaginationModel(model))}
                 pageSizeOptions={PAGE_SIZES}
                 sortModel={sortModel}
-                onSortModelChange={setSortModel}
+                onSortModelChange={model => whenLeaving(() => setSortModel(model))}
                 disableColumnFilter
                 disableRowSelectionOnClick
                 isCellEditable={isCellEditable}
                 processRowUpdate={processRowUpdate}
                 onProcessRowUpdateError={showError}
                 getRowClassName={params => isMine(params.row) ? 'row-mine' : ''}
-                getCellClassName={params => params.isEditable ? 'cell-editable' : ''}
+                getCellClassName={params => [
+                    params.isEditable ? 'cell-editable' : '',
+                    isChangedCell(params) ? 'cell-changed' : ''
+                ].join(' ')}
                 sx={{
                     flexGrow: 1,
                     border: 0,
@@ -338,20 +487,31 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     '& .cell-editable:hover': {
                         outline: `1px dashed ${alpha(theme.palette.secondary.main, 0.7)}`,
                         outlineOffset: '-2px'
+                    },
+                    '& .cell-changed': {
+                        backgroundColor: alpha(theme.palette.warning.main, 0.22),
+                        fontWeight: 500
                     }
                 }}
             />
-            <Snackbar open={toast != null} autoHideDuration={toast?.undo != null ? 6000 : 3000}
+            <Dialog open={leaveRequest != null} onClose={() => answerLeave('cancel')}>
+                <DialogTitle>Unsaved changes</DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        {`You have ${changedCells} unsaved ${changedCells === 1 ? 'change' : 'changes'} in ${changedRows} ${changedRows === 1 ? 'row' : 'rows'}. Save them before you go on?`}
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => answerLeave('cancel')} disabled={saving}>Cancel</Button>
+                    <Button onClick={() => answerLeave('discard')} disabled={saving} color="warning">Don't save</Button>
+                    <Button onClick={() => answerLeave('save')} disabled={saving} variant="contained" color="secondary">Save</Button>
+                </DialogActions>
+            </Dialog>
+            <Snackbar open={toast != null} autoHideDuration={toast?.severity === 'error' ? null : 3000}
                       onClose={(event, reason) => reason !== 'clickaway' && setToast(null)}
                       anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}>
                 {toast != null ?
-                    <Alert severity={toast.severity} variant="filled" onClose={() => setToast(null)}
-                           action={toast.undo != null ?
-                               <Button color="inherit" size="small" onClick={() => {
-                                   const undo = toast.undo;
-                                   setToast(null);
-                                   undo();
-                               }}>Undo</Button> : undefined}>
+                    <Alert severity={toast.severity} variant="filled" onClose={() => setToast(null)}>
                         {toast.message}
                     </Alert> : <span/>}
             </Snackbar>
