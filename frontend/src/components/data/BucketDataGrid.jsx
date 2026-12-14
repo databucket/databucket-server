@@ -108,7 +108,8 @@ import {
 
 // PROTOTYPE: the bucket data in MUI X DataGrid (MIT) with editing in the cell. A cell can be edited without the edit
 // button in a free row or one reserved by the signed-in user, when the view allows modifying; a row reserved by someone
-// else is in use and stays locked (the server checks it again on Save: skipReservedByOthers). The edits stay in the browser until Save (or Ctrl+S); leaving them (another bucket, view, page…) asks first.
+// else is in use and stays locked (the server checks it again on Save: skipReservedByOthers) unless the user unlocks it
+// knowingly (Edit anyway: lock icon, double click or Enter in its cell) - then it is saved as it is, still reserved. The edits stay in the browser until Save (or Ctrl+S); leaving them (another bucket, view, page…) asks first.
 
 // fetched besides the view's columns: the row's id and reservation, also when the view doesn't show them
 const ID = '__id';
@@ -129,8 +130,9 @@ const EXPORT_LIMIT = 10000;
 const NO_SELECTION = {type: 'include', ids: new Set()};
 
 const isMine = row => row[RESERVED] === true && row[OWNER] === getUsername();
-// a row reserved by someone else is in use (e.g. by a test) and can't be edited; free rows and own ones can
+// a row reserved by someone else is in use (e.g. by a test) and can't be edited unless unlocked; free and own rows can
 const isEditableRow = row => row[RESERVED] !== true || isMine(row);
+const isReservedByOther = row => row[RESERVED] === true && !isMine(row);
 
 // a new row (Add) not saved yet: a negative id of the browser until the server gives it one
 const NEW = '__new';
@@ -305,6 +307,12 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const [toast, setToast] = useState(null);
     // the edited rows not saved yet: id -> {original: the row as loaded, row: as edited}
     const [pending, setPending] = useState({});
+    // rows reserved by someone else the user chose to edit anyway: {id: true}, until saved, discarded or loaded again
+    const [unlocked, setUnlocked] = useState({});
+    const unlockedRef = useRef(unlocked);
+    unlockedRef.current = unlocked;
+    // the question "Edit anyway?": {id, owner, then}
+    const [unlockRequest, setUnlockRequest] = useState(null);
     const pendingRef = useRef(pending);
     pendingRef.current = pending;
     const [saving, setSaving] = useState(false);
@@ -545,7 +553,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
             }
             try {
                 const result = await patchRow(entry.row[ID],
-                    {...toPatch(gridColumns, entry.row, entry.original), skipReservedByOthers: true});
+                    {...toPatch(gridColumns, entry.row, entry.original),
+                        skipReservedByOthers: unlockedRef.current[entry.row[ID]] !== true});
                 if (parseInt(result?.message?.match(/\d+/)?.[0], 10) === 0) {
                     failed[entry.row[ID]] = entry;
                     skipped.push(entry.row[ID]);
@@ -563,6 +572,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
         }
         setSaving(false);
         setPending(failed);
+        // a saved row is locked again
+        setUnlocked(current => Object.fromEntries(Object.keys(current).filter(id => failed[id] != null).map(id => [id, true])));
         const savedIds = entries.filter(entry => !isNew(entry.row)).map(entry => entry.row[ID]).filter(id => failed[id] == null);
         // added rows: the page again (their place in the sort, the count), unless unsaved rows would be lost
         if (added > 0 && Object.keys(failed).length === 0)
@@ -584,6 +595,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
             ? {[ID]: entry.row[ID], _action: 'delete'} : entry.original]));
         pendingRef.current = {};
         setPending({});
+        setUnlocked({});
     };
 
     // another bucket (AccessProvider), view, page… asks first when there are unsaved changes
@@ -786,12 +798,30 @@ export default function BucketDataGrid({onSwitchToTable}) {
         .catch(showError);
 
     // the dialog gives the row back with its properties, changed or not
+    // a row reserved by someone else is saved only after "Edit anyway?" (or when unlocked already); any other row
+    // isn't changed if someone reserved it in the meantime
     const closeDetails = (dataRow, changed) => {
         setDetails(state => ({...state, open: false}));
-        if (changed)
-            whenLeaving(() => patchRow(dataRow.id, {properties: dataRow.properties})
-                .then(() => setReloadKey(key => key + 1))
-                .catch(showError));
+        if (!changed)
+            return;
+        const othersRow = dataRow.reserved === true && dataRow.owner !== getUsername();
+        const saveDetails = anyway => whenLeaving(() => patchRow(dataRow.id,
+            {properties: dataRow.properties, skipReservedByOthers: !anyway})
+            .then(result => {
+                if (parseInt(result?.message?.match(/\d+/)?.[0], 10) === 0)
+                    return currentReservations([dataRow.id]).catch(() => ({})).then(current => setToast({
+                        severity: 'error', message: current[dataRow.id] == null
+                            ? `Row ${dataRow.id} not saved: deleted in the meantime`
+                            : `Row ${dataRow.id} not saved: reserved by ${current[dataRow.id][OWNER]} in the meantime`
+                    }));
+                setToast({severity: 'success', message: `Row ${dataRow.id} saved`});
+                setReloadKey(key => key + 1);
+            })
+            .catch(showError));
+        if (othersRow && !unlocked[dataRow.id])
+            unlockRow(dataRow.id, dataRow.owner, () => saveDetails(true));
+        else
+            saveDetails(othersRow);
     };
 
     const openHistory = row => fetch(getDataHistoryUrl(activeBucket, row[ID]), getGetOptions())
@@ -824,6 +854,18 @@ export default function BucketDataGrid({onSwitchToTable}) {
         {key: 'delete', label: 'Delete', icon: Delete, onClick: row => setSelectionDialog({type: 'delete', rows: [row]})}
     ].filter(Boolean);
 
+    // a row reserved by someone else: edited only after the user confirms it
+    const unlockRow = (id, owner, then) => setUnlockRequest({id, owner, then});
+    const answerUnlock = confirmed => {
+        const request = unlockRequest;
+        setUnlockRequest(null);
+        if (!confirmed || request == null)
+            return;
+        if (request.id != null)
+            setUnlocked(current => ({...current, [request.id]: true}));
+        request.then?.();
+    };
+
     const lockAction = row => {
         if (!reservation)
             return null;
@@ -833,10 +875,15 @@ export default function BucketDataGrid({onSwitchToTable}) {
         if (row[RESERVED] !== true)
             return <GridActionsCellItem key="reserve" icon={<Lock fontSize="small" color="disabled"/>} title="Reserve"
                                        label="Reserve" onClick={() => reserve(row, true)}/>;
-        // reserved by someone else: only says by whom (the grid gives its action items props a plain element can't take)
+        // reserved by someone else: says by whom; with modifying, a click unlocks it for editing (after a question)
+        if (unlocked[row[ID]])
+            return <GridActionsCellItem key="other" icon={<LockOpen fontSize="small" color="warning"/>}
+                                       title={`Reserved by ${row[OWNER]}, unlocked for editing`}
+                                       label={`Reserved by ${row[OWNER]}, unlocked for editing`} onClick={() => undefined}/>;
         return <GridActionsCellItem key="other" icon={<Lock fontSize="small" color="warning"/>}
-                                   title={`Reserved by ${row[OWNER]}`} label={`Reserved by ${row[OWNER]}`}
-                                   onClick={() => undefined}/>;
+                                   title={modifying ? `Reserved by ${row[OWNER]} - click to edit anyway` : `Reserved by ${row[OWNER]}`}
+                                   label={`Reserved by ${row[OWNER]}`}
+                                   onClick={() => modifying && unlockRow(row[ID], row[OWNER])}/>;
     };
 
     // compact: the row actions in a menu (⋮), as the Compact row actions feature of the classic table
@@ -903,6 +950,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     return;
                 // the loaded rows replace the edited ones (the user was asked before)
                 setPending({});
+                setUnlocked({});
                 // the selection is of the page shown (as in the classic table)
                 setSelection(NO_SELECTION);
                 setRows(result.customData || []);
@@ -933,8 +981,20 @@ export default function BucketDataGrid({onSwitchToTable}) {
 
     const isCellEditable = useCallback(params => isNew(params.row)
             ? params.colDef.editOnAdd
-            : modifying && params.colDef.editOnUpdate && isEditableRow(params.row),
-        [modifying]);
+            : modifying && params.colDef.editOnUpdate && (isEditableRow(params.row) || unlocked[params.row[ID]] === true),
+        [modifying, unlocked]);
+
+    // double click or Enter in a cell of a locked row: "Edit anyway?", then the cell is edited
+    const askToEditCell = (params, event) => {
+        if (isNew(params.row) || !modifying || !params.colDef.editOnUpdate || !isReservedByOther(params.row)
+            || unlocked[params.row[ID]])
+            return;
+        if (event.type === 'keydown' && event.key !== 'Enter')
+            return;
+        event.defaultMuiPrevented = true;
+        unlockRow(params.row[ID], params.row[OWNER],
+            () => setTimeout(() => apiRef.current.startCellEditMode({id: params.id, field: params.field})));
+    };
 
     // an edited cell is kept in the browser until Save; a cell edited back to its loaded value isn't a change
     const processRowUpdate = (newRow, oldRow) => {
@@ -1135,6 +1195,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 // the toolbar shows the count with the actions
                 hideFooterSelectedRowCount
                 isCellEditable={isCellEditable}
+                onCellDoubleClick={askToEditCell}
+                onCellKeyDown={askToEditCell}
                 processRowUpdate={processRowUpdate}
                 onProcessRowUpdateError={showError}
                 getRowClassName={params => [
@@ -1188,6 +1250,20 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     <Button onClick={() => answerLeave('cancel')} disabled={saving}>Cancel</Button>
                     <Button onClick={() => answerLeave('discard')} disabled={saving} color="warning">Don't save</Button>
                     <Button onClick={() => answerLeave('save')} disabled={saving} variant="contained" color="secondary">Save</Button>
+                </DialogActions>
+            </Dialog>
+            <Dialog open={unlockRequest != null} onClose={() => answerUnlock(false)}>
+                <DialogTitle>Row reserved by someone else</DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        {unlockRequest != null && `Row ${unlockRequest.id} is reserved by ${unlockRequest.owner} and may be in use`
+                            + ` (e.g. by a test). Edit it anyway? It stays reserved by ${unlockRequest.owner};`
+                            + ' the history shows who changed it.'}
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => answerUnlock(false)}>Cancel</Button>
+                    <Button onClick={() => answerUnlock(true)} variant="contained" color="warning">Edit anyway</Button>
                 </DialogActions>
             </Dialog>
             <SelectedRowsDialog
