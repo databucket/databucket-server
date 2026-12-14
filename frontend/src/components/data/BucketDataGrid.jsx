@@ -28,7 +28,14 @@ import ViewMenuSelector from './ViewMenuSelector';
 import MissingBucketTable from './MissingBucketTable';
 import MissingActiveView from './MissingActiveView';
 import prepareTableColumns, {getActiveView, getBucketTags, getBucketViews, getFetchColumns} from './BucketDataTableHelper';
-import {getBucketTableState, getLastActiveView, getUsername, setLastActiveView} from '../../utils/ConfigurationStorage';
+import {
+    clearBucketTableState,
+    getBucketTableState,
+    getLastActiveView,
+    getUsername,
+    setBucketTableState,
+    setLastActiveView
+} from '../../utils/ConfigurationStorage';
 import {getStartOrder} from '../../utils/ViewSort';
 import {
     getPatchOptions,
@@ -174,17 +181,32 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const bucketTags = useMemo(() => activeBucket != null && tags != null ? getBucketTags(activeBucket, tags) : [],
         [activeBucket, tags]);
 
-    // the default sort of a view, as in the classic table (getStartOrder: colId = index among the enabled columns)
+    // the sort a view starts with, as in the classic table: the user's own sort saved for the bucket and view (also no
+    // sort), otherwise the view's default sort (getStartOrder: colId = index among the enabled columns)
     const viewSortModel = view => {
         const columnsDef = (columns || []).find(c => c.id === view.columnsId);
-        const order = getStartOrder(null, view, columnsDef);
+        let savedState = getBucketTableState(activeBucket.id);
+        // the saved state belongs to one view; another view starts clean (as in the classic table)
+        if (savedState.viewId !== view.id) {
+            clearBucketTableState(activeBucket.id);
+            setBucketTableState(activeBucket.id, {viewId: view.id});
+            savedState = {viewId: view.id};
+        }
+        const order = getStartOrder(savedState, view, columnsDef);
         if (order == null || enums == null)
             return [];
         const column = prepareTableColumns(columnsDef, bucketTags, enums, users, null, null, null)[order.colId];
         return column != null ? [{field: column.field, sort: order.ord}] : [];
     };
 
-    // a view starts on its first page with its default sort
+    // the user's sort, kept as the classic table keeps it: {colId, ord}, null = no sort
+    const saveSort = model => {
+        const sorted = model[0];
+        const colId = sorted != null ? tableColumns.findIndex(column => column.field === sorted.field) : -1;
+        setBucketTableState(activeBucket.id, {order: colId >= 0 ? {colId, ord: sorted.sort} : null});
+    };
+
+    // a view starts on its first page with its sort
     const startView = view => {
         setActiveView(view);
         setPaginationModel(model => ({...model, page: 0}));
@@ -502,7 +524,10 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 onPaginationModelChange={model => whenLeaving(() => setPaginationModel(model))}
                 pageSizeOptions={PAGE_SIZES}
                 sortModel={sortModel}
-                onSortModelChange={model => whenLeaving(() => setSortModel(model))}
+                onSortModelChange={model => whenLeaving(() => {
+                    setSortModel(model);
+                    saveSort(model);
+                })}
                 disableColumnFilter
                 disableRowSelectionOnClick
                 isCellEditable={isCellEditable}
