@@ -71,10 +71,12 @@ import {
     clearBucketColumns,
     clearBucketTableState,
     getBucketColumns,
+    getBucketPageSize,
     getBucketTableState,
     getLastActiveView,
     getUsername,
     setBucketColumns,
+    setBucketPageSize,
     setBucketTableState,
     setLastActiveView
 } from '../../utils/ConfigurationStorage';
@@ -83,6 +85,7 @@ import {
     getDeleteOptions,
     getGetOptions,
     getPatchOptions,
+    getPageSizeOptionsOnDialog,
     getPostOptions,
     getTableHeaderBackgroundColor,
     getTableToolbarBackgroundColor
@@ -125,8 +128,8 @@ const EXTRA_COLUMNS = [{field: 'id', title: ID}, {field: 'reserved', title: RESE
 // fields the server sets itself
 const READ_ONLY_SOURCES = ['id', 'owner', 'reserved', 'createdAt', 'createdBy', 'modifiedAt', 'modifiedBy'];
 
-// the free version of the grid shows at most 100 rows on a page
-const PAGE_SIZES = [25, 50, 100];
+// the sizes of the classic table; the free version of the grid shows at most 100 rows on a page
+const PAGE_SIZES = [...getPageSizeOptionsOnDialog(), 100];
 
 // the most rows of "Export CSV - all matching rows" (as in the classic table)
 const EXPORT_LIMIT = 10000;
@@ -308,6 +311,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const [search, setSearch] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
+    // the API doesn't count the matching rows by default (slow for many): the first page of the rules asks for the
+    // total, the next pages use it (as in the classic table); any reload counts again
+    const knownTotal = useRef(null);
     // {severity, message}
     const [toast, setToast] = useState(null);
     // the edited rows not saved yet: id -> {original: the row as loaded, row: as edited}
@@ -385,7 +391,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const startView = view => {
         const savedState = viewSavedState(view);
         setActiveView(view);
-        setPaginationModel(model => ({...model, page: 0}));
+        // the page and the page size the bucket was left with (a new view starts on its first page)
+        setPaginationModel({page: savedState.page ?? 0, pageSize: getBucketPageSize(activeBucket.id)});
         setSortModel(viewSortModel(view, savedState));
         setFiltering(savedState.filtering === true);
         setFilterValues(savedState.filters ?? {});
@@ -922,7 +929,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const viewOfBucket = activeView != null && bucketViews.some(view => view.id === activeView.id);
 
     // the data request of the view, its search, filters and sort: a page of the given size
-    const dataRequest = (limit, page) => {
+    const dataRequest = (limit, page, count = true) => {
         const parts = [];
         if (appliedSearch.length > 0)
             parts.push(searchLogic(appliedSearch, bucketTags));
@@ -933,7 +940,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
             columns: fetchColumns(),
             logic: parts.length > 0 ? {and: parts} : null
         };
-        let url = `${getDataUrl(activeBucket)}/get?limit=${limit}&page=${page}&count=true`;
+        let url = `${getDataUrl(activeBucket)}/get?limit=${limit}&page=${page}${count ? '&count=true' : ''}`;
         const sorted = sortModel[0];
         const sortColumn = sorted != null ? tableColumns.find(c => c.field === sorted.field) : null;
         if (sortColumn != null)
@@ -947,7 +954,10 @@ export default function BucketDataGrid({onSwitchToTable}) {
         if (activeBucket == null || activeView == null || tableColumns.length === 0 || !viewOfBucket)
             return;
         let cancelled = false;
-        const {url, payload} = dataRequest(paginationModel.pageSize, paginationModel.page + 1);
+        const {pageSize, page} = paginationModel;
+        const countKey = `${activeBucket.id}|${JSON.stringify(dataRequest(pageSize, 1).payload.logic)}|${reloadKey}`;
+        const known = knownTotal.current?.key === countKey ? knownTotal.current.total : null;
+        const {url, payload} = dataRequest(pageSize, page + 1, known == null);
 
         setLoading(true);
         fetch(url, getPostOptions(payload))
@@ -955,13 +965,22 @@ export default function BucketDataGrid({onSwitchToTable}) {
             .then(result => {
                 if (cancelled)
                     return;
+                const total = result.total ?? known ?? 0;
+                knownTotal.current = {key: countKey, total};
+                // the page may not exist any more (rows removed in the meantime, a page kept from before): the last one
+                const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
+                if (page > lastPage) {
+                    setPaginationModel(model => ({...model, page: lastPage}));
+                    return;
+                }
+                setBucketTableState(activeBucket.id, {page});
                 // the loaded rows replace the edited ones (the user was asked before)
                 setPending({});
                 setUnlocked({});
                 // the selection is of the page shown (as in the classic table)
                 setSelection(NO_SELECTION);
                 setRows(result.customData || []);
-                setRowCount(result.total ?? 0);
+                setRowCount(total);
             })
             .catch(error => !cancelled && showError(error))
             .finally(() => !cancelled && setLoading(false));
@@ -1206,8 +1225,15 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 paginationMode="server"
                 sortingMode="server"
                 paginationModel={paginationModel}
-                onPaginationModelChange={model => whenLeaving(() => setPaginationModel(model))}
+                onPaginationModelChange={model => whenLeaving(() => {
+                    // the page size is kept for the bucket, shared with the classic table
+                    if (model.pageSize !== paginationModel.pageSize)
+                        setBucketPageSize(activeBucket.id, model.pageSize);
+                    setPaginationModel(model);
+                })}
                 pageSizeOptions={PAGE_SIZES}
+                // first and last page, as in the classic table
+                slotProps={{basePagination: {material: {showFirstButton: true, showLastButton: true}}}}
                 sortModel={sortModel}
                 onSortModelChange={model => whenLeaving(() => {
                     setSortModel(model);
