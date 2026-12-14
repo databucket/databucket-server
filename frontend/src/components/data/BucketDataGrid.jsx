@@ -28,6 +28,11 @@ import TableRows from '@mui/icons-material/TableRows';
 import Save from '@mui/icons-material/Save';
 import Undo from '@mui/icons-material/Undo';
 import FilterList from '@mui/icons-material/FilterList';
+import ContentCopy from '@mui/icons-material/ContentCopy';
+import LocalOffer from '@mui/icons-material/LocalOffer';
+import Delete from '@mui/icons-material/Delete';
+import SelectedRowsDialog from './SelectedRowsDialog';
+import {copyToClipboard, toMarkdownTable} from '../../utils/MarkdownTable';
 import AccessContext from '../../context/access/AccessContext';
 import ViewMenuSelector from './ViewMenuSelector';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
@@ -45,6 +50,7 @@ import {
 } from '../../utils/ConfigurationStorage';
 import {getStartOrder} from '../../utils/ViewSort';
 import {
+    getDeleteOptions,
     getPatchOptions,
     getPostOptions,
     getTableHeaderBackgroundColor,
@@ -53,7 +59,15 @@ import {
 import {getDataByIdUrl, getDataUrl} from '../../utils/UrlBuilder';
 import {handleErrors} from '../../utils/FetchHelper';
 import {setUnsavedChangesGuard, whenLeaving} from '../../utils/UnsavedChanges';
-import {FEATURE_FILTER, FEATURE_MODIFYING, FEATURE_RESERVATION, FEATURE_SEARCH, isFeatureEnabled} from '../utils/ViewFeatures';
+import {
+    FEATURE_FILTER,
+    FEATURE_MODIFYING,
+    FEATURE_REMOVAL,
+    FEATURE_RESERVATION,
+    FEATURE_SEARCH,
+    FEATURE_SELECTION,
+    isFeatureEnabled
+} from '../utils/ViewFeatures';
 
 // PROTOTYPE: the bucket data in MUI X DataGrid (MIT) with editing in the cell. A cell can be edited without the edit
 // button in a row reserved by the signed-in user (the reservation is the lock), when the view allows modifying. The
@@ -70,6 +84,9 @@ const READ_ONLY_SOURCES = ['id', 'owner', 'reserved', 'createdAt', 'createdBy', 
 
 // the free version of the grid shows at most 100 rows on a page
 const PAGE_SIZES = [25, 50, 100];
+
+// DataGrid v8 keeps the selection as {type, ids}
+const NO_SELECTION = {type: 'include', ids: new Set()};
 
 const isMine = row => row[RESERVED] === true && row[OWNER] === getUsername();
 
@@ -230,6 +247,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const [filterValues, setFilterValues] = useState({});
     // a new version puts the applied values back into the filter inputs (after Cancel in the unsaved changes dialog)
     const [filterInputs, setFilterInputs] = useState(0);
+    // the selected rows of the page (the checkboxes, as in the classic table) and the dialog of an action on them
+    const [selection, setSelection] = useState(NO_SELECTION);
+    const [selectionDialog, setSelectionDialog] = useState(null);
 
     const bucketViews = useMemo(() => getBucketViews(activeBucket, views), [activeBucket, views]);
     const bucketTags = useMemo(() => activeBucket != null && tags != null ? getBucketTags(activeBucket, tags) : [],
@@ -458,6 +478,59 @@ export default function BucketDataGrid({onSwitchToTable}) {
         })
         .catch(showError));
 
+    // --- actions on the selected rows, as in the classic table (BucketDataTable.getSelectionActions)
+
+    const selectable = isFeatureEnabled(FEATURE_SELECTION, activeView);
+    const selectedRows = () => rows.filter(row => selection.ids.has(row[ID]));
+    const selectedCount = selectedRows().length;
+
+    const copySelectedAsMarkdown = () => {
+        const shown = apiRef.current.getVisibleColumns().filter(column => tableColumns.some(c => c.field === column.field));
+        const byField = Object.fromEntries(tableColumns.map(column => [column.field, column]));
+        const readable = selectedRows().map(row => Object.fromEntries(shown.map(column => {
+            const definition = byField[column.field];
+            let value = row[column.field];
+            // names instead of ids, dates and yes/no as they read in the table
+            if (definition.lookup != null && value != null)
+                value = definition.lookup[value] ?? value;
+            else if ((definition.type === 'datetime' || definition.type === 'date') && value != null)
+                value = new Date(value).toLocaleString();
+            else if (definition.type === 'boolean')
+                value = value === true ? '✓' : '';
+            return [column.field, value];
+        })));
+        const count = readable.length;
+        copyToClipboard(toMarkdownTable(shown.map(column => ({field: column.field, title: column.headerName})), readable))
+            .then(() => setToast({severity: 'success',
+                message: `${count} ${count === 1 ? 'row' : 'rows'} copied as a Markdown table`}))
+            .catch(showError);
+    };
+
+    // one request for all the selected rows; the server answers e.g. "Modified 3 data row(s)"
+    const changeSelected = (selected, options, describe) => whenLeaving(() =>
+        fetch(getDataByIdUrl(activeBucket, selected.map(row => row[ID]).join(',')), options)
+            .then(handleErrors)
+            .then(result => {
+                const message = result.message ?? '';
+                const count = parseInt(message.match(/\d+/)?.[0], 10);
+                setToast({severity: 'success',
+                    message: describe != null && !isNaN(count) ? describe(count, selected.length) : message});
+                setReloadKey(key => key + 1);
+            })
+            .catch(showError));
+
+    const reserveSelected = () => changeSelected(selectedRows(), getPatchOptions({reserved: true}),
+        (count, selected) => count === selected ? `Reserved ${count} data row(s)`
+            : `Reserved ${count} of ${selected} data rows, the others are already reserved`);
+
+    const releaseSelected = () => changeSelected(selectedRows(), getPatchOptions({reserved: false}));
+
+    const onSelectionDialogConfirm = tagId => {
+        const {type, rows: selected} = selectionDialog;
+        setSelectionDialog(null);
+        changeSelected(selected, type === 'delete' ? getDeleteOptions() : getPatchOptions({tagId}));
+    };
+
     const actionsColumn = {
         field: '__actions',
         type: 'actions',
@@ -517,6 +590,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     return;
                 // the loaded rows replace the edited ones (the user was asked before)
                 setPending({});
+                // the selection is of the page shown (as in the classic table)
+                setSelection(NO_SELECTION);
                 setRows(result.customData || []);
                 setRowCount(result.total ?? 0);
             })
@@ -589,7 +664,38 @@ export default function BucketDataGrid({onSwitchToTable}) {
                         startView(view);
                     })}/>
                 </Box>
+                {selectedCount > 0 &&
+                    <>
+                        <Chip size="small" color="secondary"
+                              label={`${selectedCount} ${selectedCount === 1 ? 'row' : 'rows'} selected`}
+                              onDelete={() => setSelection(NO_SELECTION)}/>
+                        <Tooltip title="Copy as Markdown table">
+                            <IconButton size="small" onClick={copySelectedAsMarkdown}><ContentCopy fontSize="small"/></IconButton>
+                        </Tooltip>
+                        {modifying && bucketTags.length > 0 &&
+                            <Tooltip title="Set tag">
+                                <IconButton size="small" onClick={() => setSelectionDialog({type: 'tag', rows: selectedRows()})}>
+                                    <LocalOffer fontSize="small"/>
+                                </IconButton>
+                            </Tooltip>}
+                        {reservation &&
+                            <>
+                                <Tooltip title="Reserve">
+                                    <IconButton size="small" onClick={reserveSelected}><Lock fontSize="small"/></IconButton>
+                                </Tooltip>
+                                <Tooltip title="Release">
+                                    <IconButton size="small" onClick={releaseSelected}><LockOpen fontSize="small"/></IconButton>
+                                </Tooltip>
+                            </>}
+                        {isFeatureEnabled(FEATURE_REMOVAL, activeView) &&
+                            <Tooltip title="Delete">
+                                <IconButton size="small" onClick={() => setSelectionDialog({type: 'delete', rows: selectedRows()})}>
+                                    <Delete fontSize="small"/>
+                                </IconButton>
+                            </Tooltip>}
+                    </>}
                 {changedRows === 0 ?
+                    selectedCount === 0 &&
                     <Chip size="small" color="secondary" variant="outlined" label="Prototype: edit cells in rows reserved by you"/>
                     :
                     <>
@@ -641,6 +747,11 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 })}
                 disableColumnFilter
                 disableRowSelectionOnClick
+                checkboxSelection={selectable}
+                rowSelectionModel={selection}
+                onRowSelectionModelChange={setSelection}
+                // the toolbar shows the count with the actions
+                hideFooterSelectedRowCount
                 isCellEditable={isCellEditable}
                 processRowUpdate={processRowUpdate}
                 onProcessRowUpdateError={showError}
@@ -695,6 +806,13 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     <Button onClick={() => answerLeave('save')} disabled={saving} variant="contained" color="secondary">Save</Button>
                 </DialogActions>
             </Dialog>
+            <SelectedRowsDialog
+                action={selectionDialog}
+                tags={bucketTags}
+                onClose={() => setSelectionDialog(null)}
+                onConfirm={onSelectionDialogConfirm}
+            />
+
             <Snackbar open={toast != null} autoHideDuration={toast?.severity === 'error' ? null : 3000}
                       onClose={(event, reason) => reason !== 'clickaway' && setToast(null)}
                       anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}>
