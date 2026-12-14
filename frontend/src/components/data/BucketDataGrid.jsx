@@ -4,6 +4,7 @@ import {
     Alert,
     Box,
     Button,
+    Checkbox,
     Chip,
     Dialog,
     DialogActions,
@@ -36,6 +37,10 @@ import Delete from '@mui/icons-material/Delete';
 import Add from '@mui/icons-material/Add';
 import Close from '@mui/icons-material/Close';
 import ImportExport from '@mui/icons-material/ImportExport';
+import ViewColumn from '@mui/icons-material/ViewColumn';
+import ArrowUpward from '@mui/icons-material/ArrowUpward';
+import ArrowDownward from '@mui/icons-material/ArrowDownward';
+import SettingsBackupRestore from '@mui/icons-material/SettingsBackupRestore';
 import ImportDataDialog from '../dialogs/ImportDataDialog';
 import GenerateDataDialog from '../dialogs/GenerateDataDialog';
 import {exportCsv} from '../../utils/CsvExport';
@@ -54,10 +59,13 @@ import MissingBucketTable from './MissingBucketTable';
 import MissingActiveView from './MissingActiveView';
 import prepareTableColumns, {getActiveView, getBucketTags, getBucketViews, getFetchColumns} from './BucketDataTableHelper';
 import {
+    clearBucketColumns,
     clearBucketTableState,
+    getBucketColumns,
     getBucketTableState,
     getLastActiveView,
     getUsername,
+    setBucketColumns,
     setBucketTableState,
     setLastActiveView
 } from '../../utils/ConfigurationStorage';
@@ -308,6 +316,10 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const [importExportAnchor, setImportExportAnchor] = useState(null);
     const [importOpen, setImportOpen] = useState(false);
     const [generateOpen, setGenerateOpen] = useState(false);
+    // the columns as the user arranged them, shared with the classic table (per bucket and view):
+    // {order: [field], hidden: {field: true/false}}, null = as the view defines them
+    const [layout, setLayout] = useState(null);
+    const [columnsAnchor, setColumnsAnchor] = useState(null);
     // the row of the Data details dialog (as the API gives it) and the history of the Data history dialog
     // (the dialogs keep their row when closed: they still render it while closing, as in the classic table)
     const [details, setDetails] = useState({open: false, dataRow: null});
@@ -354,6 +366,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
         setFiltering(savedState.filtering === true);
         setFilterValues(savedState.filters ?? {});
         setFilterInputs(version => version + 1);
+        setLayout(getBucketColumns(activeBucket.id, view.id) ?? null);
     };
 
     const filtersSet = Object.values(filterValues).some(value => value != null && value !== ''
@@ -417,7 +430,42 @@ export default function BucketDataGrid({onSwitchToTable}) {
                                               onChange={value => changeFilter(column.field, value)}/>
         };
     }), [tableColumns, filtering, filterValues, filterInputs]);
-    const visibility = useMemo(() => Object.fromEntries(tableColumns.map(c => [c.field, c.hidden !== true])), [tableColumns]);
+    // shown columns: the user's choice, else the view's (hidden columns of the columns definition)
+    const visibility = useMemo(() => Object.fromEntries(tableColumns.map(column =>
+        [column.field, !(layout?.hidden?.[column.field] ?? column.hidden === true)])), [tableColumns, layout]);
+
+    // the columns in the user's order (columns added to the view since go at the end, as in the classic table)
+    const orderedFields = useMemo(() => {
+        const order = layout?.order ?? [];
+        const position = (field, index) => order.indexOf(field) >= 0 ? order.indexOf(field) : order.length + index;
+        return tableColumns.map((column, index) => ({field: column.field, position: position(column.field, index)}))
+            .sort((a, b) => a.position - b.position).map(entry => entry.field);
+    }, [tableColumns, layout]);
+
+    const saveLayout = (order, shown) => {
+        const next = {order, hidden: Object.fromEntries(tableColumns.map(column => [column.field, shown[column.field] === false]))};
+        setBucketColumns(activeBucket.id, activeView.id, next);
+        setLayout(next);
+    };
+
+    const toggleColumn = field => saveLayout(orderedFields, {...visibility, [field]: !visibility[field]});
+
+    const moveColumn = (field, by) => {
+        const order = [...orderedFields];
+        const from = order.indexOf(field);
+        const to = from + by;
+        if (to < 0 || to >= order.length)
+            return;
+        order.splice(from, 1);
+        order.splice(to, 0, field);
+        saveLayout(order, visibility);
+    };
+
+    const resetColumns = () => {
+        clearBucketColumns(activeBucket.id, activeView.id);
+        setLayout(null);
+        setColumnsAnchor(null);
+    };
 
     const changedCells = Object.values(pending).filter(entry => !isNew(entry.row))
         .reduce((count, entry) => count + changedColumns(gridColumns, entry.row, entry.original).length, 0);
@@ -964,6 +1012,36 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 <Tooltip title="Refresh">
                     <IconButton onClick={reload}><Refresh/></IconButton>
                 </Tooltip>
+                <Tooltip title="Show columns">
+                    <IconButton onClick={event => setColumnsAnchor(event.currentTarget)}><ViewColumn/></IconButton>
+                </Tooltip>
+                <Menu anchorEl={columnsAnchor} open={columnsAnchor != null} onClose={() => setColumnsAnchor(null)}>
+                    <MenuItem disabled style={{opacity: 1, fontWeight: 600, fontSize: 12}}>Add or remove columns</MenuItem>
+                    {orderedFields.map((field, index) => {
+                        const column = tableColumns.find(c => c.field === field);
+                        return (
+                            <MenuItem key={field} dense onClick={() => toggleColumn(field)} sx={{pr: 1}}>
+                                <Checkbox size="small" checked={visibility[field]} sx={{p: 0.5, mr: 1}}/>
+                                <ListItemText primary={column.title} sx={{mr: 2}}/>
+                                <IconButton size="small" disabled={index === 0} title="Move up"
+                                            onClick={event => {
+                                                event.stopPropagation();
+                                                moveColumn(field, -1);
+                                            }}><ArrowUpward fontSize="inherit"/></IconButton>
+                                <IconButton size="small" disabled={index === orderedFields.length - 1} title="Move down"
+                                            onClick={event => {
+                                                event.stopPropagation();
+                                                moveColumn(field, 1);
+                                            }}><ArrowDownward fontSize="inherit"/></IconButton>
+                            </MenuItem>
+                        );
+                    })}
+                    <Divider/>
+                    <MenuItem disabled={layout == null} onClick={resetColumns}>
+                        <ListItemIcon><SettingsBackupRestore fontSize="small"/></ListItemIcon>
+                        Reset columns
+                    </MenuItem>
+                </Menu>
                 {(exportEnabled || importEnabled || generateEnabled) &&
                     <Tooltip title={[importEnabled && 'Import', exportEnabled && 'Export', generateEnabled && 'Generate']
                         .filter(Boolean).join(' / ')}>
@@ -994,8 +1072,12 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 key={`${activeBucket.id}-${activeView.id}`}
                 apiRef={apiRef}
                 rows={rows}
-                columns={[actionsColumn, ...gridColumns]}
-                initialState={{columns: {columnVisibilityModel: visibility}}}
+                columns={[actionsColumn, ...orderedFields.map(field => gridColumns.find(column => column.field === field))
+                    .filter(Boolean)]}
+                // also the grid's own column menu (Hide column, Manage columns) keeps the choice
+                columnVisibilityModel={visibility}
+                onColumnVisibilityModelChange={model => saveLayout(orderedFields,
+                    Object.fromEntries(tableColumns.map(column => [column.field, model[column.field] !== false])))}
                 getRowId={row => row[ID]}
                 rowCount={rowCount}
                 loading={loading}
