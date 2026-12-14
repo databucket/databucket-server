@@ -39,6 +39,8 @@ import Close from '@mui/icons-material/Close';
 import ImportExport from '@mui/icons-material/ImportExport';
 import ViewColumn from '@mui/icons-material/ViewColumn';
 import FilterAlt from '@mui/icons-material/FilterAlt';
+import EditNote from '@mui/icons-material/EditNote';
+import TaskExecutionDialog from '../dialogs/TaskExecutionDialog';
 import RichFilterDialog from '../dialogs/RichFilterDialog';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
@@ -99,6 +101,7 @@ import {
     FEATURE_RESERVATION,
     FEATURE_SEARCH,
     FEATURE_SELECTION,
+    FEATURE_TASKS,
     isFeatureEnabled
 } from '../utils/ViewFeatures';
 
@@ -325,6 +328,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const [columnsAnchor, setColumnsAnchor] = useState(null);
     // the Rich filter dialog; a new version reads the filter saved for the bucket again
     const [richFilterOpen, setRichFilterOpen] = useState(false);
+    // the Task execution dialog (tasks and reservation share it, as in the classic table)
+    const [tasksOpen, setTasksOpen] = useState(false);
     const [logicVersion, setLogicVersion] = useState(0);
     // the row of the Data details dialog (as the API gives it) and the history of the Data history dialog
     // (the dialogs keep their row when closed: they still render it while closing, as in the classic table)
@@ -1071,6 +1076,11 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     {generateEnabled &&
                         <MenuItem onClick={() => chooseImportExport(() => whenLeaving(() => setGenerateOpen(true)))}>Generate data…</MenuItem>}
                 </Menu>
+                {(isFeatureEnabled(FEATURE_TASKS, activeView) || reservation) &&
+                    <Tooltip title="Task execution">
+                        {/* the tasks change data and the page is loaded again: unsaved changes are asked about first */}
+                        <IconButton onClick={() => whenLeaving(() => setTasksOpen(true))}><EditNote/></IconButton>
+                    </Tooltip>}
                 {isFeatureEnabled(FEATURE_RICH_FILTER, activeView) &&
                     <Tooltip title="Rich filter">
                         <IconButton onClick={() => setRichFilterOpen(true)}>
@@ -1182,6 +1192,19 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 tags={bucketTags}
                 onClose={() => setSelectionDialog(null)}
                 onConfirm={onSelectionDialogConfirm}
+            />
+
+            <TaskExecutionDialog
+                bucket={activeBucket}
+                open={tasksOpen}
+                onClose={() => setTasksOpen(false)}
+                reload={() => {
+                    setPaginationModel(model => ({...model, page: 0}));
+                    setReloadKey(key => key + 1);
+                }}
+                activeLogic={activeLogic}
+                tasksEnabled={isFeatureEnabled(FEATURE_TASKS, activeView)}
+                reservationEnabled={reservation}
             />
 
             <RichFilterDialog
