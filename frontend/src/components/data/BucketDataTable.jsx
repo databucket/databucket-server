@@ -85,6 +85,7 @@ import LocalOffer from "@mui/icons-material/LocalOffer";
 import Lock from "@mui/icons-material/Lock";
 import LockOpen from "@mui/icons-material/LockOpen";
 import Delete from "@mui/icons-material/Delete";
+import GridOn from "@mui/icons-material/GridOn";
 import {copyToClipboard, toMarkdownTable} from "../../utils/MarkdownTable";
 import SelectedRowsDialog from "./SelectedRowsDialog";
 import {exportCsv} from "../../utils/CsvExport";
@@ -309,7 +310,7 @@ const TableToolbar = (props) => {
         </div>
     );
 };
-export default function BucketDataTable() {
+export default function BucketDataTable({onSwitchToGrid}) {
 
     const theme = useTheme();
     const [pageSize, setPageSize] = useState(getLastPageSize);
@@ -983,9 +984,19 @@ export default function BucketDataTable() {
             changeSelected(rows, getPatchOptions({tagId}), 'Tag set');
     }
 
+    // PROTOTYPE: the new grid with editing in the cell
+    const gridPrototypeAction = {
+        icon: GridOn,
+        tooltip: 'Try the new grid (prototype)',
+        isFreeAction: true,
+        onClick: () => onSwitchToGrid()
+    };
+
     const getActions = () => {
         let actions = [];
         actions.push(refreshAction);
+        if (onSwitchToGrid != null)
+            actions.push(gridPrototypeAction);
         // tasks and reservation share one dialog (reservation is its tab)
         if (isFeatureEnabled(FEATURE_TASKS, state.activeView) || isFeatureEnabled(FEATURE_RESERVATION, state.activeView)) {
             actions.push(tasksAction);

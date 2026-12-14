@@ -34,6 +34,10 @@ import {
 import {signOut} from "../utils/AuthHelper";
 import {Link, Navigate} from 'react-router-dom';
 import BucketDataTable from "./BucketDataTable";
+import BucketDataGrid from "./BucketDataGrid";
+
+// PROTOTYPE: the data in MUI X DataGrid instead of the classic table (switch in the table toolbar)
+const GRID_PROTOTYPE = 'databucket.gridPrototype';
 import {getProjectDataPath, getProjectSettingsPath} from "../../route/AppRouter";
 import GroupMenuSelector from "./GroupMenuSelector";
 import BucketListSelector from "./BucketListSelector";
@@ -123,6 +127,11 @@ export default function ProjectData() {
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
     const theme = useTheme();
     const [open, setOpen] = useState(isLeftPanelOpen());
+    const [gridPrototype, setGridPrototype] = useState(localStorage.getItem(GRID_PROTOTYPE) === 'true');
+    const switchGrid = (on) => {
+        localStorage.setItem(GRID_PROTOTYPE, `${on}`);
+        setGridPrototype(on);
+    }
     const [logged, setLogged] = useState(hasToken() && hasProject());
     const accessContext = useContext(AccessContext);
     const {
@@ -319,7 +328,9 @@ export default function ProjectData() {
                 </Drawer>
                 <Main open={open}>
                     <DrawerHeader/>
-                    <BucketDataTable/>
+                    {gridPrototype
+                        ? <BucketDataGrid onSwitchToTable={() => switchGrid(false)}/>
+                        : <BucketDataTable onSwitchToGrid={() => switchGrid(true)}/>}
                 </Main>
             </Box>
             <MessageBox

@@ -12,6 +12,7 @@
     "@mui/lab": "^5.0.0-alpha.176",
     "@mui/material": "^5.18.0",
     "@mui/system": "^5.16.14",
+    "@mui/x-data-grid": "^8.29.6",
     "@react-awesome-query-builder/core": "6.6.15",
     "@react-awesome-query-builder/mui": "6.6.15",
     "ajv": "^8.18.0",
