@@ -235,9 +235,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
 
     // the edited cells get their loaded values back
     const discard = () => {
-        const originals = Object.values(pendingRef.current).map(entry => entry.original);
-        if (originals.length > 0)
-            apiRef.current.updateRows(originals);
+        // one row per call: the free DataGrid refuses several rows at once
+        Object.values(pendingRef.current).forEach(entry => apiRef.current.updateRows([entry.original]));
+        pendingRef.current = {};
         setPending({});
     };
 
