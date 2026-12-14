@@ -11,6 +11,10 @@ import {
     DialogContentText,
     DialogTitle,
     IconButton,
+    ListItemIcon,
+    ListItemText,
+    MenuItem,
+    Select,
     Snackbar,
     TextField,
     Tooltip,
@@ -25,6 +29,7 @@ import Save from '@mui/icons-material/Save';
 import Undo from '@mui/icons-material/Undo';
 import AccessContext from '../../context/access/AccessContext';
 import ViewMenuSelector from './ViewMenuSelector';
+import TableDynamicIcon from '../utils/TableDynamicIcon';
 import MissingBucketTable from './MissingBucketTable';
 import MissingActiveView from './MissingActiveView';
 import prepareTableColumns, {getActiveView, getBucketTags, getBucketViews, getFetchColumns} from './BucketDataTableHelper';
@@ -74,10 +79,47 @@ const SelectEditCell = props => {
     return <GridEditSingleSelectCell {...props} onValueChange={onValueChange}/>;
 }
 
-const lookupOptions = lookup => Object.entries(lookup).map(([value, label]) => ({
-    value: isNaN(Number(value)) ? value : Number(value),
+// tag ids are numbers; enum values stay as they are stored (also "1")
+const lookupOptions = (lookup, numeric) => Object.entries(lookup).map(([value, label]) => ({
+    value: numeric ? Number(value) : value,
     label
 }));
+
+const enumIcon = (items, value) => items.find(item => item.value === value)?.icon;
+
+// an enum with icons shows the icon of the value, as the classic table; its name in the tooltip
+const IconCell = ({items, value}) => {
+    const item = items.find(i => i.value === value);
+    return item != null
+        ? <Tooltip title={item.text}><span style={{display: 'flex', alignItems: 'center', height: '100%'}}><TableDynamicIcon icon={item.icon}/></span></Tooltip>
+        : <span/>;
+};
+
+// the editor of an enum with icons: the list with the icons and names, open at once; a choice is kept at once
+const IconSelectEditCell = ({id, field, value, items}) => {
+    const apiRef = useGridApiContext();
+    const chosen = useRef(false);
+    const choose = async newValue => {
+        chosen.current = true;
+        await apiRef.current.setEditCellValue({id, field, value: newValue});
+        apiRef.current.stopCellEditMode({id, field});
+    };
+    return (
+        <Select open autoFocus fullWidth variant="standard" disableUnderline value={value ?? ''}
+                onChange={() => undefined}
+                // closed without a choice (Escape, a click elsewhere): the value stays
+                onClose={() => setTimeout(() => !chosen.current
+                    && apiRef.current.stopCellEditMode({id, field, ignoreModifications: true}))}
+                renderValue={selected => <TableDynamicIcon icon={enumIcon(items, selected)}/>}
+                sx={{px: 1}}>
+            {items.map(item =>
+                <MenuItem key={item.value} value={item.value} onClick={() => choose(item.value)}>
+                    <ListItemIcon><TableDynamicIcon icon={item.icon}/></ListItemIcon>
+                    <ListItemText primary={item.text}/>
+                </MenuItem>)}
+        </Select>
+    );
+};
 
 // a column of the view (as prepared for the classic table) as a column of the grid
 const toGridColumn = column => {
@@ -96,8 +138,13 @@ const toGridColumn = column => {
         return {
             ...base,
             type: 'singleSelect',
-            valueOptions: lookupOptions(column.lookup),
-            renderEditCell: params => <SelectEditCell {...params}/>
+            valueOptions: lookupOptions(column.lookup, column.source === 'tagId'),
+            ...(column.enumItems != null ? {
+                renderCell: params => <IconCell items={column.enumItems} value={params.value}/>,
+                renderEditCell: params => <IconSelectEditCell {...params} items={column.enumItems}/>
+            } : {
+                renderEditCell: params => <SelectEditCell {...params}/>
+            })
         };
     switch (column.type) {
         case 'numeric':

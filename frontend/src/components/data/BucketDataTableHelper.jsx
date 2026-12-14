@@ -162,6 +162,8 @@ const prepareColumn = (column, properties, tags, enums, users, ord) => {
                         source: property.path,
                         type: 'string',
                         lookup: propLookup,
+                        // the items with their icons, for the data grid (BucketDataGrid)
+                        enumItems: enumObj.items,
                         ...colDef,
                         render: rowData => <TableDynamicIcon icon={getIcon(enumObj.items, rowData[property.title])}/>,
                         editComponent: props =>
