@@ -16,7 +16,7 @@ import {
     Tooltip,
     useTheme
 } from '@mui/material';
-import {alpha} from '@mui/material/styles';
+import {alpha, darken, lighten} from '@mui/material/styles';
 import Refresh from '@mui/icons-material/Refresh';
 import Lock from '@mui/icons-material/Lock';
 import LockOpen from '@mui/icons-material/LockOpen';
@@ -29,7 +29,12 @@ import MissingBucketTable from './MissingBucketTable';
 import MissingActiveView from './MissingActiveView';
 import prepareTableColumns, {getActiveView, getBucketTags, getBucketViews, getFetchColumns} from './BucketDataTableHelper';
 import {getBucketTableState, getLastActiveView, getUsername, setLastActiveView} from '../../utils/ConfigurationStorage';
-import {getPatchOptions, getPostOptions} from '../../utils/MaterialTableHelper';
+import {
+    getPatchOptions,
+    getPostOptions,
+    getTableHeaderBackgroundColor,
+    getTableToolbarBackgroundColor
+} from '../../utils/MaterialTableHelper';
 import {getDataByIdUrl, getDataUrl} from '../../utils/UrlBuilder';
 import {handleErrors} from '../../utils/FetchHelper';
 import {setUnsavedChangesGuard, whenLeaving} from '../../utils/UnsavedChanges';
@@ -133,6 +138,11 @@ const toPatch = (columns, newRow, oldRow) => {
     return payload;
 }
 
+// a row of the classic table: the background a bit darker (light theme) or lighter (dark theme)
+const rowColor = (theme, amount) => theme.palette.mode === 'light'
+    ? darken(theme.palette.background.default, amount)
+    : lighten(theme.palette.background.default, amount);
+
 const searchLogic = text => ({like: [{var: 'properties'}, `%${text}%`]});
 
 export default function BucketDataGrid({onSwitchToTable}) {
@@ -205,6 +215,15 @@ export default function BucketDataGrid({onSwitchToTable}) {
 
     const patchRow = (id, payload) => fetch(getDataByIdUrl(activeBucket, id), getPatchOptions(payload)).then(handleErrors);
 
+    const fetchColumns = () => [...getFetchColumns(tableColumns), ...EXTRA_COLUMNS];
+
+    // the saved rows as the server has them now (Modified at/by), in one request; one row per updateRows (free grid)
+    const refreshRows = ids => fetch(`${getDataUrl(activeBucket)}/get?limit=${ids.length}&page=1`,
+        getPostOptions({columns: fetchColumns(), logic: {in: [{var: 'id'}, ids]}}))
+        .then(handleErrors)
+        .then(result => (result.customData || []).forEach(row => apiRef.current.updateRows([row])))
+        .catch(showError);
+
     // --- unsaved changes
 
     // saves the edited rows one by one; the rows that failed stay unsaved. True when all were saved.
@@ -225,6 +244,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
         }
         setSaving(false);
         setPending(failed);
+        const savedIds = entries.map(entry => entry.row[ID]).filter(id => failed[id] == null);
+        if (savedIds.length > 0)
+            await refreshRows(savedIds);
         const saved = entries.length - errors.length;
         if (errors.length === 0)
             setToast({severity: 'success', message: `Saved ${saved} ${saved === 1 ? 'row' : 'rows'}`});
@@ -340,7 +362,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
         if (activeLogic != null && Object.keys(activeLogic).length > 0)
             parts.push(activeLogic);
         const payload = {
-            columns: [...getFetchColumns(tableColumns), ...EXTRA_COLUMNS],
+            columns: fetchColumns(),
             logic: parts.length > 0 ? {and: parts} : null
         };
         let url = `${getDataUrl(activeBucket)}/get?limit=${paginationModel.pageSize}&page=${paginationModel.page + 1}&count=true`;
@@ -418,7 +440,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
 
     return (
         <Box sx={{height: 'calc(100vh - 74px)', display: 'flex', flexDirection: 'column'}} onKeyDownCapture={onKeyDown}>
-            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, pr: 1}}>
+            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, pr: 1, backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 <Box sx={{flexGrow: 0}}>
                     <ViewMenuSelector views={bucketViews} activeView={activeView} onChange={view => whenLeaving(() => {
                         setLastActiveView(activeBucket.id, view.id);
@@ -471,7 +493,10 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 isCellEditable={isCellEditable}
                 processRowUpdate={processRowUpdate}
                 onProcessRowUpdateError={showError}
-                getRowClassName={params => isMine(params.row) ? 'row-mine' : ''}
+                getRowClassName={params => [
+                    params.indexRelativeToCurrentPage % 2 === 1 ? 'row-odd' : 'row-even',
+                    isMine(params.row) ? 'row-mine' : ''
+                ].join(' ')}
                 getCellClassName={params => [
                     params.isEditable ? 'cell-editable' : '',
                     isChangedCell(params) ? 'cell-changed' : ''
@@ -479,8 +504,18 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 sx={{
                     flexGrow: 1,
                     border: 0,
+                    borderRadius: 0,
+                    // scrollbars in the theme's mode (a light one in the dark theme otherwise)
+                    colorScheme: theme.palette.mode,
+                    // the header and the rows in the colours of the classic table (MaterialTableHelper)
+                    '--DataGrid-containerBackground': getTableHeaderBackgroundColor(theme),
+                    '& .MuiDataGrid-columnHeader': {backgroundColor: getTableHeaderBackgroundColor(theme)},
+                    '& .row-odd': {backgroundColor: rowColor(theme, 0.04)},
+                    '& .row-even': {backgroundColor: rowColor(theme, 0.02)},
+                    '& .row-odd:hover, & .row-even:hover': {backgroundColor: rowColor(theme, 0.08)},
+                    // a tint over the stripe, so reserved rows keep it
                     '& .row-mine': {
-                        backgroundColor: alpha(theme.palette.secondary.main, 0.06),
+                        backgroundImage: `linear-gradient(${alpha(theme.palette.secondary.main, 0.08)}, ${alpha(theme.palette.secondary.main, 0.08)})`,
                         boxShadow: `inset 3px 0 0 ${theme.palette.secondary.main}`
                     },
                     '& .cell-editable': {cursor: 'text'},
