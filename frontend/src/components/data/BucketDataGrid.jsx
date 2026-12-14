@@ -38,6 +38,8 @@ import Add from '@mui/icons-material/Add';
 import Close from '@mui/icons-material/Close';
 import ImportExport from '@mui/icons-material/ImportExport';
 import ViewColumn from '@mui/icons-material/ViewColumn';
+import FilterAlt from '@mui/icons-material/FilterAlt';
+import RichFilterDialog from '../dialogs/RichFilterDialog';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import SettingsBackupRestore from '@mui/icons-material/SettingsBackupRestore';
@@ -93,6 +95,7 @@ import {
     FEATURE_HISTORY,
     FEATURE_MODIFYING,
     FEATURE_REMOVAL,
+    FEATURE_RICH_FILTER,
     FEATURE_RESERVATION,
     FEATURE_SEARCH,
     FEATURE_SELECTION,
@@ -320,6 +323,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
     // {order: [field], hidden: {field: true/false}}, null = as the view defines them
     const [layout, setLayout] = useState(null);
     const [columnsAnchor, setColumnsAnchor] = useState(null);
+    // the Rich filter dialog; a new version reads the filter saved for the bucket again
+    const [richFilterOpen, setRichFilterOpen] = useState(false);
+    const [logicVersion, setLogicVersion] = useState(0);
     // the row of the Data details dialog (as the API gives it) and the history of the Data history dialog
     // (the dialogs keep their row when closed: they still render it while closing, as in the classic table)
     const [details, setDetails] = useState({open: false, dataRow: null});
@@ -417,7 +423,14 @@ export default function BucketDataGrid({onSwitchToTable}) {
             return saved.logic;
         const filter = (filters || []).find(f => f.id === activeView.filterId);
         return filter != null ? filter.configuration.logic : null;
-    }, [activeView, activeBucket, filters]);
+    }, [activeView, activeBucket, filters, logicVersion]);
+
+    // the rich filter replaces the view's filter for the bucket and view (as in the classic table), from page 1
+    const setActiveLogic = logic => whenLeaving(() => {
+        setBucketTableState(activeBucket.id, {logic});
+        setLogicVersion(version => version + 1);
+        setPaginationModel(model => ({...model, page: 0}));
+    });
 
     const gridColumns = useMemo(() => tableColumns.map(column => {
         const gridColumn = toGridColumn(column);
@@ -1058,6 +1071,12 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     {generateEnabled &&
                         <MenuItem onClick={() => chooseImportExport(() => whenLeaving(() => setGenerateOpen(true)))}>Generate data…</MenuItem>}
                 </Menu>
+                {isFeatureEnabled(FEATURE_RICH_FILTER, activeView) &&
+                    <Tooltip title="Rich filter">
+                        <IconButton onClick={() => setRichFilterOpen(true)}>
+                            <FilterAlt color={activeLogic != null ? 'secondary' : undefined}/>
+                        </IconButton>
+                    </Tooltip>}
                 {isFeatureEnabled(FEATURE_FILTER, activeView) &&
                     <Tooltip title="Enable/disable filter">
                         <IconButton onClick={toggleFiltering}>
@@ -1163,6 +1182,14 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 tags={bucketTags}
                 onClose={() => setSelectionDialog(null)}
                 onConfirm={onSelectionDialogConfirm}
+            />
+
+            <RichFilterDialog
+                bucket={activeBucket}
+                open={richFilterOpen}
+                onClose={() => setRichFilterOpen(false)}
+                activeLogic={activeLogic}
+                setActiveLogic={setActiveLogic}
             />
 
             <ImportDataDialog
