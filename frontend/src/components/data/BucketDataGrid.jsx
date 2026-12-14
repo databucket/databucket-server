@@ -420,15 +420,18 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const reservation = isFeatureEnabled(FEATURE_RESERVATION, activeView);
 
     // the view's filter, or the rich filter saved for the bucket
-    const activeLogic = useMemo(() => {
-        if (activeView == null || activeBucket == null)
-            return null;
-        const saved = getBucketTableState(activeBucket.id);
-        if (saved.logic !== undefined && saved.viewId === activeView.id)
-            return saved.logic;
-        const filter = (filters || []).find(f => f.id === activeView.filterId);
+    // the view's filter, and the user's own rich filter replacing it (undefined = none)
+    const viewLogic = useMemo(() => {
+        const filter = activeView != null ? (filters || []).find(f => f.id === activeView.filterId) : null;
         return filter != null ? filter.configuration.logic : null;
-    }, [activeView, activeBucket, filters, logicVersion]);
+    }, [activeView, filters]);
+    const ownLogic = useMemo(() => {
+        if (activeView == null || activeBucket == null)
+            return undefined;
+        const saved = getBucketTableState(activeBucket.id);
+        return saved.viewId === activeView.id ? saved.logic : undefined;
+    }, [activeView, activeBucket, logicVersion]);
+    const activeLogic = ownLogic !== undefined ? ownLogic : viewLogic;
 
     // the rich filter replaces the view's filter for the bucket and view (as in the classic table), from page 1
     const setActiveLogic = logic => whenLeaving(() => {
@@ -1082,7 +1085,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                         <IconButton onClick={() => whenLeaving(() => setTasksOpen(true))}><EditNote/></IconButton>
                     </Tooltip>}
                 {isFeatureEnabled(FEATURE_RICH_FILTER, activeView) &&
-                    <Tooltip title="Rich filter">
+                    <Tooltip title={ownLogic !== undefined ? "Rich filter (changed)" : "Rich filter"}>
                         <IconButton onClick={() => setRichFilterOpen(true)}>
                             <FilterAlt color={activeLogic != null ? 'secondary' : undefined}/>
                         </IconButton>
@@ -1213,6 +1216,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 onClose={() => setRichFilterOpen(false)}
                 activeLogic={activeLogic}
                 setActiveLogic={setActiveLogic}
+                viewLogic={viewLogic}
+                changed={ownLogic !== undefined}
+                onReset={() => setActiveLogic(undefined)}
             />
 
             <ImportDataDialog
