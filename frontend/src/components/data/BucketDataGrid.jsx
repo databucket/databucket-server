@@ -42,6 +42,7 @@ import FilterAlt from '@mui/icons-material/FilterAlt';
 import EditNote from '@mui/icons-material/EditNote';
 import TaskExecutionDialog from '../dialogs/TaskExecutionDialog';
 import {searchLogic} from '../../utils/SearchLogic';
+import {selectCellText} from '../../utils/TableCellSelect';
 import RichFilterDialog from '../dialogs/RichFilterDialog';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
@@ -1195,7 +1196,13 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 // the toolbar shows the count with the actions
                 hideFooterSelectedRowCount
                 isCellEditable={isCellEditable}
-                onCellDoubleClick={askToEditCell}
+                onCellDoubleClick={(params, event) => {
+                    askToEditCell(params, event);
+                    // a cell that isn't edited: its whole text gets selected, ready to copy (as in the classic table)
+                    if (!event.defaultMuiPrevented && !params.isEditable && params.field !== '__actions'
+                        && params.field !== '__check__')
+                        selectCellText(event);
+                }}
                 onCellKeyDown={askToEditCell}
                 processRowUpdate={processRowUpdate}
                 onProcessRowUpdateError={showError}
