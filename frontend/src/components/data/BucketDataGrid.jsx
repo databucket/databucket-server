@@ -29,6 +29,7 @@ import MissingBucketTable from './MissingBucketTable';
 import MissingActiveView from './MissingActiveView';
 import prepareTableColumns, {getActiveView, getBucketTags, getBucketViews, getFetchColumns} from './BucketDataTableHelper';
 import {getBucketTableState, getLastActiveView, getUsername, setLastActiveView} from '../../utils/ConfigurationStorage';
+import {getStartOrder} from '../../utils/ViewSort';
 import {
     getPatchOptions,
     getPostOptions,
@@ -173,15 +174,31 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const bucketTags = useMemo(() => activeBucket != null && tags != null ? getBucketTags(activeBucket, tags) : [],
         [activeBucket, tags]);
 
+    // the default sort of a view, as in the classic table (getStartOrder: colId = index among the enabled columns)
+    const viewSortModel = view => {
+        const columnsDef = (columns || []).find(c => c.id === view.columnsId);
+        const order = getStartOrder(null, view, columnsDef);
+        if (order == null || enums == null)
+            return [];
+        const column = prepareTableColumns(columnsDef, bucketTags, enums, users, null, null, null)[order.colId];
+        return column != null ? [{field: column.field, sort: order.ord}] : [];
+    };
+
+    // a view starts on its first page with its default sort
+    const startView = view => {
+        setActiveView(view);
+        setPaginationModel(model => ({...model, page: 0}));
+        setSortModel(viewSortModel(view));
+    };
+
     useEffect(() => {
         if (activeBucket == null || bucketViews.length === 0) {
             setActiveView(null);
             return;
         }
-        setActiveView(getActiveView(bucketViews, getLastActiveView(activeBucket.id)));
-        setPaginationModel(model => ({...model, page: 0}));
-        setSortModel([]);
-    }, [activeBucket, bucketViews]);
+        startView(getActiveView(bucketViews, getLastActiveView(activeBucket.id)));
+        // also when the columns definitions or enums arrive later: the default sort needs them
+    }, [activeBucket, bucketViews, columns, enums]);
 
     const tableColumns = useMemo(() => {
         if (activeView == null || columns == null || enums == null)
@@ -444,9 +461,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 <Box sx={{flexGrow: 0}}>
                     <ViewMenuSelector views={bucketViews} activeView={activeView} onChange={view => whenLeaving(() => {
                         setLastActiveView(activeBucket.id, view.id);
-                        setActiveView(view);
-                        setPaginationModel(model => ({...model, page: 0}));
-                        setSortModel([]);
+                        startView(view);
                     })}/>
                 </Box>
                 {changedRows === 0 ?
