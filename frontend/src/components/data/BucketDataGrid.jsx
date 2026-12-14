@@ -27,9 +27,11 @@ import LockOpen from '@mui/icons-material/LockOpen';
 import TableRows from '@mui/icons-material/TableRows';
 import Save from '@mui/icons-material/Save';
 import Undo from '@mui/icons-material/Undo';
+import FilterList from '@mui/icons-material/FilterList';
 import AccessContext from '../../context/access/AccessContext';
 import ViewMenuSelector from './ViewMenuSelector';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
+import {FilterHeader, filterLogic} from './GridColumnFilter';
 import MissingBucketTable from './MissingBucketTable';
 import MissingActiveView from './MissingActiveView';
 import prepareTableColumns, {getActiveView, getBucketTags, getBucketViews, getFetchColumns} from './BucketDataTableHelper';
@@ -51,7 +53,7 @@ import {
 import {getDataByIdUrl, getDataUrl} from '../../utils/UrlBuilder';
 import {handleErrors} from '../../utils/FetchHelper';
 import {setUnsavedChangesGuard, whenLeaving} from '../../utils/UnsavedChanges';
-import {FEATURE_MODIFYING, FEATURE_RESERVATION, FEATURE_SEARCH, isFeatureEnabled} from '../utils/ViewFeatures';
+import {FEATURE_FILTER, FEATURE_MODIFYING, FEATURE_RESERVATION, FEATURE_SEARCH, isFeatureEnabled} from '../utils/ViewFeatures';
 
 // PROTOTYPE: the bucket data in MUI X DataGrid (MIT) with editing in the cell. A cell can be edited without the edit
 // button in a row reserved by the signed-in user (the reservation is the lock), when the view allows modifying. The
@@ -223,6 +225,11 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const [saving, setSaving] = useState(false);
     // an action waiting for the answer to "save the changes?": {proceed, cancel}
     const [leaveRequest, setLeaveRequest] = useState(null);
+    // the filter row (Enable/disable filter) and the column filters {field: value}, as the classic table keeps them
+    const [filtering, setFiltering] = useState(false);
+    const [filterValues, setFilterValues] = useState({});
+    // a new version puts the applied values back into the filter inputs (after Cancel in the unsaved changes dialog)
+    const [filterInputs, setFilterInputs] = useState(0);
 
     const bucketViews = useMemo(() => getBucketViews(activeBucket, views), [activeBucket, views]);
     const bucketTags = useMemo(() => activeBucket != null && tags != null ? getBucketTags(activeBucket, tags) : [],
@@ -230,15 +237,18 @@ export default function BucketDataGrid({onSwitchToTable}) {
 
     // the sort a view starts with, as in the classic table: the user's own sort saved for the bucket and view (also no
     // sort), otherwise the view's default sort (getStartOrder: colId = index among the enabled columns)
-    const viewSortModel = view => {
-        const columnsDef = (columns || []).find(c => c.id === view.columnsId);
-        let savedState = getBucketTableState(activeBucket.id);
+    const viewSavedState = view => {
+        const savedState = getBucketTableState(activeBucket.id);
+        if (savedState.viewId === view.id)
+            return savedState;
         // the saved state belongs to one view; another view starts clean (as in the classic table)
-        if (savedState.viewId !== view.id) {
-            clearBucketTableState(activeBucket.id);
-            setBucketTableState(activeBucket.id, {viewId: view.id});
-            savedState = {viewId: view.id};
-        }
+        clearBucketTableState(activeBucket.id);
+        setBucketTableState(activeBucket.id, {viewId: view.id});
+        return {viewId: view.id};
+    };
+
+    const viewSortModel = (view, savedState) => {
+        const columnsDef = (columns || []).find(c => c.id === view.columnsId);
         const order = getStartOrder(savedState, view, columnsDef);
         if (order == null || enums == null)
             return [];
@@ -253,12 +263,36 @@ export default function BucketDataGrid({onSwitchToTable}) {
         setBucketTableState(activeBucket.id, {order: colId >= 0 ? {colId, ord: sorted.sort} : null});
     };
 
-    // a view starts on its first page with its sort
+    // a view starts on its first page with its sort and filters
     const startView = view => {
+        const savedState = viewSavedState(view);
         setActiveView(view);
         setPaginationModel(model => ({...model, page: 0}));
-        setSortModel(viewSortModel(view));
+        setSortModel(viewSortModel(view, savedState));
+        setFiltering(savedState.filtering === true);
+        setFilterValues(savedState.filters ?? {});
+        setFilterInputs(version => version + 1);
     };
+
+    const filtersSet = Object.values(filterValues).some(value => value != null && value !== ''
+        && !(Array.isArray(value) && value.length === 0));
+
+    // the filter row on or off; the data changes only when there are filters
+    const toggleFiltering = () => {
+        const change = () => {
+            setBucketTableState(activeBucket.id, {filtering: !filtering});
+            setFiltering(!filtering);
+            setPaginationModel(model => ({...model, page: 0}));
+        };
+        filtersSet ? whenLeaving(change) : change();
+    };
+
+    const changeFilter = (field, value) => whenLeaving(() => {
+        const values = {...filterValues, [field]: value};
+        setBucketTableState(activeBucket.id, {filters: values});
+        setFilterValues(values);
+        setPaginationModel(model => ({...model, page: 0}));
+    }, () => setFilterInputs(version => version + 1));
 
     useEffect(() => {
         if (activeBucket == null || bucketViews.length === 0) {
@@ -290,7 +324,17 @@ export default function BucketDataGrid({onSwitchToTable}) {
         return filter != null ? filter.configuration.logic : null;
     }, [activeView, activeBucket, filters]);
 
-    const gridColumns = useMemo(() => tableColumns.map(toGridColumn), [tableColumns]);
+    const gridColumns = useMemo(() => tableColumns.map(column => {
+        const gridColumn = toGridColumn(column);
+        if (!filtering)
+            return gridColumn;
+        return {
+            ...gridColumn,
+            renderHeader: () => <FilterHeader key={filterInputs} column={column} title={column.title}
+                                              value={filterValues[column.field]}
+                                              onChange={value => changeFilter(column.field, value)}/>
+        };
+    }), [tableColumns, filtering, filterValues, filterInputs]);
     const visibility = useMemo(() => Object.fromEntries(tableColumns.map(c => [c.field, c.hidden !== true])), [tableColumns]);
 
     const changedCells = Object.values(pending)
@@ -435,11 +479,18 @@ export default function BucketDataGrid({onSwitchToTable}) {
         }
     };
 
+    // the conditions of the column filters; the data is loaded again only when they change (not when an empty filter
+    // row is turned on)
+    const columnFilters = useMemo(() => filtering ? filterLogic(tableColumns, filterValues) : [],
+        [filtering, tableColumns, filterValues]);
+    const columnFiltersKey = JSON.stringify(columnFilters);
+
+    const viewOfBucket = activeView != null && bucketViews.some(view => view.id === activeView.id);
+
     // loads the page
     useEffect(() => {
         // just after another bucket the view is still the old bucket's one (set by the effect above)
-        if (activeBucket == null || activeView == null || tableColumns.length === 0
-            || !bucketViews.some(view => view.id === activeView.id))
+        if (activeBucket == null || activeView == null || tableColumns.length === 0 || !viewOfBucket)
             return;
         let cancelled = false;
         const parts = [];
@@ -447,13 +498,14 @@ export default function BucketDataGrid({onSwitchToTable}) {
             parts.push(searchLogic(appliedSearch));
         if (activeLogic != null && Object.keys(activeLogic).length > 0)
             parts.push(activeLogic);
+        parts.push(...columnFilters);
         const payload = {
             columns: fetchColumns(),
             logic: parts.length > 0 ? {and: parts} : null
         };
         let url = `${getDataUrl(activeBucket)}/get?limit=${paginationModel.pageSize}&page=${paginationModel.page + 1}&count=true`;
         const sorted = sortModel[0];
-        const sortColumn = sorted != null ? gridColumns.find(c => c.field === sorted.field) : null;
+        const sortColumn = sorted != null ? tableColumns.find(c => c.field === sorted.field) : null;
         if (sortColumn != null)
             url += sorted.sort === 'desc' ? `&sort=desc(${sortColumn.source})` : `&sort=${sortColumn.source}`;
 
@@ -473,7 +525,11 @@ export default function BucketDataGrid({onSwitchToTable}) {
         return () => {
             cancelled = true;
         };
-    }, [activeBucket, bucketViews, activeView, tableColumns, gridColumns, activeLogic, paginationModel, sortModel, appliedSearch, reloadKey]);
+        // by value: the columns definitions, enums and users arrive one after another and each sets the view again
+        // with equal values in new objects, which must not load the same page again
+    }, [activeBucket?.id, activeView?.id, viewOfBucket, JSON.stringify(getFetchColumns(tableColumns)),
+        JSON.stringify(activeLogic), paginationModel.page, paginationModel.pageSize, JSON.stringify(sortModel),
+        appliedSearch, reloadKey, columnFiltersKey]);
 
     // search after a pause in typing; with unsaved changes the user is asked, and staying puts the old text back
     useEffect(() => {
@@ -551,6 +607,12 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 <Tooltip title="Refresh">
                     <IconButton onClick={reload}><Refresh/></IconButton>
                 </Tooltip>
+                {isFeatureEnabled(FEATURE_FILTER, activeView) &&
+                    <Tooltip title="Enable/disable filter">
+                        <IconButton onClick={toggleFiltering}>
+                            <FilterList color={filtering && filtersSet ? 'secondary' : undefined}/>
+                        </IconButton>
+                    </Tooltip>}
                 <Tooltip title="Back to the classic table">
                     <IconButton onClick={() => whenLeaving(onSwitchToTable)}><TableRows/></IconButton>
                 </Tooltip>
@@ -565,6 +627,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 rowCount={rowCount}
                 loading={loading}
                 density="compact"
+                // the filter row under the titles needs a higher header (compact density takes 0.7 of it)
+                columnHeaderHeight={filtering ? 100 : 56}
                 paginationMode="server"
                 sortingMode="server"
                 paginationModel={paginationModel}
@@ -597,6 +661,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     // the header and the rows in the colours of the classic table (MaterialTableHelper)
                     '--DataGrid-containerBackground': getTableHeaderBackgroundColor(theme),
                     '& .MuiDataGrid-columnHeader': {backgroundColor: getTableHeaderBackgroundColor(theme)},
+                    // the title and the filter of a column take the width of the header
+                    '& .MuiDataGrid-columnHeaderTitleContainerContent': {flex: 1, minWidth: 0},
                     '& .row-odd': {backgroundColor: rowColor(theme, 0.04)},
                     '& .row-even': {backgroundColor: rowColor(theme, 0.02)},
                     '& .row-odd:hover, & .row-even:hover': {backgroundColor: rowColor(theme, 0.08)},
