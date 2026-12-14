@@ -148,6 +148,8 @@ class LogicSqlSpec extends Specification {
         operator   || sqlOperator
         "like"     || "LIKE"
         "!like"    || "NOT LIKE"
+        "ilike"    || "ILIKE"
+        "!ilike"   || "NOT ILIKE"
         "similar"  || "SIMILAR TO"
         "!similar" || "NOT SIMILAR TO"
         "~"        || "~"

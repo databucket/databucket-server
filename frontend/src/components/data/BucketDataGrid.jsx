@@ -41,6 +41,7 @@ import ViewColumn from '@mui/icons-material/ViewColumn';
 import FilterAlt from '@mui/icons-material/FilterAlt';
 import EditNote from '@mui/icons-material/EditNote';
 import TaskExecutionDialog from '../dialogs/TaskExecutionDialog';
+import {searchLogic} from '../../utils/SearchLogic';
 import RichFilterDialog from '../dialogs/RichFilterDialog';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
@@ -285,7 +286,6 @@ const rowColor = (theme, amount) => theme.palette.mode === 'light'
     ? darken(theme.palette.background.default, amount)
     : lighten(theme.palette.background.default, amount);
 
-const searchLogic = text => ({like: [{var: 'properties'}, `%${text}%`]});
 
 export default function BucketDataGrid({onSwitchToTable}) {
     const theme = useTheme();
@@ -868,7 +868,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const dataRequest = (limit, page) => {
         const parts = [];
         if (appliedSearch.length > 0)
-            parts.push(searchLogic(appliedSearch));
+            parts.push(searchLogic(appliedSearch, bucketTags));
         if (activeLogic != null && Object.keys(activeLogic).length > 0)
             parts.push(activeLogic);
         parts.push(...columnFilters);
@@ -1021,7 +1021,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     </>}
                 <Box sx={{flexGrow: 1}}/>
                 {isFeatureEnabled(FEATURE_SEARCH, activeView) &&
-                    <TextField size="small" variant="standard" placeholder="Search properties" value={search}
+                    <TextField size="small" variant="standard" placeholder="Search properties, id, tag" value={search}
                                onChange={event => setSearch(event.target.value)} sx={{width: 300}}/>}
                 {creation &&
                     <Tooltip title="Add">
