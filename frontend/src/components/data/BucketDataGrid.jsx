@@ -43,6 +43,7 @@ import EditNote from '@mui/icons-material/EditNote';
 import TaskExecutionDialog from '../dialogs/TaskExecutionDialog';
 import {searchLogic} from '../../utils/SearchLogic';
 import {selectCellText} from '../../utils/TableCellSelect';
+import AvailableTagsDialog from '../dialogs/AvailableTagsDialog';
 import RichFilterDialog from '../dialogs/RichFilterDialog';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
@@ -88,6 +89,7 @@ import {getDataByIdUrl, getDataHistoryUrl, getDataUrl} from '../../utils/UrlBuil
 import {handleErrors} from '../../utils/FetchHelper';
 import {setUnsavedChangesGuard, whenLeaving} from '../../utils/UnsavedChanges';
 import {
+    FEATURE_AVAILABLE_TAGS,
     FEATURE_COMPACT_ROW_ACTIONS,
     FEATURE_CREATION,
     FEATURE_EXPORT,
@@ -1035,6 +1037,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
     return (
         <Box sx={{height: 'calc(100vh - 74px)', display: 'flex', flexDirection: 'column'}} onKeyDownCapture={onKeyDown}>
             <Box sx={{display: 'flex', alignItems: 'center', gap: 1, pr: 1, backgroundColor: getTableToolbarBackgroundColor(theme)}}>
+                {/* the tags of the bucket, before the view selector as in the classic table */}
+                {isFeatureEnabled(FEATURE_AVAILABLE_TAGS, activeView) &&
+                    <Box sx={{flexGrow: 0}}><AvailableTagsDialog bucketTags={bucketTags}/></Box>}
                 <Box sx={{flexGrow: 0}}>
                     <ViewMenuSelector views={bucketViews} activeView={activeView} onChange={view => whenLeaving(() => {
                         setLastActiveView(activeBucket.id, view.id);
