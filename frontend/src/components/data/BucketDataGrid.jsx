@@ -32,6 +32,11 @@ import ContentCopy from '@mui/icons-material/ContentCopy';
 import LocalOffer from '@mui/icons-material/LocalOffer';
 import Delete from '@mui/icons-material/Delete';
 import SelectedRowsDialog from './SelectedRowsDialog';
+import RateReviewOutlined from '@mui/icons-material/RateReviewOutlined';
+import History from '@mui/icons-material/History';
+import DuplicateIcon from '@mui/icons-material/ViewStream';
+import DataDetailsDialog from '../dialogs/DataDetailsDialog';
+import DataHistoryDialog from '../dialogs/DataHistoryDialog';
 import {copyToClipboard, toMarkdownTable} from '../../utils/MarkdownTable';
 import AccessContext from '../../context/access/AccessContext';
 import ViewMenuSelector from './ViewMenuSelector';
@@ -51,16 +56,21 @@ import {
 import {getStartOrder} from '../../utils/ViewSort';
 import {
     getDeleteOptions,
+    getGetOptions,
     getPatchOptions,
     getPostOptions,
     getTableHeaderBackgroundColor,
     getTableToolbarBackgroundColor
 } from '../../utils/MaterialTableHelper';
-import {getDataByIdUrl, getDataUrl} from '../../utils/UrlBuilder';
+import {getDataByIdUrl, getDataHistoryUrl, getDataUrl} from '../../utils/UrlBuilder';
 import {handleErrors} from '../../utils/FetchHelper';
 import {setUnsavedChangesGuard, whenLeaving} from '../../utils/UnsavedChanges';
 import {
+    FEATURE_COMPACT_ROW_ACTIONS,
+    FEATURE_DETAILS,
+    FEATURE_DUPLICATE,
     FEATURE_FILTER,
+    FEATURE_HISTORY,
     FEATURE_MODIFYING,
     FEATURE_REMOVAL,
     FEATURE_RESERVATION,
@@ -250,6 +260,10 @@ export default function BucketDataGrid({onSwitchToTable}) {
     // the selected rows of the page (the checkboxes, as in the classic table) and the dialog of an action on them
     const [selection, setSelection] = useState(NO_SELECTION);
     const [selectionDialog, setSelectionDialog] = useState(null);
+    // the row of the Data details dialog (as the API gives it) and the history of the Data history dialog
+    // (the dialogs keep their row when closed: they still render it while closing, as in the classic table)
+    const [details, setDetails] = useState({open: false, dataRow: null});
+    const [history, setHistory] = useState({open: false, dataRowId: 0, history: []});
 
     const bucketViews = useMemo(() => getBucketViews(activeBucket, views), [activeBucket, views]);
     const bucketTags = useMemo(() => activeBucket != null && tags != null ? getBucketTags(activeBucket, tags) : [],
@@ -531,25 +545,82 @@ export default function BucketDataGrid({onSwitchToTable}) {
         changeSelected(selected, type === 'delete' ? getDeleteOptions() : getPatchOptions({tagId}));
     };
 
+    // --- the actions of a row, as in the classic table (details, history, duplicate, delete)
+
+    const openDetails = row => fetch(getDataByIdUrl(activeBucket, row[ID]), getGetOptions())
+        .then(handleErrors)
+        .then(dataRow => setDetails({open: true, dataRow}))
+        .catch(showError);
+
+    // the dialog gives the row back with its properties, changed or not
+    const closeDetails = (dataRow, changed) => {
+        setDetails(state => ({...state, open: false}));
+        if (changed)
+            whenLeaving(() => patchRow(dataRow.id, {properties: dataRow.properties})
+                .then(() => setReloadKey(key => key + 1))
+                .catch(showError));
+    };
+
+    const openHistory = row => fetch(getDataHistoryUrl(activeBucket, row[ID]), getGetOptions())
+        .then(handleErrors)
+        .then(result => setHistory({open: true, dataRowId: row[ID], history: result}))
+        .catch(showError);
+
+    // a new row with the tag, reservation and properties of this one
+    const duplicate = row => whenLeaving(() => fetch(getDataByIdUrl(activeBucket, row[ID]), getGetOptions())
+        .then(handleErrors)
+        .then(dataRow => fetch(getDataUrl(activeBucket),
+            getPostOptions({tagId: dataRow.tagId, reserved: dataRow.reserved, properties: dataRow.properties})))
+        .then(handleErrors)
+        .then(() => {
+            setToast({severity: 'success', message: `Row ${row[ID]} duplicated`});
+            setReloadKey(key => key + 1);
+        })
+        .catch(showError));
+
+    const compactRowActions = isFeatureEnabled(FEATURE_COMPACT_ROW_ACTIONS, activeView);
+    const rowActions = [
+        isFeatureEnabled(FEATURE_DETAILS, activeView) &&
+        {key: 'details', label: 'Data details', icon: RateReviewOutlined, onClick: openDetails},
+        // only a bucket that keeps the history of its data has one to show
+        isFeatureEnabled(FEATURE_HISTORY, activeView) && activeBucket?.history === true &&
+        {key: 'history', label: 'Data history', icon: History, onClick: openHistory},
+        isFeatureEnabled(FEATURE_DUPLICATE, activeView) &&
+        {key: 'duplicate', label: 'Duplicate data', icon: DuplicateIcon, onClick: duplicate},
+        isFeatureEnabled(FEATURE_REMOVAL, activeView) &&
+        {key: 'delete', label: 'Delete', icon: Delete, onClick: row => setSelectionDialog({type: 'delete', rows: [row]})}
+    ].filter(Boolean);
+
+    const lockAction = row => {
+        if (!reservation)
+            return null;
+        if (isMine(row))
+            return <GridActionsCellItem key="release" icon={<LockOpen fontSize="small"/>} title="Release"
+                                       label="Release" onClick={() => reserve(row, false)}/>;
+        if (row[RESERVED] !== true)
+            return <GridActionsCellItem key="reserve" icon={<Lock fontSize="small" color="disabled"/>} title="Reserve to edit"
+                                       label="Reserve" onClick={() => reserve(row, true)}/>;
+        // reserved by someone else: only says by whom (the grid gives its action items props a plain element can't take)
+        return <GridActionsCellItem key="other" icon={<Lock fontSize="small" color="warning"/>}
+                                   title={`Reserved by ${row[OWNER]}`} label={`Reserved by ${row[OWNER]}`}
+                                   onClick={() => undefined}/>;
+    };
+
+    // compact: the row actions in a menu (⋮), as the Compact row actions feature of the classic table
+    const inlineActions = compactRowActions ? 0 : rowActions.length;
     const actionsColumn = {
         field: '__actions',
         type: 'actions',
         headerName: '',
-        width: 50,
-        getActions: ({row}) => {
-            if (!reservation)
-                return [];
-            if (isMine(row))
-                return [<GridActionsCellItem key="release" icon={<LockOpen fontSize="small"/>} title="Release"
-                                            label="Release" onClick={() => reserve(row, false)}/>];
-            if (row[RESERVED] !== true)
-                return [<GridActionsCellItem key="reserve" icon={<Lock fontSize="small" color="disabled"/>} title="Reserve to edit"
-                                            label="Reserve" onClick={() => reserve(row, true)}/>];
-            // reserved by someone else: only says by whom (the grid gives its action items props a plain element can't take)
-            return [<GridActionsCellItem key="other" icon={<Lock fontSize="small" color="warning"/>}
-                                        title={`Reserved by ${row[OWNER]}`} label={`Reserved by ${row[OWNER]}`}
-                                        onClick={() => undefined}/>];
-        }
+        width: 16 + 32 * ((reservation ? 1 : 0) + inlineActions + (compactRowActions && rowActions.length > 0 ? 1 : 0)),
+        getActions: ({row}) => [
+            lockAction(row),
+            ...rowActions.map(action => compactRowActions
+                ? <GridActionsCellItem key={action.key} icon={<action.icon fontSize="small"/>} label={action.label}
+                                       showInMenu onClick={() => action.onClick(row)}/>
+                : <GridActionsCellItem key={action.key} icon={<action.icon fontSize="small"/>} label={action.label}
+                                       title={action.label} onClick={() => action.onClick(row)}/>)
+        ].filter(Boolean)
     };
 
     // the conditions of the column filters; the data is loaded again only when they change (not when an empty filter
@@ -811,6 +882,23 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 tags={bucketTags}
                 onClose={() => setSelectionDialog(null)}
                 onConfirm={onSelectionDialogConfirm}
+            />
+
+            <DataDetailsDialog
+                bucket={activeBucket}
+                open={details.open}
+                dataRow={details.dataRow}
+                tags={tags}
+                onChange={closeDetails}
+            />
+
+            <DataHistoryDialog
+                bucket={activeBucket}
+                dataRowId={history.dataRowId}
+                history={history.history}
+                tags={tags}
+                open={history.open}
+                onClose={() => setHistory(state => ({...state, open: false}))}
             />
 
             <Snackbar open={toast != null} autoHideDuration={toast?.severity === 'error' ? null : 3000}
