@@ -7,6 +7,8 @@ import {
     Chip,
     Dialog,
     DialogActions,
+    Divider,
+    Menu,
     DialogContent,
     DialogContentText,
     DialogTitle,
@@ -33,6 +35,10 @@ import LocalOffer from '@mui/icons-material/LocalOffer';
 import Delete from '@mui/icons-material/Delete';
 import Add from '@mui/icons-material/Add';
 import Close from '@mui/icons-material/Close';
+import ImportExport from '@mui/icons-material/ImportExport';
+import ImportDataDialog from '../dialogs/ImportDataDialog';
+import GenerateDataDialog from '../dialogs/GenerateDataDialog';
+import {exportCsv} from '../../utils/CsvExport';
 import SelectedRowsDialog from './SelectedRowsDialog';
 import RateReviewOutlined from '@mui/icons-material/RateReviewOutlined';
 import History from '@mui/icons-material/History';
@@ -70,6 +76,9 @@ import {setUnsavedChangesGuard, whenLeaving} from '../../utils/UnsavedChanges';
 import {
     FEATURE_COMPACT_ROW_ACTIONS,
     FEATURE_CREATION,
+    FEATURE_EXPORT,
+    FEATURE_GENERATE,
+    FEATURE_IMPORT,
     FEATURE_DETAILS,
     FEATURE_DUPLICATE,
     FEATURE_FILTER,
@@ -97,6 +106,9 @@ const READ_ONLY_SOURCES = ['id', 'owner', 'reserved', 'createdAt', 'createdBy', 
 
 // the free version of the grid shows at most 100 rows on a page
 const PAGE_SIZES = [25, 50, 100];
+
+// the most rows of "Export CSV - all matching rows" (as in the classic table)
+const EXPORT_LIMIT = 10000;
 
 // DataGrid v8 keeps the selection as {type, ids}
 const NO_SELECTION = {type: 'include', ids: new Set()};
@@ -292,6 +304,10 @@ export default function BucketDataGrid({onSwitchToTable}) {
     // the selected rows of the page (the checkboxes, as in the classic table) and the dialog of an action on them
     const [selection, setSelection] = useState(NO_SELECTION);
     const [selectionDialog, setSelectionDialog] = useState(null);
+    // the Import / Export / Generate menu and its dialogs
+    const [importExportAnchor, setImportExportAnchor] = useState(null);
+    const [importOpen, setImportOpen] = useState(false);
+    const [generateOpen, setGenerateOpen] = useState(false);
     // the row of the Data details dialog (as the API gives it) and the history of the Data history dialog
     // (the dialogs keep their row when closed: they still render it while closing, as in the classic table)
     const [details, setDetails] = useState({open: false, dataRow: null});
@@ -572,26 +588,73 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const selectedRows = () => rows.filter(row => selection.ids.has(row[ID]));
     const selectedCount = selectedRows().length;
 
-    const copySelectedAsMarkdown = () => {
-        const shown = apiRef.current.getVisibleColumns().filter(column => tableColumns.some(c => c.field === column.field));
+    // the visible data columns in the order of the grid, as {field, title}
+    const shownColumns = () => apiRef.current.getVisibleColumns()
+        .filter(column => tableColumns.some(c => c.field === column.field))
+        .map(column => ({field: column.field, title: column.headerName}));
+
+    // the rows with names instead of ids (tags, enums); for reading (Markdown) also dates and yes/no as in the table
+    const readableRows = (rows, columns, forReading) => {
         const byField = Object.fromEntries(tableColumns.map(column => [column.field, column]));
-        const readable = selectedRows().map(row => Object.fromEntries(shown.map(column => {
+        return rows.map(row => Object.fromEntries(columns.map(column => {
             const definition = byField[column.field];
             let value = row[column.field];
-            // names instead of ids, dates and yes/no as they read in the table
             if (definition.lookup != null && value != null)
                 value = definition.lookup[value] ?? value;
-            else if ((definition.type === 'datetime' || definition.type === 'date') && value != null)
+            else if (forReading && (definition.type === 'datetime' || definition.type === 'date') && value != null)
                 value = new Date(value).toLocaleString();
-            else if (definition.type === 'boolean')
+            else if (forReading && definition.type === 'boolean')
                 value = value === true ? '✓' : '';
             return [column.field, value];
         })));
+    };
+
+    const copySelectedAsMarkdown = () => {
+        const shown = shownColumns();
+        const readable = readableRows(selectedRows(), shown, true);
         const count = readable.length;
-        copyToClipboard(toMarkdownTable(shown.map(column => ({field: column.field, title: column.headerName})), readable))
+        copyToClipboard(toMarkdownTable(shown, readable))
             .then(() => setToast({severity: 'success',
                 message: `${count} ${count === 1 ? 'row' : 'rows'} copied as a Markdown table`}))
             .catch(showError);
+    };
+
+    // --- Import / Export / Generate, as in the classic table
+
+    const exportFileName = () => `${activeBucket.name}-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}`;
+
+    // the page as shown (with its unsaved edits, without new rows) or all the rows of the view, search and filters
+    const exportRows = allRows => {
+        const columns = shownColumns();
+        if (!allRows) {
+            exportCsv(exportFileName(), columns, readableRows(apiRef.current.getSortedRows().filter(row => !isNew(row)), columns));
+            return;
+        }
+        const {url, payload} = dataRequest(EXPORT_LIMIT, 1);
+        fetch(url, getPostOptions(payload))
+            .then(handleErrors)
+            .then(result => {
+                exportCsv(exportFileName(), columns, readableRows(result.customData || [], columns));
+                if (result.total > EXPORT_LIMIT)
+                    setToast({severity: 'warning', message: `Exported the first ${EXPORT_LIMIT} of ${result.total} rows.`});
+            })
+            .catch(showError);
+    };
+
+    const exportEnabled = isFeatureEnabled(FEATURE_EXPORT, activeView);
+    const importEnabled = isFeatureEnabled(FEATURE_IMPORT, activeView);
+    const generateEnabled = isFeatureEnabled(FEATURE_GENERATE, activeView);
+    const chooseImportExport = action => {
+        setImportExportAnchor(null);
+        action();
+    };
+
+    // after an import or generation the page again (unsaved changes were asked about when the dialog opened)
+    const onDataAdded = (title, count) => {
+        setImportOpen(false);
+        setGenerateOpen(false);
+        setReloadKey(key => key + 1);
+        setToast({severity: 'success', message: `${title}: ${count} rows`});
     };
 
     // one request for all the selected rows; the server answers e.g. "Modified 3 data row(s)"
@@ -735,12 +798,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
 
     const viewOfBucket = activeView != null && bucketViews.some(view => view.id === activeView.id);
 
-    // loads the page
-    useEffect(() => {
-        // just after another bucket the view is still the old bucket's one (set by the effect above)
-        if (activeBucket == null || activeView == null || tableColumns.length === 0 || !viewOfBucket)
-            return;
-        let cancelled = false;
+    // the data request of the view, its search, filters and sort: a page of the given size
+    const dataRequest = (limit, page) => {
         const parts = [];
         if (appliedSearch.length > 0)
             parts.push(searchLogic(appliedSearch));
@@ -751,11 +810,21 @@ export default function BucketDataGrid({onSwitchToTable}) {
             columns: fetchColumns(),
             logic: parts.length > 0 ? {and: parts} : null
         };
-        let url = `${getDataUrl(activeBucket)}/get?limit=${paginationModel.pageSize}&page=${paginationModel.page + 1}&count=true`;
+        let url = `${getDataUrl(activeBucket)}/get?limit=${limit}&page=${page}&count=true`;
         const sorted = sortModel[0];
         const sortColumn = sorted != null ? tableColumns.find(c => c.field === sorted.field) : null;
         if (sortColumn != null)
             url += sorted.sort === 'desc' ? `&sort=desc(${sortColumn.source})` : `&sort=${sortColumn.source}`;
+        return {url, payload};
+    };
+
+    // loads the page
+    useEffect(() => {
+        // just after another bucket the view is still the old bucket's one (set by the effect above)
+        if (activeBucket == null || activeView == null || tableColumns.length === 0 || !viewOfBucket)
+            return;
+        let cancelled = false;
+        const {url, payload} = dataRequest(paginationModel.pageSize, paginationModel.page + 1);
 
         setLoading(true);
         fetch(url, getPostOptions(payload))
@@ -895,6 +964,22 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 <Tooltip title="Refresh">
                     <IconButton onClick={reload}><Refresh/></IconButton>
                 </Tooltip>
+                {(exportEnabled || importEnabled || generateEnabled) &&
+                    <Tooltip title={[importEnabled && 'Import', exportEnabled && 'Export', generateEnabled && 'Generate']
+                        .filter(Boolean).join(' / ')}>
+                        <IconButton onClick={event => setImportExportAnchor(event.currentTarget)}><ImportExport/></IconButton>
+                    </Tooltip>}
+                <Menu anchorEl={importExportAnchor} open={importExportAnchor != null} onClose={() => setImportExportAnchor(null)}>
+                    {exportEnabled &&
+                        <MenuItem onClick={() => chooseImportExport(() => exportRows(false))}>Export CSV - current page</MenuItem>}
+                    {exportEnabled &&
+                        <MenuItem onClick={() => chooseImportExport(() => exportRows(true))}>Export CSV - all matching rows</MenuItem>}
+                    {exportEnabled && (importEnabled || generateEnabled) && <Divider/>}
+                    {importEnabled &&
+                        <MenuItem onClick={() => chooseImportExport(() => whenLeaving(() => setImportOpen(true)))}>Import CSV…</MenuItem>}
+                    {generateEnabled &&
+                        <MenuItem onClick={() => chooseImportExport(() => whenLeaving(() => setGenerateOpen(true)))}>Generate data…</MenuItem>}
+                </Menu>
                 {isFeatureEnabled(FEATURE_FILTER, activeView) &&
                     <Tooltip title="Enable/disable filter">
                         <IconButton onClick={toggleFiltering}>
@@ -996,6 +1081,23 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 tags={bucketTags}
                 onClose={() => setSelectionDialog(null)}
                 onConfirm={onSelectionDialogConfirm}
+            />
+
+            <ImportDataDialog
+                open={importOpen}
+                bucket={activeBucket}
+                columns={tableColumns}
+                onClose={() => setImportOpen(false)}
+                onImported={count => onDataAdded('Imported', count)}
+            />
+
+            <GenerateDataDialog
+                open={generateOpen}
+                bucket={activeBucket}
+                columns={tableColumns}
+                tags={bucketTags}
+                onClose={() => setGenerateOpen(false)}
+                onGenerated={count => onDataAdded('Generated', count)}
             />
 
             <DataDetailsDialog
