@@ -1238,6 +1238,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 onSortModelChange={model => whenLeaving(() => {
                     setSortModel(model);
                     saveSort(model);
+                    // another order starts on its first page (as in the classic table)
+                    setPaginationModel(current => ({...current, page: 0}));
                 })}
                 disableColumnFilter
                 disableRowSelectionOnClick
