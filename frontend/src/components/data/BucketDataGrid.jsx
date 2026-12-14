@@ -31,6 +31,8 @@ import FilterList from '@mui/icons-material/FilterList';
 import ContentCopy from '@mui/icons-material/ContentCopy';
 import LocalOffer from '@mui/icons-material/LocalOffer';
 import Delete from '@mui/icons-material/Delete';
+import Add from '@mui/icons-material/Add';
+import Close from '@mui/icons-material/Close';
 import SelectedRowsDialog from './SelectedRowsDialog';
 import RateReviewOutlined from '@mui/icons-material/RateReviewOutlined';
 import History from '@mui/icons-material/History';
@@ -67,6 +69,7 @@ import {handleErrors} from '../../utils/FetchHelper';
 import {setUnsavedChangesGuard, whenLeaving} from '../../utils/UnsavedChanges';
 import {
     FEATURE_COMPACT_ROW_ACTIONS,
+    FEATURE_CREATION,
     FEATURE_DETAILS,
     FEATURE_DUPLICATE,
     FEATURE_FILTER,
@@ -101,6 +104,30 @@ const NO_SELECTION = {type: 'include', ids: new Set()};
 const isMine = row => row[RESERVED] === true && row[OWNER] === getUsername();
 // a row reserved by someone else is in use (e.g. by a test) and can't be edited; free rows and own ones can
 const isEditableRow = row => row[RESERVED] !== true || isMine(row);
+
+// a new row (Add) not saved yet: a negative id of the browser until the server gives it one
+const NEW = '__new';
+const isNew = row => row[NEW] === true;
+let lastNewId = 0;
+const newRow = () => ({[ID]: --lastNewId, [NEW]: true, [RESERVED]: false, [OWNER]: null});
+
+const isEmptyValue = value => value == null || value === '';
+
+// the POST of a new row: its filled cells (the columns editable on add), properties by their paths
+const toNewData = (columns, row) => {
+    const payload = {properties: {}};
+    columns.filter(column => column.editOnAdd && !isEmptyValue(row[column.field])).forEach(column => {
+        const value = toApiValue(column, row[column.field]);
+        if (column.source.startsWith('$.')) {
+            const path = column.source.substring(2).split('.');
+            let node = payload.properties;
+            path.slice(0, -1).forEach(key => node = (node[key] = node[key] ?? {}));
+            node[path[path.length - 1]] = value;
+        } else
+            payload[column.source] = value;
+    });
+    return payload;
+};
 
 // a choice from the list is saved at once (the grid would wait for Enter or a click elsewhere)
 const SelectEditCell = props => {
@@ -159,12 +186,15 @@ const toGridColumn = column => {
         headerName: column.title,
         source: column.source,
         // the columns definition says it as material-table does: always, onUpdate, onAdd or never
-        editable: (column.editable === 'always' || column.editable === 'onUpdate') && !READ_ONLY_SOURCES.includes(column.source),
+        editOnUpdate: (column.editable === 'always' || column.editable === 'onUpdate') && !READ_ONLY_SOURCES.includes(column.source),
+        editOnAdd: (column.editable === 'always' || column.editable === 'onAdd') && !READ_ONLY_SOURCES.includes(column.source),
         sortable: true,
         filterable: false,
         minWidth: column.field === 'Id' ? 70 : 110,
         flex: column.field === 'Id' ? 0 : 1
     };
+    // the grid edits a cell only of an editable column; which rows: isCellEditable
+    base.editable = base.editOnUpdate || base.editOnAdd;
     if (column.lookup != null && column.source !== 'owner' && column.source !== 'createdBy' && column.source !== 'modifiedBy')
         return {
             ...base,
@@ -373,9 +403,14 @@ export default function BucketDataGrid({onSwitchToTable}) {
     }), [tableColumns, filtering, filterValues, filterInputs]);
     const visibility = useMemo(() => Object.fromEntries(tableColumns.map(c => [c.field, c.hidden !== true])), [tableColumns]);
 
-    const changedCells = Object.values(pending)
+    const changedCells = Object.values(pending).filter(entry => !isNew(entry.row))
         .reduce((count, entry) => count + changedColumns(gridColumns, entry.row, entry.original).length, 0);
     const changedRows = Object.keys(pending).length;
+    const newRows = Object.values(pending).filter(entry => isNew(entry.row)).length;
+    const unsavedText = [
+        newRows > 0 && `${newRows} new ${newRows === 1 ? 'row' : 'rows'}`,
+        changedRows > newRows && `${changedCells} unsaved ${changedCells === 1 ? 'change' : 'changes'} in ${changedRows - newRows} ${changedRows - newRows === 1 ? 'row' : 'rows'}`
+    ].filter(Boolean).join(', ');
 
     const showError = error => setToast({severity: 'error', message: `${error}`});
 
@@ -409,7 +444,20 @@ export default function BucketDataGrid({onSwitchToTable}) {
         // a row free when loaded may have been reserved by someone else since: the server leaves it unchanged
         // (skipReservedByOthers, "Modified 0 data row(s)")
         const skipped = [];
+        let added = 0;
         for (const entry of entries) {
+            if (isNew(entry.row)) {
+                try {
+                    await fetch(getDataUrl(activeBucket), getPostOptions(toNewData(gridColumns, entry.row))).then(handleErrors);
+                    // the saved new row leaves; the page is loaded again below (as the classic table does)
+                    apiRef.current.updateRows([{[ID]: entry.row[ID], _action: 'delete'}]);
+                    added++;
+                } catch (error) {
+                    failed[entry.row[ID]] = entry;
+                    errors.push(`new row: ${error}`);
+                }
+                continue;
+            }
             try {
                 const result = await patchRow(entry.row[ID],
                     {...toPatch(gridColumns, entry.row, entry.original), skipReservedByOthers: true});
@@ -430,8 +478,11 @@ export default function BucketDataGrid({onSwitchToTable}) {
         }
         setSaving(false);
         setPending(failed);
-        const savedIds = entries.map(entry => entry.row[ID]).filter(id => failed[id] == null);
-        if (savedIds.length > 0)
+        const savedIds = entries.filter(entry => !isNew(entry.row)).map(entry => entry.row[ID]).filter(id => failed[id] == null);
+        // added rows: the page again (their place in the sort, the count), unless unsaved rows would be lost
+        if (added > 0 && Object.keys(failed).length === 0)
+            setReloadKey(key => key + 1);
+        else if (savedIds.length > 0)
             await refreshRows(savedIds);
         const saved = entries.length - errors.length;
         if (errors.length === 0)
@@ -444,7 +495,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
     // the edited cells get their loaded values back
     const discard = () => {
         // one row per call: the free DataGrid refuses several rows at once
-        Object.values(pendingRef.current).forEach(entry => apiRef.current.updateRows([entry.original]));
+        Object.values(pendingRef.current).forEach(entry => apiRef.current.updateRows([isNew(entry.row)
+            ? {[ID]: entry.row[ID], _action: 'delete'} : entry.original]));
         pendingRef.current = {};
         setPending({});
     };
@@ -567,6 +619,33 @@ export default function BucketDataGrid({onSwitchToTable}) {
         changeSelected(selected, type === 'delete' ? getDeleteOptions() : getPatchOptions({tagId}));
     };
 
+    // --- new rows (Add, as in the classic table): filled in the cells, saved with the other changes
+
+    const creation = isFeatureEnabled(FEATURE_CREATION, activeView);
+
+    // a new row on top of the page; the other rows as the grid has them now (unsaved edits, rows read back after Save)
+    const addRow = () => {
+        // the lists (tags, enums) start empty as '' (a select takes no undefined)
+        const row = {...newRow(), ...Object.fromEntries(gridColumns.filter(column => column.type === 'singleSelect')
+            .map(column => [column.field, '']))};
+        const next = {...pendingRef.current, [row[ID]]: {original: row, row}};
+        pendingRef.current = next;
+        setPending(next);
+        setRows([row, ...apiRef.current.getSortedRows()]);
+        // the first cell to fill
+        const first = gridColumns.find(column => column.editOnAdd && visibility[column.field] !== false);
+        if (first != null)
+            setTimeout(() => apiRef.current.startCellEditMode({id: row[ID], field: first.field}));
+    };
+
+    const removeNewRow = row => {
+        const next = {...pendingRef.current};
+        delete next[row[ID]];
+        pendingRef.current = next;
+        setPending(next);
+        apiRef.current.updateRows([{[ID]: row[ID], _action: 'delete'}]);
+    };
+
     // --- the actions of a row, as in the classic table (details, history, duplicate, delete)
 
     const openDetails = row => fetch(getDataByIdUrl(activeBucket, row[ID]), getGetOptions())
@@ -635,7 +714,10 @@ export default function BucketDataGrid({onSwitchToTable}) {
         type: 'actions',
         headerName: '',
         width: 16 + 32 * ((reservation ? 1 : 0) + inlineActions + (compactRowActions && rowActions.length > 0 ? 1 : 0)),
-        getActions: ({row}) => [
+        getActions: ({row}) => isNew(row) ? [
+            <GridActionsCellItem key="remove" icon={<Close fontSize="small"/>} title="Remove the new row"
+                                 label="Remove the new row" onClick={() => removeNewRow(row)}/>
+        ] : [
             lockAction(row),
             ...rowActions.map(action => compactRowActions
                 ? <GridActionsCellItem key={action.key} icon={<action.icon fontSize="small"/>} label={action.label}
@@ -711,7 +793,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
         return () => clearTimeout(timer);
     }, [search]);
 
-    const isCellEditable = useCallback(params => modifying && params.colDef.editable && isEditableRow(params.row),
+    const isCellEditable = useCallback(params => isNew(params.row)
+            ? params.colDef.editOnAdd
+            : modifying && params.colDef.editOnUpdate && isEditableRow(params.row),
         [modifying]);
 
     // an edited cell is kept in the browser until Save; a cell edited back to its loaded value isn't a change
@@ -719,7 +803,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
         const id = newRow[ID];
         const original = pendingRef.current[id]?.original ?? oldRow;
         const next = {...pendingRef.current};
-        if (changedColumns(gridColumns, newRow, original).length === 0)
+        if (!isNew(newRow) && changedColumns(gridColumns, newRow, original).length === 0)
             delete next[id];
         else
             next[id] = {original, row: newRow};
@@ -730,7 +814,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
 
     const isChangedCell = params => {
         const entry = pending[params.id];
-        return entry != null && params.colDef.editable && !sameValue(entry.original[params.field], entry.row[params.field]);
+        return entry != null && params.colDef.editable && !sameValue(entry.original[params.field], entry.row[params.field])
+            && !(isNew(entry.row) && isEmptyValue(entry.row[params.field]));
     };
 
     const onKeyDown = event => {
@@ -793,7 +878,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     :
                     <>
                         <Chip size="small" color="warning"
-                              label={`${changedCells} unsaved ${changedCells === 1 ? 'change' : 'changes'} in ${changedRows} ${changedRows === 1 ? 'row' : 'rows'}`}/>
+                              label={unsavedText}/>
                         <Button size="small" variant="contained" color="secondary" disabled={saving} onClick={save}
                                 startIcon={<Save/>}>Save</Button>
                         <Button size="small" color="inherit" disabled={saving} onClick={discard}
@@ -803,6 +888,10 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 {isFeatureEnabled(FEATURE_SEARCH, activeView) &&
                     <TextField size="small" variant="standard" placeholder="Search properties" value={search}
                                onChange={event => setSearch(event.target.value)} sx={{width: 300}}/>}
+                {creation &&
+                    <Tooltip title="Add">
+                        <IconButton onClick={addRow}><Add/></IconButton>
+                    </Tooltip>}
                 <Tooltip title="Refresh">
                     <IconButton onClick={reload}><Refresh/></IconButton>
                 </Tooltip>
@@ -841,6 +930,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 disableColumnFilter
                 disableRowSelectionOnClick
                 checkboxSelection={selectable}
+                isRowSelectable={params => !isNew(params.row)}
                 rowSelectionModel={selection}
                 onRowSelectionModelChange={setSelection}
                 // the toolbar shows the count with the actions
@@ -850,7 +940,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 onProcessRowUpdateError={showError}
                 getRowClassName={params => [
                     params.indexRelativeToCurrentPage % 2 === 1 ? 'row-odd' : 'row-even',
-                    isMine(params.row) ? 'row-mine' : ''
+                    isMine(params.row) ? 'row-mine' : '',
+                    isNew(params.row) ? 'row-new' : ''
                 ].join(' ')}
                 getCellClassName={params => [
                     params.isEditable ? 'cell-editable' : '',
@@ -875,6 +966,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                         backgroundImage: `linear-gradient(${alpha(theme.palette.secondary.main, 0.08)}, ${alpha(theme.palette.secondary.main, 0.08)})`,
                         boxShadow: `inset 3px 0 0 ${theme.palette.secondary.main}`
                     },
+                    '& .row-new': {boxShadow: `inset 3px 0 0 ${theme.palette.success.main}`},
                     '& .cell-editable': {cursor: 'text'},
                     '& .cell-editable:hover': {
                         outline: `1px dashed ${alpha(theme.palette.secondary.main, 0.7)}`,
@@ -890,7 +982,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 <DialogTitle>Unsaved changes</DialogTitle>
                 <DialogContent>
                     <DialogContentText>
-                        {`You have ${changedCells} unsaved ${changedCells === 1 ? 'change' : 'changes'} in ${changedRows} ${changedRows === 1 ? 'row' : 'rows'}. Save them before you go on?`}
+                        {`You have ${unsavedText}. Save them before you go on?`}
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
