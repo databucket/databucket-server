@@ -103,6 +103,7 @@ import DataHistoryDialog from "../dialogs/DataHistoryDialog";
 import TaskExecutionDialog from "../dialogs/TaskExecutionDialog";
 import RichFilterDialog from "../dialogs/RichFilterDialog";
 import {searchLogic} from "../../utils/SearchLogic";
+import {parseNumberFilter} from "./GridColumnFilter";
 import AvailableTagsDialog from "../dialogs/AvailableTagsDialog";
 import ImportDataDialog from "../dialogs/ImportDataDialog";
 import GenerateDataDialog from "../dialogs/GenerateDataDialog";
@@ -711,7 +712,13 @@ export default function BucketDataTable({onSwitchToGrid}) {
     }
 
     // {left_value: '$.a', operator: 'like', right_value: '%x%'} -> {"like": [{"var": "$.a"}, "%x%"]}
-    const CONDITION_OPERATORS = {'like': 'like', '=': '==', 'in': 'in'};
+    const CONDITION_OPERATORS = {'like': 'like', '=': '==', 'in': 'in', '!=': '!=', '>': '>', '>=': '>=', '<': '<', '<=': '<='};
+
+    // a number filter may carry an operator (">5", set in the new grid, GridColumnFilter): the condition of it
+    const numberCondition = (leftSource, source, value) => {
+        const {operator, number} = parseNumberFilter(value);
+        return {left_source: leftSource, left_value: source, operator, right_source: 'const', right_value: parseFloat(number)};
+    };
     const conditionToLogic = condition => ({
         [CONDITION_OPERATORS[condition.operator]]: [{var: condition.left_value}, condition.right_value]
     });
@@ -736,14 +743,8 @@ export default function BucketDataTable({onSwitchToGrid}) {
                                     right_value: filter.value
                                 });
                             }
-                        } else {
-                            allConditions.push({
-                                left_source: leftSource,
-                                left_value: filter.column.source,
-                                operator: '=',
-                                right_source: 'const',
-                                right_value: parseFloat(filter.value)
-                            });
+                        } else if (!isNaN(parseFloat(parseNumberFilter(filter.value).number))) {
+                            allConditions.push(numberCondition(leftSource, filter.column.source, filter.value));
                         }
                     } else if (filter.column.type === 'boolean') {
                         allConditions.push({
@@ -787,14 +788,8 @@ export default function BucketDataTable({onSwitchToGrid}) {
                                     right_value: numericList
                                 });
                             }
-                        } else {
-                            allConditions.push({
-                                left_source: 'field',
-                                left_value: filter.column.source,
-                                operator: '=',
-                                right_source: 'const',
-                                right_value: parseFloat(filter.value)
-                            });
+                        } else if (!isNaN(parseFloat(parseNumberFilter(filter.value).number))) {
+                            allConditions.push(numberCondition('field', filter.column.source, filter.value));
                         }
                     } else if (filter.column.type === 'boolean') {
                         allConditions.push({

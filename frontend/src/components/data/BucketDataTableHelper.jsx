@@ -13,7 +13,8 @@ export default function prepareTableColumns(columns, tags, enums, users, sort, f
             const ord = sort != null && colId === sort.colId ? sort.ord : null;
             let column = prepareColumn(col, columns.configuration.properties, tags, enums, users, ord);
             const filter = filters != null ? filters[column.field] : undefined;
-            if (filter !== undefined)
+            // a date range of the new grid ({from, to}) isn't a value of this table's date filter
+            if (filter !== undefined && !(filter !== null && typeof filter === 'object' && !Array.isArray(filter)))
                 column = {...column, defaultFilter: filter};
             if (layout != null && layout.hidden != null && layout.hidden[column.field] !== undefined)
                 column = {...column, hidden: layout.hidden[column.field]};

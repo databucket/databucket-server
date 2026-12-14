@@ -63,7 +63,7 @@ import {copyToClipboard, toMarkdownTable} from '../../utils/MarkdownTable';
 import AccessContext from '../../context/access/AccessContext';
 import ViewMenuSelector from './ViewMenuSelector';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
-import {FilterHeader, filterLogic} from './GridColumnFilter';
+import {FilterHeader, filterLogic, hasFilter} from './GridColumnFilter';
 import MissingBucketTable from './MissingBucketTable';
 import MissingActiveView from './MissingActiveView';
 import prepareTableColumns, {getActiveView, getBucketTags, getBucketViews, getFetchColumns} from './BucketDataTableHelper';
@@ -466,8 +466,11 @@ export default function BucketDataGrid({onSwitchToTable}) {
         const gridColumn = toGridColumn(column);
         if (!filtering)
             return gridColumn;
+        // a number filter (operator and value) needs more room than a narrow column (Id) has
+        const roomy = column.type === 'numeric' && column.lookup == null && hasFilter(column);
         return {
             ...gridColumn,
+            ...(roomy ? {minWidth: Math.max(gridColumn.minWidth ?? 0, 130), width: Math.max(gridColumn.width ?? 0, 130)} : {}),
             renderHeader: () => <FilterHeader key={filterInputs} column={column} title={column.title}
                                               value={filterValues[column.field]}
                                               onChange={value => changeFilter(column.field, value)}/>
