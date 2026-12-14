@@ -19,7 +19,8 @@ public final class LogicFilter {
 
     private final String currentUser;
     private final List<Object> logic = new ArrayList<>();
-    private final List<Object[]> required = new ArrayList<>();
+    // each entry: its alternatives (column, operator, value), combined with OR; the entries with AND
+    private final List<Object[][]> required = new ArrayList<>();
 
     private LogicFilter(String currentUser) {
         this.currentUser = currentUser;
@@ -45,7 +46,15 @@ public final class LogicFilter {
 
     /** A condition the server adds on a column of the table (e.g. the rows of the user), combined with AND. */
     public void require(String column, Operator operator, Object value) {
-        required.add(new Object[]{column, operator, value});
+        required.add(new Object[][]{{column, operator, value}});
+    }
+
+    /**
+     * A condition the server adds that holds when any of the alternatives holds (each {column, operator, value}),
+     * combined with AND, e.g. a row that is free or reserved by the user.
+     */
+    public void requireAny(Object[]... alternatives) {
+        required.add(alternatives);
     }
 
     /** Adds the WHERE clause to the query; its values go into the parameters. */
@@ -68,17 +77,21 @@ public final class LogicFilter {
         String sql = LogicSql.toSql(logic.isEmpty() ? null : Map.of("and", logic), currentUser, paramMap, "lg", indexed);
         if (sql != null)
             parts.add(sql);
-        for (int i = 0; i < required.size(); i++)
-            parts.add(requiredSql(i, paramMap));
+        for (int i = 0; i < required.size(); i++) {
+            Object[][] alternatives = required.get(i);
+            List<String> any = new ArrayList<>();
+            for (int j = 0; j < alternatives.length; j++)
+                any.add(requiredSql(alternatives[j], j == 0 ? "rq" + i : "rq" + i + "_" + j, paramMap));
+            parts.add(any.size() == 1 ? any.get(0) : "(" + String.join(" OR ", any) + ")");
+        }
         return parts.isEmpty() ? null : String.join(" AND ", parts);
     }
 
     // the server's conditions: a column constant of the code, an operator and a value as a parameter
-    private String requiredSql(int i, Map<String, Object> paramMap) {
-        String column = (String) required.get(i)[0];
-        Operator operator = (Operator) required.get(i)[1];
-        Object value = required.get(i)[2];
-        String name = "rq" + i;
+    private String requiredSql(Object[] condition, String name, Map<String, Object> paramMap) {
+        String column = (String) condition[0];
+        Operator operator = (Operator) condition[1];
+        Object value = condition[2];
         if (value == null)
             return "(" + column + (operator == Operator.notEqual ? " IS NOT NULL)" : " IS NULL)");
         paramMap.put(name, value);

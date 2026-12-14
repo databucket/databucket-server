@@ -81,7 +81,7 @@ import {
 
 // PROTOTYPE: the bucket data in MUI X DataGrid (MIT) with editing in the cell. A cell can be edited without the edit
 // button in a free row or one reserved by the signed-in user, when the view allows modifying; a row reserved by someone
-// else is in use and stays locked (also checked again on Save). The edits stay in the browser until Save (or Ctrl+S); leaving them (another bucket, view, page…) asks first.
+// else is in use and stays locked (the server checks it again on Save: skipReservedByOthers). The edits stay in the browser until Save (or Ctrl+S); leaving them (another bucket, view, page…) asks first.
 
 // fetched besides the view's columns: the row's id and reservation, also when the view doesn't show them
 const ID = '__id';
@@ -406,28 +406,27 @@ export default function BucketDataGrid({onSwitchToTable}) {
         setSaving(true);
         const failed = {};
         const errors = [];
-        // a row free when loaded may have been reserved by someone else since: it isn't saved then
-        let current = {};
-        try {
-            current = await currentReservations(entries.map(entry => entry.row[ID]));
-        } catch (error) {
-            setSaving(false);
-            showError(error);
-            return false;
-        }
+        // a row free when loaded may have been reserved by someone else since: the server leaves it unchanged
+        // (skipReservedByOthers, "Modified 0 data row(s)")
+        const skipped = [];
         for (const entry of entries) {
-            const now = current[entry.row[ID]];
-            if (now != null && !isEditableRow(now)) {
-                failed[entry.row[ID]] = entry;
-                errors.push(`row ${entry.row[ID]}: reserved by ${now[OWNER]} in the meantime`);
-                continue;
-            }
             try {
-                await patchRow(entry.row[ID], toPatch(gridColumns, entry.row, entry.original));
+                const result = await patchRow(entry.row[ID],
+                    {...toPatch(gridColumns, entry.row, entry.original), skipReservedByOthers: true});
+                if (parseInt(result?.message?.match(/\d+/)?.[0], 10) === 0) {
+                    failed[entry.row[ID]] = entry;
+                    skipped.push(entry.row[ID]);
+                }
             } catch (error) {
                 failed[entry.row[ID]] = entry;
                 errors.push(`row ${entry.row[ID]}: ${error}`);
             }
+        }
+        if (skipped.length > 0) {
+            // who has them, for the message
+            const current = await currentReservations(skipped).catch(() => ({}));
+            skipped.forEach(id => errors.push(current[id] == null ? `row ${id}: deleted in the meantime`
+                : `row ${id}: reserved by ${current[id][OWNER]} in the meantime`));
         }
         setSaving(false);
         setPending(failed);
