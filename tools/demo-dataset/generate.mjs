@@ -141,6 +141,7 @@ const prop = (path, title, type = 'string', enumId = null) => ({path, type, uuid
 const userClass = {
     id: CLASS_USER, name: 'user', description: 'Tested application user',
     configuration: [
+        prop('$.uid', 'UID'),
         prop('$.firstName', 'First name'),
         prop('$.lastName', 'Last name'),
         prop('$.gender', 'Gender', 'select', ENUM.gender),
@@ -207,7 +208,7 @@ const col = (uuidOrPath, editable = 'always', enabled = true) => ({
 });
 // one set for all views of users: the most important columns shown, all other properties defined but hidden
 const SHOWN = [col('uuid_data_id', 'never'), col('uuid_tag_id'), col('uuid_reserved'), col('uuid_owner', 'never'),
-    col('$.address.country'), col('$.firstName'), col('$.lastName'), col('$.account.type'), col('$.auth.role'),
+    col('$.uid'), col('$.address.country'), col('$.firstName'), col('$.lastName'), col('$.account.type'), col('$.auth.role'),
     col('$.account.status'), col('$.auth.login'), col('$.payment.method'), col('uuid_modified_at', 'never'),
     col('uuid_modified_by', 'never'), col('uuid_created_at', 'never'), col('uuid_created_by', 'never')];
 const shownUuids = new Set(SHOWN.map(c => c.uuid));
@@ -365,6 +366,8 @@ function person(env, index, logins) {
     const registeredAt = GENERATED_AT - int(40, 6 * 365) * DAY - int(0, DAY);
 
     const row = {
+        // from a hash, not from random(): the other values stay as they were
+        uid: uuid(`user:${env}:${index}`),
         firstName, lastName, gender, birthDate: day(birth),
         contact: {
             email: `${ascii(firstName)}.${ascii(lastName)}${chance(0.3) ? int(1, 99) : ''}@${pick(['gmail.com', 'outlook.com', 'yahoo.com', 'proton.me', 'example.' + country.domain])}`,
