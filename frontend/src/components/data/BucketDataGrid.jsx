@@ -252,6 +252,13 @@ const shownText = (column, row) => {
     return typeof value === 'object' ? JSON.stringify(value) : `${value}`;
 };
 
+// a UID is useful only in full: a column of them can't be narrower. With or without the dashes and braces
+const UID = /^\{?[0-9a-f]{8}(-?)[0-9a-f]{4}\1[0-9a-f]{4}\1[0-9a-f]{4}\1[0-9a-f]{12}\}?$/i;
+const hasUids = (column, rows) => {
+    const values = column.type === 'string' ? rows.map(row => row[column.field]).filter(value => !isEmptyValue(value)) : [];
+    return values.length > 0 && values.every(value => UID.test(value));
+};
+
 const canvas = document.createElement('canvas').getContext('2d');
 
 // the width that shows the title and the values of the rows in full, up to MAX_CONTENT_WIDTH (longer ones end with …)
@@ -264,7 +271,8 @@ const contentWidth = (column, rows, theme) => {
     };
     // the paddings and the sort arrow
     const title = widthOf(column.headerName, 500) + 50;
-    const values = Math.max(0, ...rows.map(row => widthOf(shownText(column, row) ?? '', 400) + 24));
+    // 500: a changed cell is bolder
+    const values = Math.max(0, ...rows.map(row => widthOf(shownText(column, row) ?? '', 500) + 24));
     return Math.ceil(Math.min(MAX_CONTENT_WIDTH, Math.max(title, values)));
 };
 
@@ -572,20 +580,34 @@ export default function BucketDataGrid({onSwitchToTable}) {
     }), [tableColumns, filtering, filterValues, filterInputs]);
     // the widest content of each column seen in the view: the next pages may widen a column, not narrow it
     const widest = useRef({});
+    const uidFields = useRef(new Set());
+    // a font loaded after the rows: their texts are measured again
+    const [fontsVersion, setFontsVersion] = useState(0);
+    useEffect(() => {
+        const onFonts = () => setFontsVersion(version => version + 1);
+        document.fonts.addEventListener('loadingdone', onFonts);
+        return () => document.fonts.removeEventListener('loadingdone', onFonts);
+    }, []);
     const sizedColumns = useMemo(() => {
         const key = `${startedBucketId}-${activeView?.id}`;
-        if (widest.current.key !== key)
+        if (widest.current.key !== key) {
             widest.current = {key};
+            uidFields.current = new Set();
+        }
         return gridColumns.map(column => {
             const content = Math.max(widest.current[column.field] ?? MIN_WIDTH, contentWidth(column, rows, theme));
             widest.current[column.field] = content;
+            if (hasUids(column, rows))
+                uidFields.current.add(column.field);
+            const minWidth = uidFields.current.has(column.field) ? content : column.minWidth;
             return {
                 ...column,
-                width: layout?.widths?.[column.field]
-                    ?? Math.max(column.definedWidth ?? content, column.filterWidth ?? 0)
+                minWidth,
+                width: Math.max(minWidth, layout?.widths?.[column.field]
+                    ?? Math.max(column.definedWidth ?? content, column.filterWidth ?? 0))
             };
         });
-    }, [gridColumns, rows, theme, startedBucketId, activeView?.id, layout]);
+    }, [gridColumns, rows, theme, startedBucketId, activeView?.id, layout, fontsVersion]);
     // shown columns: the user's choice, else the view's (hidden columns of the columns definition)
     const visibility = useMemo(() => Object.fromEntries(tableColumns.map(column =>
         [column.field, !(layout?.hidden?.[column.field] ?? column.hidden === true)])), [tableColumns, layout]);
