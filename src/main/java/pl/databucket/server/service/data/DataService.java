@@ -218,6 +218,11 @@ public class DataService {
         if (bucket.isProtectedData() && !user.isAdminUser())
             queryRule.require(COL.RESERVED_BY, Operator.equal, user.getUsername());
 
+        // on request: a row reserved by someone else is in use and stays unchanged (free and own rows change)
+        if (Boolean.TRUE.equals(dataModifyDto.getSkipReservedByOthers()))
+            queryRule.requireAny(new Object[]{COL.RESERVED, Operator.equal, false},
+                    new Object[]{COL.RESERVED_BY, Operator.equal, user.getUsername()});
+
         // reserving never takes over a row reserved by someone (as reserveData): it has to be released first
         if (Boolean.TRUE.equals(dataModifyDto.getReserved()))
             queryRule.require(COL.RESERVED, Operator.equal, false);

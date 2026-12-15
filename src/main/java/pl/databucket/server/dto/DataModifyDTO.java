@@ -19,6 +19,11 @@ public class DataModifyDTO implements SearchRules {
     @Schema(description = "True reserves the rows for the signed-in user, false releases them", example = "false")
     private Boolean reserved;
 
+    @Schema(description = "True leaves out the rows reserved by someone else (in use, e.g. by a test): only free rows and "
+            + "rows reserved by the signed-in user are changed; the number of modified rows tells how many were",
+            example = "false")
+    private Boolean skipReservedByOthers;
+
     @Schema(description = "Replaces all the properties. To change only some of them, use propertiesToSet and propertiesToRemove instead.",
             example = "{\"name\": \"John\", \"age\": 34}")
     private Map<String, Object> properties;
