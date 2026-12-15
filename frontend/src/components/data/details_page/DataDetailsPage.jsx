@@ -1,13 +1,9 @@
-import React, {createRef, useContext, useEffect, useRef, useState} from 'react';
-import {createTagLookup} from "../../../utils/JsonHelper";
+import React, {useContext, useEffect, useRef, useState} from 'react';
 import {
     getBodyHeight,
     getGetOptions,
-    getPatchOptions,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
+    getPatchOptions
 } from "../../../utils/MaterialTableHelper";
-import MaterialTable from '@material-table/core';
 import TagsContext from "../../../context/tags/TagsContext";
 import {
     Button,
@@ -34,7 +30,7 @@ import 'brace/mode/json';
 import "brace/theme/monokai";
 import {Close as CloseIcon} from "@mui/icons-material";
 import {setPathname} from "../../../utils/ConfigurationStorage";
-import TableContainer from "../../utils/TableContainer";
+import DataRowTable from "../../utils/DataRowTable";
 // import "brace/theme/eclipse";
 
 const ajv = new Ajv({allErrors: true, verbose: true});
@@ -45,14 +41,12 @@ export default function DataDetailsPage() {
 
     const inputParams = useParams();
     const theme = useTheme();
-    const tableRef = createRef();
     const jsonEditorRef = useRef(null);
     const jsonPathRef = useRef(null);
     const [state, setState] = useState({changed: false, changedProperties: null});
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
     const tagsContext = useContext(TagsContext);
     const {tags, fetchTags} = tagsContext;
-    const tagsLookup = createTagLookup(tags);
     const [jsonPath, setJsonPath] = useState(null);
     const [jsonPathFilled, setJsonPathFilled] = useState(false);
     const [data, setData] = useState(null);
@@ -185,35 +179,7 @@ export default function DataDetailsPage() {
                 size="large">
                 <CloseIcon/>
             </IconButton>
-            <MaterialTable
-                tableRef={tableRef}
-                columns={[
-                    {title: 'Id', field: 'id', type: 'numeric'},
-                    {title: 'Tag name', field: 'tagId', type: 'numeric', lookup: tagsLookup},
-                    {title: 'Tag id', field: 'tagId', type: 'numeric'},
-                    {title: 'Reserved', field: 'reserved', type: 'boolean'},
-                    {title: 'Owner', field: 'owner', type: 'string'},
-                    {title: 'Created at', field: 'createdAt', type: 'datetime'},
-                    {title: 'Created by', field: 'createdBy', type: 'string'},
-                    {title: 'Modified at', field: 'modifiedAt', type: 'datetime'},
-                    {title: 'Modified by', field: 'modifiedBy', type: 'string'}
-                ]}
-                data={data != null ? [data] : []}
-                options={{
-                    paging: false,
-                    toolbar: false,
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 0,
-                    search: false,
-                    filtering: false,
-                    padding: 'dense',
-                    headerStyle: {position: 'sticky', top: 0, backgroundColor: getTableHeaderBackgroundColor(theme), zIndex: 2},
-                    rowStyle: rowData => ({backgroundColor: getTableRowBackgroundColor(rowData, theme)})
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-            />
+            <DataRowTable dataRow={data} tags={tags}/>
             <Editor
                 ref={jsonEditorRef}
                 value={{}}

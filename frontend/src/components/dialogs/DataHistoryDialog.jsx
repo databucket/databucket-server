@@ -1,4 +1,4 @@
-import React, {createRef, useEffect, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {
     Dialog,
     DialogActions as MuiDialogActions,
@@ -7,26 +7,21 @@ import {
     IconButton,
     styled,
     Tooltip,
-    Typography,
-    useTheme
+    Typography
 } from '@mui/material';
 import {
     Close as CloseIcon,
     Lock as LockedIcon,
     LockOpen as UnlockedIcon
 } from '@mui/icons-material';
-import MaterialTable from '@material-table/core';
 import DataHistoryPropertiesDiffDialog from './DataHistoryPropertiesDiffDialog';
 import PropTypes from "prop-types";
 import {createTagLookup} from "../../utils/JsonHelper";
-import {
-    getDeleteOptions,
-    getTableHeaderBackgroundColor
-} from "../../utils/MaterialTableHelper";
+import {getDeleteOptions} from "../../utils/MaterialTableHelper";
 import {getClearDataHistoryByIdUrl} from "../../utils/UrlBuilder";
 import {handleErrors} from "../../utils/FetchHelper";
 import {MessageBox} from "../utils/MessageBox";
-import TableContainer from "../utils/TableContainer";
+import ViewGrid from "../utils/ViewGrid";
 
 const PREFIX = 'DataHistoryDialog';
 
@@ -99,31 +94,26 @@ DataHistoryDialog.propTypes = {
 
 export default function DataHistoryDialog(props) {
 
-    const tableRef = createRef();
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const theme = useTheme();
     const [state, setState] = useState({bucket: null, dataRowId: null, history: [], open: false, columns: []});
 
     useEffect(() => {
         if (props.open === true) {
             const tagsLookup = createTagLookup(props.tags);
             const preparedColumns = [
-                {title: 'Id', field: 'index'},
-                {
-                    title: 'Modified at', field: 'modified_at', type: 'datetime', editable: 'never',
-                    render: rowData =>
-                        <div>{rowData != null ? rowData.modified_at != null ? new Date(rowData.modified_at).toLocaleString() : null : null}</div>
-                },
+                {title: 'Id', field: 'index', type: 'numeric', width: 70},
+                {title: 'Modified at', field: 'modified_at', type: 'datetime', editable: 'never'},
                 {title: 'Modified by', field: 'modified_by', editable: 'never'},
                 {title: 'Tag', field: 'tag_id', editable: 'never', lookup: tagsLookup},
                 {
-                    title: 'Reserved', field: 'reserved', editable: 'never',
-                    render: rowData => <div>{rowData.reserved != null ? rowData.reserved ?
+                    title: 'Reserved', field: 'reserved', editable: 'never', sorting: false, width: 100,
+                    render: rowData => <div style={{display: 'flex', alignItems: 'center', height: '100%'}}>{rowData.reserved != null ? rowData.reserved ?
                         <LockedIcon color="action"/> : <UnlockedIcon color="action"/> : ''}</div>
                 },
                 {
-                    title: 'Properties', field: 'properties', editable: 'never',
-                    render: rowData => <div>{rowData.properties != null ?
+                    title: 'Properties', field: 'properties', editable: 'never', sorting: false, width: 110,
+                    // the keys pressed in the dialog of the changes are not for the table
+                    render: rowData => <div onKeyDown={event => !event.currentTarget.contains(event.target) && event.stopPropagation()}>{rowData.properties != null ?
                         <DataHistoryPropertiesDiffDialog
                             bucket={props.bucket}
                             dataRowId={props.dataRowId}
@@ -176,23 +166,7 @@ export default function DataHistoryDialog(props) {
                 Data history [Id: {state.dataRowId}]
             </DialogTitle>
             <StyledDialogContent dividers>
-                <MaterialTable
-                    tableRef={tableRef}
-                    columns={state.columns}
-                    data={state.history}
-                    options={{
-                        toolbar: false,
-                        paging: false,
-                        maxColumnSort: 0,
-                        search: false,
-                        filtering: false,
-                        padding: 'dense',
-                        headerStyle: { position: 'sticky', top: 0, backgroundColor: getTableHeaderBackgroundColor(theme), zIndex: 2 }
-                    }}
-                    components={{
-                        Container: TableContainer
-                    }}
-                />
+                <ViewGrid columns={state.columns} data={state.history ?? []} rowId="index" maxHeight="75vh"/>
                 <MessageBox
                     config={messageBox}
                     onClose={() => setMessageBox({ ...messageBox, open: false })}
