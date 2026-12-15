@@ -43,12 +43,15 @@ import {selectCellText} from '../../utils/TableCellSelect';
 // A list edited in a dialog (ListGrid) uses it without tableKey (nothing is kept), paging and filters; onMoveRow(from id,
 // to id): its rows can be dragged onto another one; isWarning(row): a tinted row.
 //
+// data: null while it is loading - no rows yet, and none can be added (an added row goes into the loaded list).
+//
 // The rows are searched, filtered, sorted and paged here (the grid gets one page): the free grid filters one column only,
 // and a new row has to stay at the top whatever the sort is.
 
 const NEW_ID = '__new';
 const ACTIONS = '__actions';
 const NO_ACTIONS = [];
+const NO_ROWS = [];
 
 // the same pause after typing as in the other tables
 export const SEARCH_DELAY = 700;
@@ -288,12 +291,13 @@ export const columnWidth = column => {
 const headerTitle = column => column.tooltip != null
     ? <Tooltip title={column.tooltip}><span>{column.title}</span></Tooltip> : column.title;
 
-export default function SettingsGrid({title, tableKey, columns, data, editable = {}, rowActions = NO_ACTIONS, toolbarActions = NO_ACTIONS,
+export default function SettingsGrid({title, tableKey, columns, data: loadedData, editable = {}, rowActions = NO_ACTIONS, toolbarActions = NO_ACTIONS,
                                          onRefresh, height, deleteText = 'Are you sure you want to delete this row?',
                                          paging = true, searchable = true, filterable = true, onMoveRow, isWarning}) {
 
     const theme = useTheme();
     const apiRef = useGridApiRef();
+    const data = loadedData ?? NO_ROWS;
     const [saved] = useState(() => tableKey != null ? getTableState(tableKey) : {});
     const save = changes => tableKey != null && setTableState(tableKey, changes);
 
@@ -610,7 +614,7 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                            }}/>}
                 {editable.onRowAdd != null &&
                     <Tooltip title="Add">
-                        <span><IconButton aria-label="Add" disabled={active != null} onClick={add}><Add/></IconButton></span>
+                        <span><IconButton aria-label="Add" disabled={active != null || loadedData == null} onClick={add}><Add/></IconButton></span>
                     </Tooltip>}
                 {onRefresh != null &&
                     <Tooltip title="Refresh">

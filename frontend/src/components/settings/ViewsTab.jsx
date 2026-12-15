@@ -67,8 +67,6 @@ const ViewSortEditor = ({value, sortableColumns, onChange}) => {
     );
 }
 
-const NO_VIEWS = [];
-
 export default function ViewsTab() {
 
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
@@ -184,13 +182,12 @@ export default function ViewsTab() {
                 title='Views'
                 tableKey={getProjectTableKey('settings-views')}
                 columns={tableColumns}
-                data={views ?? NO_VIEWS}
+                data={views}
                 height='100vh'
                 onRefresh={() => fetchViews()}
                 rowActions={[{title: 'Duplicate', icon: CloneIcon, onClick: cloneItem}]}
                 editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: views == null ? undefined : newData =>
+                    onRowAdd: newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, fieldsSpecification);
                             if (message != null) {

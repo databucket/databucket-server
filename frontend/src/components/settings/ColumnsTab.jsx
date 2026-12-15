@@ -31,8 +31,6 @@ import {getBaseUrl} from "../../utils/UrlBuilder";
 import ClassesContext from "../../context/classes/ClassesContext";
 import SettingsGrid from "../utils/SettingsGrid";
 
-const NO_COLUMNS = [];
-
 export default function ColumnsTab() {
 
     const [messageBox, setMessageBox] = useState(
@@ -124,13 +122,12 @@ export default function ColumnsTab() {
                 title='Columns'
                 tableKey={getProjectTableKey('settings-columns')}
                 columns={tableColumns}
-                data={columns ?? NO_COLUMNS}
+                data={columns}
                 height='100vh'
                 onRefresh={() => fetchColumns()}
                 rowActions={[{title: 'Duplicate', icon: CloneIcon, onClick: cloneItem}]}
                 editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: columns == null ? undefined : newData =>
+                    onRowAdd: newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData,
                                 fieldsSpecification);

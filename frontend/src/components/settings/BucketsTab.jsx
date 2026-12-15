@@ -43,8 +43,6 @@ import SettingsGrid from "../utils/SettingsGrid";
 
 const EditComponent = props => <SelectIconDialog icon={props.value} onChange={props.onChange}/>;
 
-const NO_BUCKETS = [];
-
 export default function BucketsTab() {
 
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
@@ -199,12 +197,11 @@ export default function BucketsTab() {
                 title='Buckets'
                 tableKey={getProjectTableKey('settings-buckets')}
                 columns={tableColumns}
-                data={buckets ?? NO_BUCKETS}
+                data={buckets}
                 height='100vh'
                 onRefresh={() => fetchBuckets()}
                 editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: buckets == null ? undefined : newData =>
+                    onRowAdd: newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, fieldsSpecification);
                             if (message != null) {

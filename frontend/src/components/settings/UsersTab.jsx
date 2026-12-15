@@ -29,8 +29,6 @@ import TeamsContext from "../../context/teams/TeamsContext";
 import {getBaseUrl} from "../../utils/UrlBuilder";
 import SettingsGrid from "../utils/SettingsGrid";
 
-const NO_USERS = [];
-
 export default function UsersTab() {
 
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
@@ -100,7 +98,7 @@ export default function UsersTab() {
                 title='Users'
                 tableKey={getProjectTableKey('settings-users')}
                 columns={tableColumns}
-                data={users ?? NO_USERS}
+                data={users}
                 height='100vh'
                 onRefresh={() => fetchUsers()}
                 editable={{

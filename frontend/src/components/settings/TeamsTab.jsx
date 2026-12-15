@@ -32,8 +32,6 @@ import ViewsContext from "../../context/views/ViewsContext";
 import GroupsContext from "../../context/groups/GroupsContext";
 import SettingsGrid from "../utils/SettingsGrid";
 
-const NO_TEAMS = [];
-
 export default function TeamsTab() {
 
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
@@ -86,12 +84,11 @@ export default function TeamsTab() {
                 title='Teams'
                 tableKey={getProjectTableKey('settings-teams')}
                 columns={columns}
-                data={teams ?? NO_TEAMS}
+                data={teams}
                 height='100vh'
                 onRefresh={() => fetchTeams()}
                 editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: teams == null ? undefined : newData =>
+                    onRowAdd: newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, fieldsSpecification);
                             if (message != null) {

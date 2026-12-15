@@ -37,8 +37,6 @@ import DatasetImportDialog from "./DatasetImportDialog";
 import {getBaseUrl} from "../../utils/UrlBuilder";
 import SettingsGrid from "../utils/SettingsGrid";
 
-const NO_PROJECTS = [];
-
 export default function ProjectsTab() {
 
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
@@ -151,7 +149,7 @@ export default function ProjectsTab() {
                 title='Projects'
                 tableKey='management-projects'
                 columns={tableColumns}
-                data={projects ?? NO_PROJECTS}
+                data={projects}
                 height='calc(100vh - 48px)' // under the toolbar with the tabs
                 onRefresh={() => fetchProjects()}
                 rowActions={[
@@ -173,8 +171,7 @@ export default function ProjectsTab() {
                 ]}
                 deleteText='Delete this empty project?'
                 editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: projects == null ? undefined : newData =>
+                    onRowAdd: newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, projectSpecification);
                             if (message != null) {

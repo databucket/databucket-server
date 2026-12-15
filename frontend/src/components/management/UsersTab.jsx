@@ -49,8 +49,6 @@ const selectProjectComponent = (projects) => props =>
         rowData={props.rowData}
         onChange={props.onChange}
     />
-const NO_USERS = [];
-
 export default function UsersTab() {
 
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
@@ -124,7 +122,7 @@ export default function UsersTab() {
                 title='Users'
                 tableKey='management-users'
                 columns={tableColumns}
-                data={users ?? NO_USERS}
+                data={users}
                 height='calc(100vh - 48px)' // under the toolbar with the tabs
                 onRefresh={() => fetchUsers()}
                 rowActions={[
@@ -142,8 +140,7 @@ export default function UsersTab() {
                     }
                 ]}
                 editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: users == null ? undefined : newData =>
+                    onRowAdd: newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, userSpecification);
                             if (message != null) {

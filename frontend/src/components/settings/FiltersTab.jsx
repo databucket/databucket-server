@@ -34,8 +34,6 @@ import {getBaseUrl} from "../../utils/UrlBuilder";
 import EnumsContext from "../../context/enums/EnumsContext";
 import SettingsGrid from "../utils/SettingsGrid";
 
-const NO_FILTERS = [];
-
 export default function FiltersTab() {
 
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
@@ -127,13 +125,12 @@ export default function FiltersTab() {
                 title='Filters'
                 tableKey={getProjectTableKey('settings-filters')}
                 columns={tableColumns}
-                data={filters ?? NO_FILTERS}
+                data={filters}
                 height='100vh'
                 onRefresh={() => fetchFilters()}
                 rowActions={[{title: 'Clone', icon: CloneIcon, onClick: cloneItem}]}
                 editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: filters == null ? undefined : newData =>
+                    onRowAdd: newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, fieldsSpecification);
                             if (message != null) {

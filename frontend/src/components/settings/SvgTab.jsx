@@ -23,8 +23,6 @@ import SvgContext from "../../context/svgs/SvgContext";
 import {parseCustomSvg, prepareSvgIcon} from "../utils/SvgHelper";
 import SettingsGrid from "../utils/SettingsGrid";
 
-const NO_SVGS = [];
-
 export default function SvgTab() {
 
     const theme = useTheme();
@@ -100,7 +98,7 @@ export default function SvgTab() {
                 title='Svg icons'
                 tableKey={getProjectTableKey('settings-svg')}
                 columns={tableColumns}
-                data={svgs ?? NO_SVGS}
+                data={svgs}
                 height='100vh'
                 onRefresh={() => fetchSvgs()}
                 toolbarActions={[{title: 'Load from file', icon: FileOpen, onClick: onLoadSvgFromFile}]}

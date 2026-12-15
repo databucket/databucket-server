@@ -31,8 +31,6 @@ import TagsContext from "../../context/tags/TagsContext";
 import {getBaseUrl} from "../../utils/UrlBuilder";
 import SettingsGrid from "../utils/SettingsGrid";
 
-const NO_TAGS = [];
-
 export default function TagsTab() {
 
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
@@ -81,12 +79,11 @@ export default function TagsTab() {
                 title='Tags'
                 tableKey={getProjectTableKey('settings-tags')}
                 columns={columns}
-                data={tags ?? NO_TAGS}
+                data={tags}
                 height='100vh'
                 onRefresh={() => fetchTags()}
                 editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: tags == null ? undefined : newData =>
+                    onRowAdd: newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, fieldsSpecification);
                             if (message != null) {

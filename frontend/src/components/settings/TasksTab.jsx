@@ -37,8 +37,6 @@ import FiltersContext from "../../context/filters/FiltersContext";
 import TagsContext from "../../context/tags/TagsContext";
 import SettingsGrid from "../utils/SettingsGrid";
 
-const NO_TASKS = [];
-
 export default function TasksTab() {
 
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
@@ -142,13 +140,12 @@ export default function TasksTab() {
                 title='Tasks'
                 tableKey={getProjectTableKey('settings-tasks')}
                 columns={tableColumns}
-                data={tasks ?? NO_TASKS}
+                data={tasks}
                 height='100vh'
                 onRefresh={() => fetchTasks()}
                 rowActions={[{title: 'Duplicate', icon: CloneIcon, onClick: cloneItem}]}
                 editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: tasks == null ? undefined : newData =>
+                    onRowAdd: newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, fieldsSpecification);
                             if (message != null) {

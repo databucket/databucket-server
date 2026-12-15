@@ -28,8 +28,6 @@ import {getBaseUrl} from "../../utils/UrlBuilder";
 import EnumsContext from "../../context/enums/EnumsContext";
 import SettingsGrid from "../utils/SettingsGrid";
 
-const NO_CLASSES = [];
-
 export default function ClassesTab() {
 
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
@@ -85,12 +83,11 @@ export default function ClassesTab() {
                 title='Classes'
                 tableKey={getProjectTableKey('settings-classes')}
                 columns={columns}
-                data={classes ?? NO_CLASSES}
+                data={classes}
                 height='100vh'
                 onRefresh={() => fetchClasses()}
                 editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: classes == null ? undefined : newData =>
+                    onRowAdd: newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, fieldsSpecification);
                             if (message != null) {

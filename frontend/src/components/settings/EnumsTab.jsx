@@ -36,8 +36,6 @@ const EditEnumComponent = props => (
     />
 )
 
-const NO_ENUMS = [];
-
 export default function EnumsTab() {
 
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
@@ -85,12 +83,11 @@ export default function EnumsTab() {
                 title='Enums'
                 tableKey={getProjectTableKey('settings-enums')}
                 columns={columns}
-                data={enums ?? NO_ENUMS}
+                data={enums}
                 height='100vh'
                 onRefresh={() => fetchEnums()}
                 editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: enums == null ? undefined : newData =>
+                    onRowAdd: newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, fieldsSpecification);
                             if (message != null) {

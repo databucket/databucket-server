@@ -55,8 +55,6 @@ const keywordsOf = jobs => {
     return [...byLower.values()].sort((a, b) => a.localeCompare(b));
 };
 
-const NO_JOBS = [];
-
 /**
  * Jobs: a saved task run on a bucket by cron (as the admin who saved the job: Cron runs as), by its keyword (all the
  * jobs of the keyword, as the caller) or by Run (as the caller). No cron and no keyword: only Run. Saving checks the
@@ -272,7 +270,7 @@ export default function JobsTab() {
                 title='Jobs'
                 tableKey={getProjectTableKey('settings-schedules')}
                 columns={tableColumns}
-                data={schedules ?? NO_JOBS}
+                data={schedules}
                 height='100vh'
                 onRefresh={() => fetchSchedules()}
                 toolbarActions={[{title: 'Run keyword', icon: PlaylistPlay, onClick: () => setKeywordOpen(true)}]}
@@ -281,8 +279,7 @@ export default function JobsTab() {
                     {title: 'Executions', icon: HistoryIcon, onClick: setHistoryOf}
                 ]}
                 editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: schedules == null ? undefined : newData => save(newData, true),
+                    onRowAdd: newData => save(newData, true),
                     onRowUpdate: (newData, oldData) => {
                         if (!isItemChanged(oldData, newData, changeableFields)) {
                             setMessageBox({open: true, severity: 'info', title: 'Nothing changed', message: ''});
