@@ -43,6 +43,8 @@ import {selectCellText} from '../../utils/TableCellSelect';
 // A list edited in a dialog (ListGrid) uses it without tableKey (nothing is kept), paging and filters; onMoveRow(from id,
 // to id): its rows can be dragged onto another one; isWarning(row): a tinted row.
 //
+// hoverActions: no column of the actions, they show over the right end of the row under the mouse (as in Gmail).
+//
 // data: null while it is loading - no rows yet, and none can be added (an added row goes into the loaded list).
 //
 // The rows are searched, filtered, sorted and paged here (the grid gets one page): the free grid filters one column only,
@@ -51,6 +53,26 @@ import {selectCellText} from '../../utils/TableCellSelect';
 const NEW_ID = '__new';
 const ACTIONS = '__actions';
 const NO_ACTIONS = [];
+
+// hoverActions: the column of the actions is (almost) without width and its content lies over the cells next to it, in the
+// colour of the row. Shown for the row under the mouse or with the keyboard focus, for the edited or deleted one (Save,
+// Cancel) and always on a touch screen. Only transparent before: the keyboard still reaches the buttons.
+const HOVER_ACTIONS = {
+    [`& .MuiDataGrid-cell[data-field="${ACTIONS}"], & .MuiDataGrid-columnHeader[data-field="${ACTIONS}"]`]: {
+        padding: 0, minWidth: 0, overflow: 'visible', outline: 'none !important'
+    },
+    [`& .MuiDataGrid-columnHeader[data-field="${ACTIONS}"] .MuiDataGrid-columnSeparator`]: {display: 'none'},
+    '& .hover-actions': {
+        position: 'absolute', top: 0, bottom: 0, right: 0, display: 'flex', alignItems: 'center', pl: 5, pr: 1.5,
+        backgroundColor: 'inherit', backgroundImage: 'inherit', opacity: 0,
+        // the cells fade out under the left end
+        maskImage: 'linear-gradient(90deg, transparent, #000 32px)'
+    },
+    '& .MuiDataGrid-row:hover .hover-actions, & .MuiDataGrid-row:has(:focus-visible) .hover-actions, & .row-active .hover-actions': {
+        opacity: 1
+    },
+    '@media (hover: none)': {'& .hover-actions': {opacity: 1}}
+};
 const NO_ROWS = [];
 
 // the same pause after typing as in the other tables
@@ -295,7 +317,7 @@ const headerTitle = column => column.tooltip != null
 
 export default function SettingsGrid({title, tableKey, columns, data: loadedData, editable = {}, rowActions = NO_ACTIONS, toolbarActions = NO_ACTIONS,
                                          onRefresh, height, deleteText = 'Are you sure you want to delete this row?',
-                                         paging = true, searchable = true, filterable = true, onMoveRow, isWarning}) {
+                                         paging = true, searchable = true, filterable = true, onMoveRow, isWarning, hoverActions = false}) {
 
     const theme = useTheme();
     const apiRef = useGridApiRef();
@@ -573,14 +595,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
         .map(action => <ActionButton key={action.title} title={action.title} icon={action.icon} disabled={active != null}
                                      onClick={event => action.onClick(row, event)}/>);
 
-    const actionsColumn = {
-        field: ACTIONS,
-        headerName: 'Actions',
-        width: 24 + 30 * Math.max(2, rowActions.length + (editable.onRowUpdate != null ? 1 : 0)
-            + (editable.onRowDelete != null ? 1 : 0)),
-        sortable: false,
-        renderHeader: () => <span className="MuiDataGrid-columnHeaderTitle">Actions</span>,
-        renderCell: ({row}) => active?.id === row.id
+    const actionsOf = row => active?.id === row.id
             ? <>
                 <ActionButton title="Save" icon={Check} disabled={working} onClick={confirm}/>
                 <ActionButton title="Cancel" icon={Close} disabled={working} onClick={close}/>
@@ -595,7 +610,17 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     <ActionButton title="Delete" icon={DeleteOutline}
                                   disabled={active != null || editable.isDeletable?.(row) === false}
                                   onClick={() => open(row.id, 'delete')}/>}
-            </>
+            </>;
+
+    const actionsColumn = {
+        field: ACTIONS,
+        headerName: 'Actions',
+        ...(hoverActions && {minWidth: 1, maxWidth: 1}),
+        width: hoverActions ? 1 : 24 + 30 * Math.max(2, rowActions.length + (editable.onRowUpdate != null ? 1 : 0)
+            + (editable.onRowDelete != null ? 1 : 0)),
+        sortable: false,
+        renderHeader: () => hoverActions ? null : <span className="MuiDataGrid-columnHeaderTitle">Actions</span>,
+        renderCell: ({row}) => hoverActions ? <div className="hover-actions">{actionsOf(row)}</div> : actionsOf(row)
     };
 
     return (
@@ -736,7 +761,8 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     // the colour of the row, so that the cells scrolled under the actions don't show through
                     [`& .MuiDataGrid-row .MuiDataGrid-cell[data-field="${ACTIONS}"]`]: {
                         backgroundColor: 'inherit', backgroundImage: 'inherit'
-                    }
+                    },
+                    ...(hoverActions && HOVER_ACTIONS)
                 }}
             />
             </Box>
