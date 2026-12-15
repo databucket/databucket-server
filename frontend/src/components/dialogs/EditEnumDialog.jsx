@@ -75,7 +75,9 @@ const DialogContent = styled(MuiDialogContent)({
 });
 
 
-const EditComponent = props => <EditIconDialog icon={props.value}
+const NO_ICON = {name: "help", color: null, svg: null};
+
+const EditComponent = props => <EditIconDialog icon={props.value ?? NO_ICON}
                                                onChange={props.onChange}/>
 
 EditEnumDialog.propTypes = {
@@ -120,10 +122,12 @@ export default function EditEnumDialog(props) {
             columnsArray.push({
                 title: 'Icon',
                 field: 'icon',
-                initialEditValue: {name: "help", color: null, svg: null},
-                render: rowData => <StyledIcon iconName={rowData.icon.name}
-                                               iconColor={rowData.icon.color}
-                                               iconSvg={rowData.icon.svg}/>,
+                initialEditValue: NO_ICON,
+                // an item added before the icons were turned on has none yet
+                render: rowData => rowData.icon != null &&
+                    <StyledIcon iconName={rowData.icon.name}
+                                iconColor={rowData.icon.color}
+                                iconSvg={rowData.icon.svg}/>,
                 editComponent: EditComponent
             });
         }
