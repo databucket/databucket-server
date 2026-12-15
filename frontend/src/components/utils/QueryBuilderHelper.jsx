@@ -81,6 +81,13 @@ const StyledBuilder = styled('div')(({theme}) => ({
     "& .rule": {
         backgroundColor: theme.palette.background.paper
     },
+    // Add rule, Add group (primary in the library)
+    "& .group--actions .MuiButton-textPrimary:not(.Mui-disabled)": {
+        color: theme.palette.secondary.main,
+        "&:hover": {
+            backgroundColor: alpha(theme.palette.secondary.main, theme.palette.action.hoverOpacity)
+        }
+    },
     // query-builder-styles.css has the light colours of the library; in the dark theme the groups take the colour of
     // the dialog (a little lighter) and the tree lines the colour of the text
     ...(theme.palette.mode === 'dark' && {
