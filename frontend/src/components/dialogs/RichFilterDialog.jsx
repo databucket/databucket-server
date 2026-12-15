@@ -157,7 +157,11 @@ RichFilterDialog.propTypes = {
     bucket: PropTypes.object.isRequired,
     onClose: PropTypes.func.isRequired,
     activeLogic: PropTypes.object,
-    setActiveLogic: PropTypes.func.isRequired
+    setActiveLogic: PropTypes.func.isRequired,
+    // the filter of the active view and whether the user's own rich filter replaces it (then Reset brings it back)
+    viewLogic: PropTypes.object,
+    changed: PropTypes.bool,
+    onReset: PropTypes.func
 };
 
 export default function RichFilterDialog(props) {
@@ -215,6 +219,14 @@ export default function RichFilterDialog(props) {
 
     const filterApply = () => {
         props.setActiveLogic(state.logic);
+    }
+
+    // back to the view's filter: the rules shown are the view's again and the user's own filter is forgotten
+    const filterReset = () => {
+        const logic = props.viewLogic ?? null;
+        const tree = QbUtils.checkTree(getInitialTree(logic, null, state.config), state.config);
+        setState({...state, logic, tree});
+        props.onReset();
     }
 
     const getMergedProperties = (classProperties, filterProperties) => {
@@ -408,6 +420,14 @@ export default function RichFilterDialog(props) {
                     ? 'rows' : 'row'} ${appliesCount > 1 ? 'match'
                     : 'matches'} the rules`}</Typography>
                 <div className={classes.divActionGrabSpace}/>
+                {props.onReset != null &&
+                    <Button
+                        color="primary"
+                        disabled={props.changed !== true}
+                        onClick={filterReset}
+                    >
+                        Reset to view's filter
+                    </Button>}
                 <Button
                     variant="contained"
                     color="primary"
