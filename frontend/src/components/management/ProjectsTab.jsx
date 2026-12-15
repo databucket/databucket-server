@@ -148,7 +148,6 @@ export default function ProjectsTab() {
             <SettingsGrid
                 title='Projects'
                 tableKey='management-projects'
-                actionsIn='hover-left'
                 columns={tableColumns}
                 data={projects}
                 height='calc(100vh - 48px)' // under the toolbar with the tabs

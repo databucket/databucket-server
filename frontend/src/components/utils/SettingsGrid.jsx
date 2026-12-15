@@ -43,9 +43,8 @@ import {selectCellText} from '../../utils/TableCellSelect';
 // A list edited in a dialog (ListGrid) uses it without tableKey (nothing is kept), paging and filters; onMoveRow(from id,
 // to id): its rows can be dragged onto another one; isWarning(row): a tinted row.
 //
-// actionsIn: where the actions of a row are: 'column' (the last one), 'hover' (over the right end of the row under the mouse,
-// as in Gmail), 'hover-left' (the same over its left end, also Save and Cancel) or 'toolbar' (next to the title, of the row selected with a click or Space; Escape unselects it). Save and
-// Cancel of an edited or deleted row are always in the row.
+// The actions of a row are next to the title: of the row selected with a click or Space (Escape unselects it). Save and
+// Cancel of the edited or deleted row are in the row. A list in a dialog has a column of the actions instead.
 //
 // data: null while it is loading - no rows yet, and none can be added (an added row goes into the loaded list).
 //
@@ -56,32 +55,18 @@ const NEW_ID = '__new';
 const ACTIONS = '__actions';
 const NO_ACTIONS = [];
 
-// actionsIn 'hover' and 'toolbar' (only Save and Cancel): the column of the actions is (almost) without width and its content lies over the cells next to it, in the
-// colour of the row. Shown for the row under the mouse or with the keyboard focus, for the edited or deleted one (Save,
-// Cancel) and always on a touch screen. Only transparent before: the keyboard still reaches the buttons.
-const HOVER_ACTIONS = {
+// Save and Cancel of a row lie over its right end, in the colour of the row: their column is (almost) without width
+const CONFIRM_OVER_ROW = {
     [`& .MuiDataGrid-cell[data-field="${ACTIONS}"], & .MuiDataGrid-columnHeader[data-field="${ACTIONS}"]`]: {
         padding: 0, minWidth: 0, overflow: 'visible', outline: 'none !important'
     },
     [`& .MuiDataGrid-columnHeader[data-field="${ACTIONS}"] .MuiDataGrid-columnSeparator`]: {display: 'none'},
-    '& .hover-actions': {
+    '& .row-confirm': {
         position: 'absolute', top: 0, bottom: 0, right: 0, display: 'flex', alignItems: 'center', pl: 5, pr: 1.5,
-        backgroundColor: 'inherit', backgroundImage: 'inherit', opacity: 0,
+        backgroundColor: 'inherit', backgroundImage: 'inherit',
         // the cells fade out under the left end
         maskImage: 'linear-gradient(90deg, transparent, #000 32px)'
-    },
-    '& .MuiDataGrid-row:hover .hover-actions, & .MuiDataGrid-row:has(:focus-visible) .hover-actions, & .row-active .hover-actions': {
-        opacity: 1
-    },
-    '@media (hover: none)': {'& .hover-actions': {opacity: 1}}
-};
-
-// the same at the left end; Save and Cancel only as wide as the first column (Id), so that they don't cover an editor
-const HOVER_ACTIONS_LEFT = {
-    [`& [data-field="${ACTIONS}"]`]: {position: 'sticky', left: 0, right: 'auto', zIndex: 1},
-    // 3px: the line of an edited row
-    '& .hover-actions': {left: '3px', right: 'auto', pl: 0.5, pr: 5, maskImage: 'linear-gradient(270deg, transparent, #000 32px)'},
-    '& .row-active .hover-actions': {pr: 1, maskImage: 'none'}
+    }
 };
 const NO_ROWS = [];
 
@@ -327,10 +312,10 @@ const headerTitle = column => column.tooltip != null
 
 export default function SettingsGrid({title, tableKey, columns, data: loadedData, editable = {}, rowActions = NO_ACTIONS, toolbarActions = NO_ACTIONS,
                                          onRefresh, height, deleteText = 'Are you sure you want to delete this row?',
-                                         paging = true, searchable = true, filterable = true, onMoveRow, isWarning, actionsIn = 'column'}) {
+                                         paging = true, searchable = true, filterable = true, onMoveRow, isWarning}) {
 
-    const inColumn = actionsIn === 'column';
-    const atLeft = actionsIn === 'hover-left';
+    // a list in a dialog: the actions in a column
+    const inColumn = tableKey == null;
     const [selectedId, setSelectedId] = useState(null);
 
     const theme = useTheme();
@@ -586,7 +571,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
             : <span className="MuiDataGrid-columnHeaderTitle">{headerTitle(column)}</span>,
         renderCell: ({row: shownRow}) => {
             if (shownRow.id === deleting)
-                return index !== 0 ? null : atLeft ? <Box component="span" sx={{pl: 9}}>{deleteText}</Box> : deleteText;
+                return index === 0 ? deleteText : null;
             // a value without an editor, set by the editor of another column
             const isSet = shownRow.id === active?.id && otherValues?.[column.field] !== undefined;
             if (shownRow.id === NEW_ID && !isSet)
@@ -628,12 +613,13 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                           onClick={() => open(row.id, 'delete')}/>}
     </>;
 
-    // actionsIn 'toolbar': the selected row, if it is on the page
-    const selectedRow = actionsIn === 'toolbar' && active == null ? rows.find(row => row.id === selectedId) : undefined;
+    // the selected row, if it is on the page
+    const selectedRow = !inColumn && active == null ? rows.find(row => row.id === selectedId) : undefined;
 
     const cellActions = row => {
-        const buttons = active?.id === row.id ? confirmButtons : actionsIn === 'toolbar' ? null : actionsOf(row);
-        return inColumn || buttons == null ? buttons : <div className="hover-actions">{buttons}</div>;
+        if (inColumn)
+            return active?.id === row.id ? confirmButtons : actionsOf(row);
+        return active?.id === row.id ? <div className="row-confirm">{confirmButtons}</div> : null;
     };
 
     const actionsColumn = {
@@ -652,7 +638,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
             <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: 64, flexShrink: 0, pl: 3, pr: 1, ...TOOLBAR_ICONS,
                 backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 <Typography variant="h6" noWrap sx={{mr: 1}}>{title}</Typography>
-                {selectedRow != null && actionsOf(selectedRow, 'secondary')}
+                {selectedRow != null && actionsOf(selectedRow, theme.palette.mode === 'dark' ? 'secondary' : 'primary')}
                 <Box sx={{flexGrow: 1}}/>
                 {searchable && <TextField size="small" variant="standard" placeholder="Search" value={search}
                            onChange={event => setSearch(event.target.value)} sx={{width: 250}}
@@ -687,7 +673,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
             <DataGrid
                 apiRef={apiRef}
                 rows={rows}
-                columns={atLeft ? [actionsColumn, ...gridColumns] : [...gridColumns, actionsColumn]}
+                columns={[...gridColumns, actionsColumn]}
                 density="compact"
                 columnHeaderHeight={filtering ? 100 : 56}
                 editMode="row"
@@ -709,9 +695,11 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     else if (params.reason === 'tabKeyDown')
                         apiRef.current.getRowElement(params.id)?.querySelector('button[aria-label="Save"]')?.focus();
                 }}
-                onRowClick={({id}) => actionsIn === 'toolbar' && active == null && setSelectedId(id)}
+                onRowClick={({id}) => !inColumn && active == null && setSelectedId(id)}
                 onCellKeyDown={({id}, event) => {
-                    if (actionsIn !== 'toolbar' || active != null || (event.key !== ' ' && event.key !== 'Escape'))
+                    // not the keys of a button or a dialog in the cell
+                    if (inColumn || active != null || event.target !== event.currentTarget
+                        || (event.key !== ' ' && event.key !== 'Escape'))
                         return;
                     event.preventDefault();
                     setSelectedId(event.key === ' ' ? id : null);
@@ -799,10 +787,9 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     [`& .MuiDataGrid-row .MuiDataGrid-cell[data-field="${ACTIONS}"]`]: {
                         backgroundColor: 'inherit', backgroundImage: 'inherit'
                     },
-                    ...(!inColumn && HOVER_ACTIONS),
-                    ...(atLeft && {...HOVER_ACTIONS_LEFT, '& .hover-actions': {...HOVER_ACTIONS['& .hover-actions'], ...HOVER_ACTIONS_LEFT['& .hover-actions']}}),
+                    ...(!inColumn && CONFIRM_OVER_ROW),
                     // the row is selected, so a clicked cell needs no frame; the keyboard still shows where it is
-                    ...(actionsIn === 'toolbar' && {
+                    ...(!inColumn && {
                         '& .MuiDataGrid-cell:not(.MuiDataGrid-cell--editing):focus:not(:focus-visible)': {outline: 'none'}
                     })
                 }}
