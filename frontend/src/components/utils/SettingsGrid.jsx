@@ -46,6 +46,8 @@ import {selectCellText} from '../../utils/TableCellSelect';
 // The actions of a row are next to the title: of the row selected with a click or Space (Escape unselects it). Save and
 // Cancel of the edited or deleted row are in the row. A list in a dialog has a column of the actions instead.
 //
+// blueEdit (a trial): the edited row keeps the colour of the selected one, Save and Cancel are orange.
+//
 // data: null while it is loading - no rows yet, and none can be added (an added row goes into the loaded list).
 //
 // The rows are searched, filtered, sorted and paged here (the grid gets one page): the free grid filters one column only,
@@ -312,7 +314,7 @@ const headerTitle = column => column.tooltip != null
 
 export default function SettingsGrid({title, tableKey, columns, data: loadedData, editable = {}, rowActions = NO_ACTIONS, toolbarActions = NO_ACTIONS,
                                          onRefresh, height, deleteText = 'Are you sure you want to delete this row?',
-                                         paging = true, searchable = true, filterable = true, onMoveRow, isWarning}) {
+                                         paging = true, searchable = true, filterable = true, onMoveRow, isWarning, blueEdit = false}) {
 
     // a list in a dialog: the actions in a column
     const inColumn = tableKey == null;
@@ -597,8 +599,8 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                                      onClick={event => action.onClick(row, event)}/>);
 
     const confirmButtons = <>
-        <ActionButton title="Save" icon={Check} disabled={working} onClick={confirm}/>
-        <ActionButton title="Cancel" icon={Close} disabled={working} onClick={close}/>
+        <ActionButton title="Save" icon={Check} color={blueEdit ? 'secondary' : undefined} disabled={working} onClick={confirm}/>
+        <ActionButton title="Cancel" icon={Close} color={blueEdit ? 'secondary' : undefined} disabled={working} onClick={close}/>
     </>;
 
     const actionsOf = (row, color) => <>
@@ -762,7 +764,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                         backgroundImage: `linear-gradient(${alpha(theme.palette.secondary.main, 0.08)}, ${alpha(theme.palette.secondary.main, 0.08)})`,
                         boxShadow: `inset 3px 0 0 ${theme.palette.secondary.main}`
                     },
-                    '& .row-selected': {
+                    [blueEdit ? '& .row-selected, & .row-active' : '& .row-selected']: {
                         backgroundImage: `linear-gradient(${selectedTint}, ${selectedTint})`,
                         boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}`
                     },
