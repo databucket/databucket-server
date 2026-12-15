@@ -132,7 +132,7 @@ export default function TaskEditConfigDialog(props) {
     }, [enums, fetchEnums]);
 
     useEffect(() => {
-        const fTags = tags.filter(tag =>
+        const fTags = (tags ?? []).filter(tag =>
             (Array.isArray(tag.bucketsIds) && Array.isArray(props.rowData.bucketsIds) && tag.bucketsIds.some(item => props.rowData.bucketsIds.includes(item))) ||
             (tag.classesIds != null && tag.classesIds.includes(parseInt(props.rowData.classId, 10)))
         );
