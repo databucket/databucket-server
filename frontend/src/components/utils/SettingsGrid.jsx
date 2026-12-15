@@ -764,7 +764,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                         boxShadow: `inset 3px 0 0 ${theme.palette.secondary.main}`
                     },
                     '& .row-selected': {
-                        backgroundImage: `linear-gradient(${alpha(theme.palette.primary.main, 0.14)}, ${alpha(theme.palette.primary.main, 0.14)})`,
+                        backgroundImage: `linear-gradient(${alpha(theme.palette.primary.main, 0.28)}, ${alpha(theme.palette.primary.main, 0.28)})`,
                         boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}`
                     },
                     '& .MuiDataGrid-row[draggable="true"]': {cursor: 'grab'},
