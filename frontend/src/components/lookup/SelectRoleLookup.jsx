@@ -13,7 +13,7 @@ export default function SelectRoleLookup(props) {
         props.onChange(event.target.value === '' ? [] : [event.target.value]);
     };
 
-    const roles = [...props.roles].sort((a, b) => ORDER.indexOf(a.name) - ORDER.indexOf(b.name));
+    const roles = [...(props.roles ?? [])].sort((a, b) => ORDER.indexOf(a.name) - ORDER.indexOf(b.name));
     return (
         <Select id="role-select" value={selectedRole} onChange={handleChange} input={<Input/>} displayEmpty>
             <MenuItem value=""><em>- none -</em></MenuItem>
