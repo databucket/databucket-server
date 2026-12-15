@@ -223,6 +223,9 @@ const useCellFocus = hasFocus => {
     return box;
 };
 
+// the icons of the actions and the checkbox of an edited field: orange is too pale in the light theme
+export const useActionColor = () => useTheme().palette.mode === 'dark' ? 'secondary' : 'primary';
+
 // the keys of an editor are its own (Enter, Escape), except Tab pressed in the cell itself (not in its list or dialog)
 const keepKeys = event => {
     if (event.key !== 'Tab' || !event.currentTarget.contains(event.target))
@@ -232,7 +235,8 @@ const keepKeys = event => {
 const BooleanEditCell = ({id, field, value, hasFocus, title}) => {
     const apiRef = useGridApiContext();
     const box = useCellFocus(hasFocus);
-    return <Checkbox ref={box} size="small" checked={value === true} inputProps={{'aria-label': title}}
+    const color = useActionColor();
+    return <Checkbox ref={box} size="small" color={color} checked={value === true} inputProps={{'aria-label': title}}
                      onChange={event => apiRef.current.setEditCellValue({id, field, value: event.target.checked})}/>;
 };
 
@@ -319,8 +323,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
     const [selectedId, setSelectedId] = useState(null);
 
     const theme = useTheme();
-    // the icons of the actions: orange is too pale in the light theme
-    const actionColor = theme.palette.mode === 'dark' ? 'secondary' : 'primary';
+    const actionColor = useActionColor();
     // the selected and the edited row: the dark theme needs more of the colour to stand out
     const selectedTint = alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.28 : 0.2);
     const apiRef = useGridApiRef();
