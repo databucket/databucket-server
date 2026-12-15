@@ -35,7 +35,7 @@ import {selectCellText} from '../../utils/TableCellSelect';
 // PROTOTYPE: a table of Settings (all its rows are in the browser) in MUI X DataGrid instead of material-table. It takes
 // the same definitions: columns (StandardColumns: title, field, type, editable, lookup, render, editComponent, filtering,
 // searchable, sorting) and editable {onRowAdd, onRowUpdate, onRowDelete}, functions returning a promise; a rejected one
-// leaves the row as it is being edited. One row at a time is added, edited or deleted (the question is in the row).
+// leaves the row as it is being edited; rowActions: more buttons of a row [{title, icon, onClick(row)}]. One row at a time is added, edited or deleted (the question is in the row).
 // Search, filters, sort and page are kept as useTableState keeps them, under the same key (tableKey).
 //
 // The rows are searched, filtered, sorted and paged here (the grid gets one page): the free grid filters one column only,
@@ -43,6 +43,7 @@ import {selectCellText} from '../../utils/TableCellSelect';
 
 const NEW_ID = '__new';
 const ACTIONS = '__actions';
+const NO_ACTIONS = [];
 
 // the same pause after typing as in the other tables
 const SEARCH_DELAY = 700;
@@ -136,15 +137,15 @@ const BooleanCell = ({value}) => value === true
     ? <Check fontSize="small" titleAccess="Yes" sx={{verticalAlign: 'middle'}}/>
     : <Remove fontSize="small" titleAccess="No" sx={{verticalAlign: 'middle'}}/>;
 
-// a choice from the lookup of the column {value: text}; its keys are texts, a numeric column gets a number again
+// a choice from the lookup of the column {value: text}; its keys are texts, a number or an id gets a number again
 const LookupEditCell = ({id, field, value, column}) => {
     const apiRef = useGridApiContext();
     const change = key => apiRef.current.setEditCellValue({id, field,
-        value: column.type === 'numeric' ? Number(key) : key});
+        value: (column.type === 'numeric' || field.endsWith('Id')) && /^\d+$/.test(key) ? Number(key) : key});
     return (
         // keys pressed in the list (Enter, Escape) are of the list, not of the row
         <Box sx={{width: '100%'}} onKeyDown={event => event.stopPropagation()}>
-            <Select variant="standard" disableUnderline fullWidth value={value != null ? String(value) : ''}
+            <Select variant="standard" disableUnderline fullWidth value={column.lookup[value] !== undefined ? String(value) : ''}
                     onChange={event => change(event.target.value)}
                     SelectDisplayProps={{'aria-label': column.title}} sx={{px: 1, fontSize: 'inherit'}}>
                 {Object.entries(column.lookup).map(([key, text]) => <MenuItem key={key} value={key} dense>{text}</MenuItem>)}
@@ -192,7 +193,7 @@ const columnWidth = column => {
     return {flex: 1, minWidth: Math.max(110, 30 + 7.2 * column.title.length)};
 };
 
-export default function SettingsGrid({title, tableKey, columns, data, editable = {}, onRefresh, height}) {
+export default function SettingsGrid({title, tableKey, columns, data, editable = {}, rowActions = NO_ACTIONS, onRefresh, height}) {
 
     const theme = useTheme();
     const apiRef = useGridApiRef();
@@ -294,7 +295,8 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
         const row = {id: NEW_ID};
         columns.forEach(column => {
             if (column.initialEditValue !== undefined)
-                row[column.field] = column.initialEditValue;
+                // a copy: an editor may change it
+                row[column.field] = structuredClone(column.initialEditValue);
         });
         setNewRow(row);
         open(NEW_ID, 'add', editableOnAdd);
@@ -370,7 +372,8 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
     const actionsColumn = {
         field: ACTIONS,
         headerName: 'Actions',
-        width: 90,
+        width: 24 + 30 * Math.max(2, rowActions.length + (editable.onRowUpdate != null ? 1 : 0)
+            + (editable.onRowDelete != null ? 1 : 0)),
         sortable: false,
         renderHeader: () => <span className="MuiDataGrid-columnHeaderTitle">Actions</span>,
         renderCell: ({row}) => active?.id === row.id
@@ -379,6 +382,8 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                 <ActionButton title="Cancel" icon={Close} disabled={working} onClick={close}/>
             </>
             : <>
+                {rowActions.map(action => <ActionButton key={action.title} title={action.title} icon={action.icon}
+                                                        disabled={active != null} onClick={() => action.onClick(row)}/>)}
                 {editable.onRowUpdate != null &&
                     <ActionButton title="Edit" icon={Edit} disabled={active != null}
                                   onClick={() => open(row.id, 'edit', editableOnUpdate)}/>}

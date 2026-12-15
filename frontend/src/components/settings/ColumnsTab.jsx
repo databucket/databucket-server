@@ -1,18 +1,9 @@
-import MaterialTable from '@material-table/core';
-import React, {useContext, useEffect, useState} from "react";
+import React, {useContext, useEffect, useMemo, useState} from "react";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import useTableState from "../../utils/TableState";
-import {selectCellText} from "../../utils/TableCellSelect";
-import {Refresh} from "@mui/icons-material";
-import {useTheme} from "@mui/material";
 import {
     getDeleteOptions,
-    getPageSizeOptions,
     getPostOptions,
-    getPutOptions,
-    getSettingsTableHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
+    getPutOptions
 } from "../../utils/MaterialTableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {
@@ -38,15 +29,14 @@ import EditColumnsDialog from "../dialogs/EditColumnsDialog";
 import CloneIcon from '@mui/icons-material/ViewStream'
 import {getBaseUrl} from "../../utils/UrlBuilder";
 import ClassesContext from "../../context/classes/ClassesContext";
-import TableContainer from "../utils/TableContainer";
+import SettingsGrid from "../utils/SettingsGrid";
+
+const NO_COLUMNS = [];
 
 export default function ColumnsTab() {
 
-    const theme = useTheme();
-    const tableRef = React.createRef();
     const [messageBox, setMessageBox] = useState(
         {open: false, severity: 'error', title: '', message: ''});
-    const tableState = useTableState(getProjectTableKey('settings-columns'));
     const classesContext = useContext(ClassesContext);
     const {classes, fetchClasses, classesLookup} = classesContext;
     const columnsContext = useContext(ColumnsContext);
@@ -94,94 +84,50 @@ export default function ColumnsTab() {
         });
     }
 
-    return (
-        <div onDoubleClick={selectCellText}>
-            <MaterialTable
+    const tableColumns = useMemo(() => [
+        getColumnName(),
+        getColumnDescription(),
+        getColumnClass(classesLookup ?? {}, 'Class support'),
+        {
+            title: 'Columns',
+            field: 'configuration',
+            filtering: false,
+            searchable: false,
+            sorting: false,
+            initialEditValue: {fields: [], columns: []},
+            render: rowData => getArrayLengthStr(
+                rowData['configuration']['columns']),
+            editComponent: props => (
+                <EditColumnsDialog
+                    configuration={props.rowData.configuration
+                    != null ? props.rowData.configuration : {
+                        fields: [],
+                        columns: []
+                    }}
+                    dataClass={getClassById(classes,
+                        props.rowData.classId)}
+                    name={props.rowData.name != null
+                        ? props.rowData.name : ''}
+                    onChange={props.onChange}
+                />
+            )
+        },
+        getColumnCreatedBy(),
+        getColumnCreatedAt(),
+        getColumnModifiedBy(),
+        getColumnModifiedAt()
+    ], [classes, classesLookup]);
 
+    return (
+        <div>
+            <SettingsGrid
                 title='Columns'
-                tableRef={tableRef}
-                columns={tableState.columns([
-                    getColumnName(),
-                    getColumnDescription(),
-                    getColumnClass(classesLookup, 'Class support'),
-                    {
-                        title: 'Columns',
-                        field: 'configuration',
-                        filtering: false,
-                        searchable: false,
-                        sorting: false,
-                        initialEditValue: {fields: [], columns: []},
-                        render: rowData => getArrayLengthStr(
-                            rowData['configuration']['columns']),
-                        editComponent: props => (
-                            <EditColumnsDialog
-                                configuration={props.rowData.configuration
-                                != null ? props.rowData.configuration : {
-                                    fields: [],
-                                    columns: []
-                                }}
-                                dataClass={getClassById(classes,
-                                    props.rowData.classId)}
-                                name={props.rowData.name != null
-                                    ? props.rowData.name : ''}
-                                onChange={props.onChange}
-                            />
-                        )
-                    },
-                    getColumnCreatedBy(),
-                    getColumnCreatedAt(),
-                    getColumnModifiedBy(),
-                    getColumnModifiedAt()
-                ])}
-                data={tableState.data(columns != null ? columns : [])}
-                key={tableState.key}
-                {...tableState.callbacks}
-                options={{
-                    ...tableState.options,
-                    pageSizeOptions: getPageSizeOptions(),
-                    paginationType: 'stepped',
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 1,
-                    search: true,
-                    filtering: tableState.filtering,
-                    debounceInterval: 700,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    cellStyle: {whiteSpace: 'nowrap'},
-                    maxBodyHeight: getSettingsTableHeight(),
-                    minBodyHeight: getSettingsTableHeight(),
-                    rowStyle: rowData => ({
-                        backgroundColor: getTableRowBackgroundColor(rowData,
-                            theme)
-                    })
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-                actions={[
-                    {
-                        icon: () => <Refresh/>,
-                        tooltip: 'Refresh',
-                        isFreeAction: true,
-                        onClick: () => fetchColumns()
-                    },
-                    {
-                        icon: tableState.filterIcon,
-                        tooltip: 'Enable/disable filter',
-                        isFreeAction: true,
-                        onClick: tableState.toggleFiltering
-                    },
-                    {
-                        icon: () => <CloneIcon/>,
-                        tooltip: 'Duplicate',
-                        onClick: (event, rowData) => cloneItem(rowData)
-                    }
-                ]}
+                tableKey={getProjectTableKey('settings-columns')}
+                columns={tableColumns}
+                data={columns ?? NO_COLUMNS}
+                height='100vh'
+                onRefresh={() => fetchColumns()}
+                rowActions={[{title: 'Duplicate', icon: CloneIcon, onClick: cloneItem}]}
                 editable={{
                     onRowAdd: newData =>
                         new Promise((resolve, reject) => {

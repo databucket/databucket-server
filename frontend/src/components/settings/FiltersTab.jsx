@@ -1,21 +1,10 @@
-import MaterialTable from '@material-table/core';
-import React, {useContext, useEffect, useState} from "react";
+import React, {useContext, useEffect, useMemo, useState} from "react";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import useTableState from "../../utils/TableState";
-import {selectCellText} from "../../utils/TableCellSelect";
-import {
-    Refresh,
-    ViewStream as CloneIcon
-} from "@mui/icons-material";
-import {useTheme} from "@mui/material";
+import CloneIcon from '@mui/icons-material/ViewStream';
 import {
     getDeleteOptions,
-    getPageSizeOptions,
     getPostOptions,
-    getPutOptions,
-    getSettingsTableHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
+    getPutOptions
 } from "../../utils/MaterialTableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {
@@ -43,14 +32,13 @@ import TagsContext from "../../context/tags/TagsContext";
 import UsersContext from "../../context/users/UsersContext";
 import {getBaseUrl} from "../../utils/UrlBuilder";
 import EnumsContext from "../../context/enums/EnumsContext";
-import TableContainer from "../utils/TableContainer";
+import SettingsGrid from "../utils/SettingsGrid";
+
+const NO_FILTERS = [];
 
 export default function FiltersTab() {
 
-    const theme = useTheme();
-    const tableRef = React.createRef();
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const tableState = useTableState(getProjectTableKey('settings-filters'));
     const classesContext = useContext(ClassesContext);
     const {classes, fetchClasses, classesLookup} = classesContext;
     const tagsContext = useContext(TagsContext);
@@ -104,85 +92,45 @@ export default function FiltersTab() {
             });
     }
 
+    const tableColumns = useMemo(() => [
+        getColumnName(),
+        getColumnDescription(),
+        getColumnClass(classesLookup ?? {}, 'Class support'),
+        {
+            title: 'Rules',
+            field: 'configuration',
+            filtering: false,
+            searchable: false,
+            sorting: false,
+            initialEditValue: {properties: [], logic: null},
+            render: rowData => getObjectLengthStr(rowData['configuration']),
+            editComponent: props => (
+                <EditFilterRulesDialog
+                    configuration={props.rowData.configuration}
+                    name={props.rowData.name != null ? props.rowData.name : ''}
+                    dataClass={getClassById(classes, props.rowData.classId)}
+                    tags={tags}
+                    users={users}
+                    onChange={props.onChange}
+                />
+            )
+        },
+        getColumnCreatedBy(),
+        getColumnCreatedAt(),
+        getColumnModifiedBy(),
+        getColumnModifiedAt()
+    ], [classes, classesLookup, tags, users]);
+
     return (
-        <div onDoubleClick={selectCellText}>
-            <MaterialTable
+        <div>
+            <SettingsGrid
                 title='Filters'
-                tableRef={tableRef}
-                columns={tableState.columns([
-                    getColumnName(),
-                    getColumnDescription(),
-                    getColumnClass(classesLookup, 'Class support'),
-                    {
-                        title: 'Rules',
-                        field: 'configuration',
-                        filtering: false,
-                        searchable: false,
-                        sorting: false,
-                        initialEditValue: {properties: [], logic: null},
-                        render: rowData => getObjectLengthStr(rowData['configuration']),
-                        editComponent: props => (
-                            <EditFilterRulesDialog
-                                configuration={props.rowData.configuration}
-                                name={props.rowData.name != null ? props.rowData.name : ''}
-                                dataClass={getClassById(classes, props.rowData.classId)}
-                                tags={tags}
-                                users={users}
-                                onChange={props.onChange}
-                            />
-                        )
-                    },
-                    getColumnCreatedBy(),
-                    getColumnCreatedAt(),
-                    getColumnModifiedBy(),
-                    getColumnModifiedAt()
-                ])}
-                data={tableState.data(filters != null ? filters : [])}
-                key={tableState.key}
-                {...tableState.callbacks}
-                options={{
-                    ...tableState.options,
-                    pageSizeOptions: getPageSizeOptions(),
-                    paginationType: 'stepped',
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 1,
-                    search: true,
-                    filtering: tableState.filtering,
-                    debounceInterval: 700,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    cellStyle: {whiteSpace: 'nowrap'},
-                    maxBodyHeight: getSettingsTableHeight(),
-                    minBodyHeight: getSettingsTableHeight(),
-                    rowStyle: rowData => ({backgroundColor: getTableRowBackgroundColor(rowData, theme)})
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-                actions={[
-                    {
-                        icon: () => <Refresh/>,
-                        tooltip: 'Refresh',
-                        isFreeAction: true,
-                        onClick: () => fetchFilters()
-                    },
-                    {
-                        icon: tableState.filterIcon,
-                        tooltip: 'Enable/disable filter',
-                        isFreeAction: true,
-                        onClick: tableState.toggleFiltering
-                    },
-                    {
-                        icon: () => <CloneIcon/>,
-                        tooltip: 'Clone',
-                        onClick: (event, rowData) => cloneItem(rowData)
-                    }
-                ]}
+                tableKey={getProjectTableKey('settings-filters')}
+                columns={tableColumns}
+                data={filters ?? NO_FILTERS}
+                height='100vh'
+                onRefresh={() => fetchFilters()}
+                rowActions={[{title: 'Clone', icon: CloneIcon, onClick: cloneItem}]}
                 editable={{
                     onRowAdd: newData =>
                         new Promise((resolve, reject) => {
