@@ -15,7 +15,7 @@ export default function SelectRoleLookup(props) {
 
     const roles = [...(props.roles ?? [])].sort((a, b) => ORDER.indexOf(a.name) - ORDER.indexOf(b.name));
     return (
-        <Select id="role-select" value={selectedRole} onChange={handleChange} input={<Input/>} displayEmpty>
+        <Select id="role-select" value={selectedRole} onChange={handleChange} input={<Input disableUnderline/>} displayEmpty>
             <MenuItem value=""><em>- none -</em></MenuItem>
             {roles.map(role => <MenuItem key={role.id} value={role.id}>{role.name}</MenuItem>)}
         </Select>

@@ -1,15 +1,8 @@
-import MaterialTable from '@material-table/core';
-import React, {createRef, useContext, useEffect, useState} from "react";
-import useTableState from "../../utils/TableState";
-import {selectCellText} from "../../utils/TableCellSelect";
+import React, {useContext, useEffect, useMemo, useState} from "react";
 import {MessageBox} from "../utils/MessageBox";
 import {
-    getManagementTableHeight,
-    getPageSizeOptions,
     getPostOptions,
     getPutOptions,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor,
     getUserIcon
 } from "../../utils/MaterialTableHelper";
 import {
@@ -23,12 +16,10 @@ import {
 } from "../../utils/JsonHelper";
 import {
     DeleteOutline as DeleteIcon,
-    Refresh,
     VpnKey as ResetPasswordIcon
 } from "@mui/icons-material";
 import SelectRoleLookup from "../lookup/SelectRoleLookup";
 import SelectProjectsDialog from "../dialogs/SelectProjectsDialog";
-import {useTheme} from "@mui/material";
 import {handleErrors} from "../../utils/FetchHelper";
 import ResetPasswordDialog from "./ResetPasswordDialog";
 import DeleteUserDialog from "./DeleteUserDialog";
@@ -48,7 +39,7 @@ import {
 } from "../utils/StandardColumns";
 import {getManageUserMapper} from "../../utils/NullValueMappers";
 import {getBaseUrl} from "../../utils/UrlBuilder";
-import TableContainer from "../utils/TableContainer";
+import SettingsGrid from "../utils/SettingsGrid";
 
 const editRolesComponent = (roles) => props =>
     <SelectRoleLookup rowData={props.rowData} roles={roles} onChange={props.onChange}/>;
@@ -58,15 +49,14 @@ const selectProjectComponent = (projects) => props =>
         rowData={props.rowData}
         onChange={props.onChange}
     />
+const NO_USERS = [];
+
 export default function UsersTab() {
 
-    const theme = useTheme();
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
     const [resetPasswordDialog, setResetPasswordDialog] = useState({open: false, username: null});
     const [deleteUserDialog, setDeleteUserDialog] = useState({open: false, user: null});
     const [restoreUserDialog, setRestoreUserDialog] = useState({open: false});
-    const tableState = useTableState('management-users');
-    const tableRef = createRef();
     const usersContext = useContext(ManageUsersContext);
     const {users, fetchUsers, addUser, editUser, removeUser} = usersContext;
     const rolesContext = useContext(RolesContext);
@@ -95,97 +85,60 @@ export default function UsersTab() {
             fetchProjects();
     }, [projects, fetchProjects]);
 
-    return (
-        <div onDoubleClick={selectCellText}>
-            <MaterialTable
-                title='Users'
-                tableRef={tableRef}
-                columns={tableState.columns([
-                    getColumnId(),
-                    {
-                        title: 'State',
-                        filtering: false,
-                        cellStyle: {width: '1%'},
-                        editable: 'never',
-                        searchable: false,
-                        maxColumnSort: 0,
-                        render: (rowData) => getUserIcon(rowData)
-                    },
-                    getColumnEnabled(),
-                    {title: 'Name', field: 'username', editable: 'onAdd', filtering: true},
-                    {title: 'Email', field: 'email', filtering: true},
-                    getColumnDescription('20%'),
-                    {
-                        title: 'Role', field: 'rolesIds', filtering: false, sorting: false,
-                        render: rowData => getRolesNames(roles, rowData['rolesIds']),
-                        editComponent: editRolesComponent(roles)
-                    },
-                    {
-                        title: 'Projects', field: 'projectsIds', filtering: false, searchable: false, sorting: false,
-                        render: rowData => getArrayLengthStr(rowData['projectsIds']),
-                        editComponent: selectProjectComponent(projects)
-                    },
-                    getColumnExpirationDate(),
-                    getColumnCreatedAt(),
-                    getColumnCreatedBy(),
-                    getColumnModifiedAt(),
-                    getColumnModifiedBy()
-                ])}
-                data={tableState.data(users != null ? users : [])}
-                key={tableState.key}
-                {...tableState.callbacks}
-                options={{
-                    ...tableState.options,
-                    pageSizeOptions: getPageSizeOptions(),
-                    paginationType: 'stepped',
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 1,
-                    search: true,
-                    filtering: tableState.filtering,
-                    debounceInterval: 700,
-                    padding: 'dense',
-                    cellStyle: {whiteSpace: 'nowrap'},
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    maxBodyHeight: getManagementTableHeight(),
-                    minBodyHeight: getManagementTableHeight(),
-                    rowStyle: rowData => ({backgroundColor: getTableRowBackgroundColor(rowData, theme)})
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-                actions={[
-                    rowData => ({
-                        icon: ResetPasswordIcon,
-                        tooltip: 'Reset Password',
-                        onClick: (event, rowData) => {
-                            setResetPasswordDialog({open: true, username: rowData.username});
-                        }
-                    }),
-                    // soft delete, confirmed by typing the user name
-                    rowData => ({
-                        icon: DeleteIcon,
-                        tooltip: 'Delete',
-                        onClick: (event, rowData) => {
-                            setDeleteUserDialog({open: true, user: rowData});
-                        }
-                    }),
-                    {
-                        icon: Refresh,
-                        tooltip: 'Refresh',
-                        isFreeAction: true,
-                        onClick: () => fetchUsers()
-                    },
-                    {
-                        icon: tableState.filterIcon,
-                        tooltip: 'Enable/disable filter',
-                        isFreeAction: true,
-                        onClick: tableState.toggleFiltering
+    const tableColumns = useMemo(() => [
+        getColumnId(),
+        {
+            title: 'State',
+            field: 'state',
+            width: 70,
+            filtering: false,
+            sorting: false,
+            editable: 'never',
+            searchable: false,
+            render: (rowData) => getUserIcon(rowData)
+        },
+        getColumnEnabled(),
+        {title: 'Name', field: 'username', editable: 'onAdd', filtering: true},
+        {title: 'Email', field: 'email', filtering: true},
+        getColumnDescription('20%'),
+        {
+            title: 'Role', field: 'rolesIds', filtering: false, sorting: false,
+            render: rowData => getRolesNames(roles, rowData['rolesIds']),
+            editComponent: editRolesComponent(roles)
+        },
+        {
+            title: 'Projects', field: 'projectsIds', filtering: false, searchable: false, sorting: false,
+            render: rowData => getArrayLengthStr(rowData['projectsIds']),
+            editComponent: selectProjectComponent(projects)
+        },
+        getColumnExpirationDate(),
+        getColumnCreatedAt(),
+        getColumnCreatedBy(),
+        getColumnModifiedAt(),
+        getColumnModifiedBy()
+    ], [roles, projects]);
 
+    return (
+        <div>
+            <SettingsGrid
+                title='Users'
+                tableKey='management-users'
+                columns={tableColumns}
+                data={users ?? NO_USERS}
+                height='calc(100vh - 48px)' // under the toolbar with the tabs
+                onRefresh={() => fetchUsers()}
+                rowActions={[
+                    {
+                        title: 'Reset Password',
+                        icon: ResetPasswordIcon,
+                        onClick: user => setResetPasswordDialog({open: true, username: user.username})
+                    },
+                    // soft delete, confirmed by typing the user name
+                    {
+                        title: 'Delete',
+                        icon: DeleteIcon,
+                        afterEdit: true,
+                        onClick: user => setDeleteUserDialog({open: true, user})
                     }
                 ]}
                 editable={{

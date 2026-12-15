@@ -32,11 +32,12 @@ import {
 } from '../../utils/MaterialTableHelper';
 import {selectCellText} from '../../utils/TableCellSelect';
 
-// PROTOTYPE: a table of Settings (all its rows are in the browser) in MUI X DataGrid instead of material-table. It takes
+// PROTOTYPE: a table of Settings and Management (all its rows are in the browser) in MUI X DataGrid instead of material-table. It takes
 // the same definitions: columns (StandardColumns: title, field, type, editable, lookup, render, editComponent, filtering,
 // searchable, sorting, validate, also minWidth / width and tooltip of the header) and editable {onRowAdd, onRowUpdate, onRowDelete}, functions returning a promise; a rejected one
-// leaves the row as it is being edited; rowActions: more buttons of a row [{title, icon, onClick(row)}]; toolbarActions: the
-// same for the toolbar. editPlaceholder and editHelp (shown while the field has the focus) are of a text field. One row at a time is added, edited or deleted (the question is in the row).
+// leaves the row as it is being edited; rowActions: more buttons of a row [{title, icon, onClick(row, event), afterEdit}],
+// before Edit or between Edit and Delete; toolbarActions: the same for the toolbar; editable.isDeletable(row), deleteText:
+// the question of a deleted row. editPlaceholder and editHelp (shown while the field has the focus) are of a text field. One row at a time is added, edited or deleted (the question is in the row).
 // Search, filters, sort and page are kept as useTableState keeps them, under the same key (tableKey).
 //
 // The rows are searched, filtered, sorted and paged here (the grid gets one page): the free grid filters one column only,
@@ -158,6 +159,33 @@ const NumberEditCell = ({id, field, value, row, hasFocus, column}) => {
     );
 };
 
+// the value of a date and time field: local time, without the seconds
+const toLocalInput = value => {
+    const date = value != null && value !== '' ? new Date(value) : null;
+    return date == null || isNaN(date) ? ''
+        : new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+
+// empty = null
+const DateTimeEditCell = ({id, field, value, hasFocus, column}) => {
+    const apiRef = useGridApiContext();
+    const input = useRef(null);
+    const [text, setText] = useState(toLocalInput(value));
+    useLayoutEffect(() => {
+        if (hasFocus)
+            input.current?.focus();
+    }, [hasFocus]);
+    return (
+        <InputBase fullWidth type="datetime-local" inputRef={input} value={text} inputProps={{'aria-label': column.title}}
+                   onChange={event => {
+                       setText(event.target.value);
+                       apiRef.current.setEditCellValue({id, field,
+                           value: event.target.value === '' ? null : new Date(event.target.value).toISOString()});
+                   }}
+                   sx={{px: 1, fontSize: 'inherit', height: '100%'}}/>
+    );
+};
+
 const BooleanEditCell = ({id, field, value, title}) => {
     const apiRef = useGridApiContext();
     return <Checkbox size="small" checked={value === true} inputProps={{'aria-label': title}}
@@ -217,14 +245,18 @@ const ActionButton = ({title, icon: Icon, ...props}) => (
 );
 
 const columnWidth = column => {
-    if (column.width != null)
+    if (typeof column.width === 'number')
         return {width: column.width};
     if (column.field === 'id')
         return {width: 80};
     if (isDate(column))
-        return {width: 165};
+        return {width: column.editable === 'never' ? 165 : 205};
     if (column.field === 'description')
         return {flex: 2, minWidth: 180};
+    if (column.type === 'boolean')
+        return {width: Math.max(90, 30 + 7.2 * column.title.length)};
+    if (column.field === 'name' || column.field === 'username')
+        return {flex: 1.5, minWidth: 150};
     // wide enough for its title and the sort arrow; minWidth of the definition: for its editor
     return {flex: 1, minWidth: Math.max(column.minWidth ?? 110, 30 + 7.2 * column.title.length)};
 };
@@ -233,7 +265,7 @@ const headerTitle = column => column.tooltip != null
     ? <Tooltip title={column.tooltip}><span>{column.title}</span></Tooltip> : column.title;
 
 export default function SettingsGrid({title, tableKey, columns, data, editable = {}, rowActions = NO_ACTIONS, toolbarActions = NO_ACTIONS,
-                                         onRefresh, height}) {
+                                         onRefresh, height, deleteText = 'Are you sure you want to delete this row?'}) {
 
     const theme = useTheme();
     const apiRef = useGridApiRef();
@@ -410,7 +442,7 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
             : <span className="MuiDataGrid-columnHeaderTitle">{headerTitle(column)}</span>,
         renderCell: ({row}) => {
             if (row.id === deleting)
-                return index === 0 ? 'Are you sure you want to delete this row?' : null;
+                return index === 0 ? deleteText : null;
             if (row.id === NEW_ID)
                 return null;
             if (column.render != null)
@@ -424,8 +456,13 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                 : column.type === 'boolean'
                     ? <BooleanEditCell {...params} title={column.title}/>
                     : column.type === 'numeric' ? <NumberEditCell {...params} column={column}/>
+                    : column.type === 'datetime' ? <DateTimeEditCell {...params} column={column}/>
                     : <TextEditCell {...params} column={column}/>
     }));
+
+    const rowButtons = (row, afterEdit) => rowActions.filter(action => (action.afterEdit === true) === afterEdit)
+        .map(action => <ActionButton key={action.title} title={action.title} icon={action.icon} disabled={active != null}
+                                     onClick={event => action.onClick(row, event)}/>);
 
     const actionsColumn = {
         field: ACTIONS,
@@ -440,13 +477,14 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                 <ActionButton title="Cancel" icon={Close} disabled={working} onClick={close}/>
             </>
             : <>
-                {rowActions.map(action => <ActionButton key={action.title} title={action.title} icon={action.icon}
-                                                        disabled={active != null} onClick={() => action.onClick(row)}/>)}
+                {rowButtons(row, false)}
                 {editable.onRowUpdate != null &&
                     <ActionButton title="Edit" icon={Edit} disabled={active != null}
                                   onClick={() => open(row.id, 'edit', editableOnUpdate)}/>}
+                {rowButtons(row, true)}
                 {editable.onRowDelete != null &&
-                    <ActionButton title="Delete" icon={DeleteOutline} disabled={active != null}
+                    <ActionButton title="Delete" icon={DeleteOutline}
+                                  disabled={active != null || editable.isDeletable?.(row) === false}
                                   onClick={() => open(row.id, 'delete')}/>}
             </>
     };
