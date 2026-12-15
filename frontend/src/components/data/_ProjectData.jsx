@@ -37,8 +37,8 @@ import {Link, Navigate} from 'react-router-dom';
 import BucketDataTable from "./BucketDataTable";
 import BucketDataGrid from "./BucketDataGrid";
 
-// PROTOTYPE: the data in MUI X DataGrid instead of the classic table (switch in the table toolbar)
-const GRID_PROTOTYPE = 'databucket.gridPrototype';
+// the data is shown in BucketDataGrid; 'true' = the user went back to the classic table (switch in the table toolbar)
+const CLASSIC_TABLE = 'databucket.classicTable';
 import {getProjectDataPath, getProjectSettingsPath} from "../../route/AppRouter";
 import GroupMenuSelector from "./GroupMenuSelector";
 import BucketListSelector from "./BucketListSelector";
@@ -128,10 +128,10 @@ export default function ProjectData() {
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
     const theme = useTheme();
     const [open, setOpen] = useState(isLeftPanelOpen());
-    const [gridPrototype, setGridPrototype] = useState(localStorage.getItem(GRID_PROTOTYPE) === 'true');
-    const switchGrid = (on) => {
-        localStorage.setItem(GRID_PROTOTYPE, `${on}`);
-        setGridPrototype(on);
+    const [classicTable, setClassicTable] = useState(localStorage.getItem(CLASSIC_TABLE) === 'true');
+    const switchTable = (classic) => {
+        localStorage.setItem(CLASSIC_TABLE, `${classic}`);
+        setClassicTable(classic);
     }
     const [logged, setLogged] = useState(hasToken() && hasProject());
     const accessContext = useContext(AccessContext);
@@ -330,9 +330,9 @@ export default function ProjectData() {
                 </Drawer>
                 <Main open={open}>
                     <DrawerHeader/>
-                    {gridPrototype
-                        ? <BucketDataGrid onSwitchToTable={() => switchGrid(false)}/>
-                        : <BucketDataTable onSwitchToGrid={() => switchGrid(true)}/>}
+                    {classicTable
+                        ? <BucketDataTable onSwitchToGrid={() => switchTable(false)}/>
+                        : <BucketDataGrid onSwitchToTable={() => switchTable(true)}/>}
                 </Main>
             </Box>
             <MessageBox

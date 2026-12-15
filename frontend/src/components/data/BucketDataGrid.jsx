@@ -114,7 +114,7 @@ import {
     isFeatureEnabled
 } from '../utils/ViewFeatures';
 
-// PROTOTYPE: the bucket data in MUI X DataGrid (MIT) with editing in the cell. A cell can be edited without the edit
+// The bucket data in MUI X DataGrid (MIT) with editing in the cell. A cell can be edited without the edit
 // button in a free row or one reserved by the signed-in user, when the view allows modifying; a row reserved by someone
 // else is in use and stays locked (the server checks it again on Save: skipReservedByOthers) unless the user unlocks it
 // knowingly (Edit anyway: lock icon, double click or Enter in its cell) - then it is saved as it is, still reserved. The edits stay in the browser until Save (or Ctrl+S); leaving them (another bucket, view, page…) asks first.
@@ -1130,14 +1130,15 @@ export default function BucketDataGrid({onSwitchToTable}) {
         return () => clearTimeout(timer);
     }, [search]);
 
-    const isCellEditable = useCallback(params => saving ? false : isNew(params.row)
+    // not while the page is loading: the loaded rows take the place of the ones on the screen, with what was typed there
+    const isCellEditable = useCallback(params => saving || loading ? false : isNew(params.row)
             ? params.colDef.editOnAdd
             : modifying && params.colDef.editOnUpdate && (isEditableRow(params.row) || unlocked[params.row[ID]] === true),
-        [modifying, unlocked, saving]);
+        [modifying, unlocked, saving, loading]);
 
     // double click or Enter in a cell of a locked row: "Edit anyway?", then the cell is edited
     const askToEditCell = (params, event) => {
-        if (saving || isNew(params.row) || !modifying || !params.colDef.editOnUpdate || !isReservedByOther(params.row)
+        if (saving || loading || isNew(params.row) || !modifying || !params.colDef.editOnUpdate || !isReservedByOther(params.row)
             || unlocked[params.row[ID]])
             return;
         if (event.type === 'keydown' && event.key !== 'Enter')
@@ -1224,8 +1225,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
                             </Tooltip>}
                     </>}
                 {changedRows === 0 ?
-                    selectedCount === 0 &&
-                    <Chip size="small" color="secondary" variant="outlined" label="Prototype: edit cells in free rows and rows reserved by you"/>
+                    selectedCount === 0 && modifying &&
+                    <Chip size="small" color="secondary" variant="outlined" label="Edit cells in free rows and rows reserved by you"/>
                     :
                     <>
                         <Chip size="small" color="warning"
@@ -1256,7 +1257,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                                }}/>}
                 {creation &&
                     <Tooltip title="Add">
-                        <span><IconButton aria-label="Add" disabled={saving} onClick={addRow}><Add/></IconButton></span>
+                        <span><IconButton aria-label="Add" disabled={saving || loading} onClick={addRow}><Add/></IconButton></span>
                     </Tooltip>}
                 <Tooltip title="Refresh">
                     <IconButton onClick={reload}><Refresh/></IconButton>

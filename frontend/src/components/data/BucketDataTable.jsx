@@ -988,10 +988,10 @@ export default function BucketDataTable({onSwitchToGrid}) {
             changeSelected(rows, getPatchOptions({tagId}), 'Tag set');
     }
 
-    // PROTOTYPE: the new grid with editing in the cell
-    const gridPrototypeAction = {
+    // back to the default table
+    const newTableAction = {
         icon: GridOn,
-        tooltip: 'Try the new grid (prototype)',
+        tooltip: 'Back to the new table',
         isFreeAction: true,
         onClick: () => onSwitchToGrid()
     };
@@ -1000,7 +1000,7 @@ export default function BucketDataTable({onSwitchToGrid}) {
         let actions = [];
         actions.push(refreshAction);
         if (onSwitchToGrid != null)
-            actions.push(gridPrototypeAction);
+            actions.push(newTableAction);
         // tasks and reservation share one dialog (reservation is its tab)
         if (isFeatureEnabled(FEATURE_TASKS, state.activeView) || isFeatureEnabled(FEATURE_RESERVATION, state.activeView)) {
             actions.push(tasksAction);
