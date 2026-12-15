@@ -85,7 +85,7 @@ import {
     getDeleteOptions,
     getGetOptions,
     getPatchOptions,
-    getPageSizeOptionsOnDialog,
+    getPageSizeOptions,
     getPostOptions,
     getTableHeaderBackgroundColor,
     getTableToolbarBackgroundColor
@@ -129,7 +129,7 @@ const EXTRA_COLUMNS = [{field: 'id', title: ID}, {field: 'reserved', title: RESE
 const READ_ONLY_SOURCES = ['id', 'owner', 'reserved', 'createdAt', 'createdBy', 'modifiedAt', 'modifiedBy'];
 
 // the sizes of the classic table; the free version of the grid shows at most 100 rows on a page
-const PAGE_SIZES = [...getPageSizeOptionsOnDialog(), 100];
+const PAGE_SIZES = [...getPageSizeOptions(), 100];
 
 // the most rows of "Export CSV - all matching rows" (as in the classic table)
 const EXPORT_LIMIT = 10000;
@@ -147,6 +147,15 @@ const NEW = '__new';
 const isNew = row => row[NEW] === true;
 let lastNewId = 0;
 const newRow = () => ({[ID]: --lastNewId, [NEW]: true, [RESERVED]: false, [OWNER]: null});
+
+// a day of a date property: local midnight of that day for the grid, whatever the time zone is. Stored as a day or as its
+// midnight in UTC; another time is a moment, shown as the local day
+const parseDay = value => {
+    const day = typeof value === 'string' ? value.match(/^(\d{4})-(\d{2})-(\d{2})(T00:00(:00(\.0+)?)?Z)?$/) : null;
+    return day != null ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(value);
+};
+const formatDay = date => [String(date.getFullYear()).padStart(4, '0'), String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0')].join('-');
 
 const isEmptyValue = value => value == null || value === '';
 
@@ -237,6 +246,8 @@ const toGridColumn = column => {
             ...base,
             type: 'singleSelect',
             valueOptions: lookupOptions(column.lookup, column.source === 'tagId'),
+            // the keys of an enum are texts; a property may hold the same value as a number or true / false
+            ...(column.source !== 'tagId' ? {valueGetter: value => value != null ? String(value) : value} : {}),
             ...(column.enumItems != null ? {
                 renderCell: params => <IconCell items={column.enumItems} value={params.value}/>,
                 renderEditCell: params => <IconSelectEditCell {...params} items={column.enumItems}/>
@@ -250,37 +261,55 @@ const toGridColumn = column => {
         case 'boolean':
             return {...base, type: 'boolean'};
         case 'datetime':
-            return {...base, type: 'dateTime', valueGetter: value => value != null ? new Date(value) : null};
+            return {...base, type: 'dateTime', valueGetter: value => isEmptyValue(value) ? null : new Date(value)};
         case 'date':
-            return {...base, type: 'date', valueGetter: value => value != null ? new Date(value) : null};
+            return {...base, type: 'date', valueGetter: value => isEmptyValue(value) ? null : parseDay(value)};
         default:
             return {...base, type: 'string'};
     }
 }
 
-// the value as the API takes it
-const toApiValue = (column, value) => {
+// the value as the API takes it; before: the loaded value, whose format is kept (a day with or without the time, an enum
+// value stored as a number or true / false)
+const toApiValue = (column, value, before) => {
     if (value == null || value === '')
         return null;
-    if (column.type === 'dateTime' || column.type === 'date')
+    if (column.type === 'date' && value instanceof Date)
+        return formatDay(value) + (typeof before === 'string' && before.includes('T') ? 'T00:00:00.000Z' : '');
+    if (column.type === 'dateTime')
         return value instanceof Date ? value.toISOString() : value;
+    if (column.type === 'singleSelect' && typeof value === 'string') {
+        if (typeof before === 'number' && value.trim() !== '' && !isNaN(value))
+            return Number(value);
+        if (typeof before === 'boolean' && (value === 'true' || value === 'false'))
+            return value === 'true';
+    }
     return value;
 }
 
-const sameValue = (before, after) => before instanceof Date || after instanceof Date
-    ? (before?.getTime?.() ?? null) === (after?.getTime?.() ?? null)
-    : before === after;
+// the grid gives back its own form of a value (a Date, the text of an enum value): an untouched cell isn't a change
+const sameValue = (column, before, after) => {
+    if (before === after)
+        return true;
+    if (isEmptyValue(before) || isEmptyValue(after))
+        return (before ?? null) === (after ?? null);
+    if (column.type === 'dateTime' || column.type === 'date') {
+        const time = value => (column.type === 'date' ? parseDay(value) : new Date(value)).getTime();
+        return time(before) === time(after);
+    }
+    return column.type === 'singleSelect' && String(before) === String(after);
+};
 
 // the editable columns whose value differs
 const changedColumns = (columns, newRow, oldRow) =>
-    columns.filter(column => column.editable && !sameValue(oldRow[column.field], newRow[column.field]));
+    columns.filter(column => column.editable && !sameValue(column, oldRow[column.field], newRow[column.field]));
 
 // the PATCH of the changed cells of a row
 const toPatch = (columns, newRow, oldRow) => {
     const payload = {};
     const propertiesToSet = {};
     changedColumns(columns, newRow, oldRow).forEach(column => {
-        const value = toApiValue(column, newRow[column.field]);
+        const value = toApiValue(column, newRow[column.field], oldRow[column.field]);
         if (column.source.startsWith('$'))
             propertiesToSet[column.source] = value;
         else
@@ -303,6 +332,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const {buckets, activeBucket, views, columns, filters, tags, enums, users} = useContext(AccessContext);
 
     const [activeView, setActiveView] = useState(null);
+    // the bucket the state below belongs to: just after a change of the bucket it is still the previous one
+    const [startedBucketId, setStartedBucketId] = useState(null);
+    const startedView = useRef(null);
     const [rows, setRows] = useState([]);
     const [rowCount, setRowCount] = useState(0);
     const [loading, setLoading] = useState(false);
@@ -327,11 +359,18 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const pendingRef = useRef(pending);
     pendingRef.current = pending;
     const [saving, setSaving] = useState(false);
+    const savingRef = useRef(false);
     // an action waiting for the answer to "save the changes?": {proceed, cancel}
     const [leaveRequest, setLeaveRequest] = useState(null);
     // the filter row (Enable/disable filter) and the column filters {field: value}, as the classic table keeps them
     const [filtering, setFiltering] = useState(false);
     const [filterValues, setFilterValues] = useState({});
+    // the values now: two filters may apply before the next render, the second one must not drop the first
+    const filterValuesRef = useRef(filterValues);
+    const applyFilterValues = values => {
+        filterValuesRef.current = values;
+        setFilterValues(values);
+    };
     // a new version puts the applied values back into the filter inputs (after Cancel in the unsaved changes dialog)
     const [filterInputs, setFilterInputs] = useState(0);
     // the selected rows of the page (the checkboxes, as in the classic table) and the dialog of an action on them
@@ -391,11 +430,20 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const startView = view => {
         const savedState = viewSavedState(view);
         setActiveView(view);
+        setStartedBucketId(activeBucket.id);
+        // another bucket or view: its rows aren't loaded yet, and the old ones must not be shown (nor changed) as its own
+        const key = `${activeBucket.id}-${view.id}`;
+        if (startedView.current !== key) {
+            startedView.current = key;
+            setRows([]);
+            setRowCount(0);
+            setSelection(NO_SELECTION);
+        }
         // the page and the page size the bucket was left with (a new view starts on its first page)
         setPaginationModel({page: savedState.page ?? 0, pageSize: getBucketPageSize(activeBucket.id)});
         setSortModel(viewSortModel(view, savedState));
         setFiltering(savedState.filtering === true);
-        setFilterValues(savedState.filters ?? {});
+        applyFilterValues(savedState.filters ?? {});
         setFilterInputs(version => version + 1);
         setSearch(savedState.searchText ?? '');
         setAppliedSearch(savedState.searchText ?? '');
@@ -410,15 +458,17 @@ export default function BucketDataGrid({onSwitchToTable}) {
         const change = () => {
             setBucketTableState(activeBucket.id, {filtering: !filtering});
             setFiltering(!filtering);
-            setPaginationModel(model => ({...model, page: 0}));
+            // without filters the data stays (and so do the unsaved changes)
+            if (filtersSet)
+                setPaginationModel(model => ({...model, page: 0}));
         };
         filtersSet ? whenLeaving(change) : change();
     };
 
     const changeFilter = (field, value) => whenLeaving(() => {
-        const values = {...filterValues, [field]: value};
+        const values = {...filterValuesRef.current, [field]: value};
         setBucketTableState(activeBucket.id, {filters: values});
-        setFilterValues(values);
+        applyFilterValues(values);
         setPaginationModel(model => ({...model, page: 0}));
     }, () => setFilterInputs(version => version + 1));
 
@@ -543,12 +593,35 @@ export default function BucketDataGrid({onSwitchToTable}) {
 
     // --- unsaved changes
 
-    // saves the edited rows one by one; the rows that failed stay unsaved. True when all were saved.
+    // the cell being typed in, as if left with Enter: its value goes to the unsaved changes
+    const commitOpenCell = async () => {
+        const open = () => Object.entries(apiRef.current?.state?.editRows ?? {})
+            .flatMap(([id, fields]) => Object.keys(fields).map(field => ({id: Number(id), field})));
+        open().forEach(cell => apiRef.current.stopCellEditMode(cell));
+        // the grid ends the edit after its next render
+        for (let i = 0; i < 50 && open().length > 0; i++)
+            await new Promise(resolve => setTimeout(resolve, 10));
+    };
+
+    // saves the edited rows one by one; the rows that failed stay unsaved. True when all were saved. Nothing can be
+    // edited meanwhile (isCellEditable, Add): the result replaces the unsaved changes.
     const save = async () => {
-        const entries = Object.values(pendingRef.current);
+        if (savingRef.current)
+            return false;
+        savingRef.current = true;
+        setSaving(true);
+        try {
+            await commitOpenCell();
+            return await saveEntries(Object.values(pendingRef.current));
+        } finally {
+            savingRef.current = false;
+            setSaving(false);
+        }
+    };
+
+    const saveEntries = async entries => {
         if (entries.length === 0)
             return true;
-        setSaving(true);
         const failed = {};
         const errors = [];
         // a row free when loaded may have been reserved by someone else since: the server leaves it unchanged
@@ -587,7 +660,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
             skipped.forEach(id => errors.push(current[id] == null ? `row ${id}: deleted in the meantime`
                 : `row ${id}: reserved by ${current[id][OWNER]} in the meantime`));
         }
-        setSaving(false);
+        pendingRef.current = failed;
         setPending(failed);
         // a saved row is locked again
         setUnlocked(current => Object.fromEntries(Object.keys(current).filter(id => failed[id] != null).map(id => [id, true])));
@@ -671,11 +744,51 @@ export default function BucketDataGrid({onSwitchToTable}) {
         return () => document.removeEventListener('click', onClick, true);
     }, [changedRows]);
 
+    // Back and Forward of the browser inside the application: the page is put back, then the user is asked. The router
+    // numbers its entries (history.state.idx); leaving the application is asked about by the browser (above)
+    useEffect(() => {
+        if (changedRows === 0)
+            return;
+        const here = window.history.state?.idx;
+        let following = false;
+        let returning = false;
+        const onPopState = event => {
+            const there = event.state?.idx;
+            if (following || here == null || there == null)
+                return;
+            event.stopImmediatePropagation();
+            if (returning) {
+                returning = false;
+                return;
+            }
+            if (there === here)
+                return;
+            returning = true;
+            window.history.go(here - there);
+            whenLeaving(() => {
+                following = true;
+                window.history.go(there - here);
+            });
+        };
+        // before the listener of the router
+        window.addEventListener('popstate', onPopState, true);
+        return () => window.removeEventListener('popstate', onPopState, true);
+    }, [changedRows > 0]);
+
     const reload = () => whenLeaving(() => setReloadKey(key => key + 1));
 
+    // the server reserves only a free row: "Modified 0 data row(s)" when someone took it in the meantime
     const reserve = (row, reserved) => whenLeaving(() => patchRow(row[ID], {reserved})
-        .then(() => {
-            setToast({severity: 'success', message: reserved ? `Row ${row[ID]} reserved` : `Row ${row[ID]} released`});
+        .then(async result => {
+            const done = parseInt(result?.message?.match(/\d+/)?.[0], 10) !== 0;
+            if (done)
+                setToast({severity: 'success', message: reserved ? `Row ${row[ID]} reserved` : `Row ${row[ID]} released`});
+            else {
+                const current = (await currentReservations([row[ID]]).catch(() => ({})))[row[ID]];
+                setToast({severity: 'error', message: `Row ${row[ID]} not ${reserved ? 'reserved' : 'released'}: `
+                    + (current == null ? 'deleted in the meantime'
+                        : current[RESERVED] === true ? `reserved by ${current[OWNER]} in the meantime` : 'it has changed in the meantime')});
+            }
             setReloadKey(key => key + 1);
         })
         .catch(showError));
@@ -683,7 +796,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
     // --- actions on the selected rows, as in the classic table (BucketDataTable.getSelectionActions)
 
     const selectable = isFeatureEnabled(FEATURE_SELECTION, activeView);
-    const selectedRows = () => rows.filter(row => selection.ids.has(row[ID]));
+    // as the grid has them: with the edits, and read back after Save
+    const selectedRows = () => selection.ids.size === 0 ? []
+        : (apiRef.current?.getSortedRows?.() ?? rows).filter(row => selection.ids.has(row[ID]));
     const selectedCount = selectedRows().length;
 
     // the visible data columns in the order of the grid, as {field, title}
@@ -697,6 +812,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
         return rows.map(row => Object.fromEntries(columns.map(column => {
             const definition = byField[column.field];
             let value = row[column.field];
+            // an edited date
+            if (value instanceof Date && !forReading)
+                value = definition.type === 'date' ? formatDay(value) : value.toISOString();
             if (definition.lookup != null && value != null)
                 value = definition.lookup[value] ?? value;
             else if (forReading && (definition.type === 'datetime' || definition.type === 'date') && value != null)
@@ -809,10 +927,11 @@ export default function BucketDataGrid({onSwitchToTable}) {
 
     // --- the actions of a row, as in the classic table (details, history, duplicate, delete)
 
-    const openDetails = row => fetch(getDataByIdUrl(activeBucket, row[ID]), getGetOptions())
+    // the dialog gives back all the properties of the row: unsaved cells are saved or discarded before it opens
+    const openDetails = row => whenLeaving(() => fetch(getDataByIdUrl(activeBucket, row[ID]), getGetOptions())
         .then(handleErrors)
         .then(dataRow => setDetails({open: true, dataRow}))
-        .catch(showError);
+        .catch(showError));
 
     // the dialog gives the row back with its properties, changed or not
     // a row reserved by someone else is saved only after "Edit anyway?" (or when unlocked already); any other row
@@ -912,7 +1031,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
         width: 16 + 32 * ((reservation ? 1 : 0) + inlineActions + (compactRowActions && rowActions.length > 0 ? 1 : 0)),
         getActions: ({row}) => isNew(row) ? [
             <GridActionsCellItem key="remove" icon={<Close fontSize="small"/>} title="Remove the new row"
-                                 label="Remove the new row" onClick={() => removeNewRow(row)}/>
+                                 label="Remove the new row" disabled={saving} onClick={() => removeNewRow(row)}/>
         ] : [
             lockAction(row),
             ...rowActions.map(action => compactRowActions
@@ -929,7 +1048,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
         [filtering, tableColumns, filterValues]);
     const columnFiltersKey = JSON.stringify(columnFilters);
 
-    const viewOfBucket = activeView != null && bucketViews.some(view => view.id === activeView.id);
+    const viewOfBucket = activeView != null && startedBucketId === activeBucket?.id
+        && bucketViews.some(view => view.id === activeView.id);
 
     // the data request of the view, its search, filters and sort: a page of the given size
     const dataRequest = (limit, page, count = true) => {
@@ -1010,14 +1130,14 @@ export default function BucketDataGrid({onSwitchToTable}) {
         return () => clearTimeout(timer);
     }, [search]);
 
-    const isCellEditable = useCallback(params => isNew(params.row)
+    const isCellEditable = useCallback(params => saving ? false : isNew(params.row)
             ? params.colDef.editOnAdd
             : modifying && params.colDef.editOnUpdate && (isEditableRow(params.row) || unlocked[params.row[ID]] === true),
-        [modifying, unlocked]);
+        [modifying, unlocked, saving]);
 
     // double click or Enter in a cell of a locked row: "Edit anyway?", then the cell is edited
     const askToEditCell = (params, event) => {
-        if (isNew(params.row) || !modifying || !params.colDef.editOnUpdate || !isReservedByOther(params.row)
+        if (saving || isNew(params.row) || !modifying || !params.colDef.editOnUpdate || !isReservedByOther(params.row)
             || unlocked[params.row[ID]])
             return;
         if (event.type === 'keydown' && event.key !== 'Enter')
@@ -1043,15 +1163,14 @@ export default function BucketDataGrid({onSwitchToTable}) {
 
     const isChangedCell = params => {
         const entry = pending[params.id];
-        return entry != null && params.colDef.editable && !sameValue(entry.original[params.field], entry.row[params.field])
+        return entry != null && params.colDef.editable && !sameValue(params.colDef, entry.original[params.field], entry.row[params.field])
             && !(isNew(entry.row) && isEmptyValue(entry.row[params.field]));
     };
 
     const onKeyDown = event => {
         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
             event.preventDefault();
-            if (changedRows > 0 && !saving)
-                save();
+            save();
         }
     };
 
@@ -1137,7 +1256,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                                }}/>}
                 {creation &&
                     <Tooltip title="Add">
-                        <IconButton onClick={addRow}><Add/></IconButton>
+                        <span><IconButton aria-label="Add" disabled={saving} onClick={addRow}><Add/></IconButton></span>
                     </Tooltip>}
                 <Tooltip title="Refresh">
                     <IconButton onClick={reload}><Refresh/></IconButton>
@@ -1209,7 +1328,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     <IconButton onClick={() => whenLeaving(onSwitchToTable)}><TableRows/></IconButton>
                 </Tooltip>
             </Box>
-            <DataGrid
+            {viewOfBucket && <DataGrid
                 key={`${activeBucket.id}-${activeView.id}`}
                 apiRef={apiRef}
                 rows={rows}
@@ -1302,7 +1421,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                         fontWeight: 500
                     }
                 }}
-            />
+            />}
             <Dialog open={leaveRequest != null} onClose={() => answerLeave('cancel')}>
                 <DialogTitle>Unsaved changes</DialogTitle>
                 <DialogContent>

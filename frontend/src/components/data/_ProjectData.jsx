@@ -32,6 +32,7 @@ import {
     setToken
 } from "../../utils/ConfigurationStorage";
 import {signOut} from "../utils/AuthHelper";
+import {whenLeaving} from "../../utils/UnsavedChanges";
 import {Link, Navigate} from 'react-router-dom';
 import BucketDataTable from "./BucketDataTable";
 import BucketDataGrid from "./BucketDataGrid";
@@ -191,10 +192,11 @@ export default function ProjectData() {
         setLeftPanelOpen(false);
     };
 
-    const handleLogout = () => {
+    // unsaved changes of the data grid are asked about first
+    const handleLogout = () => whenLeaving(() => {
         if (signOut())
             setLogged(hasToken());
-    }
+    });
 
     const onChangeProject = (projectId) => {
         const options = getPostOptions({projectId});

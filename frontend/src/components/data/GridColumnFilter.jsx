@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Box, Button, Checkbox, ListItemIcon, ListItemText, MenuItem, Popover, Select, TextField} from '@mui/material';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
 import {getUsername} from '../../utils/ConfigurationStorage';
@@ -73,12 +73,20 @@ export const filterLogic = (tableColumns, values) => {
 // keeps the events of the filter from the header (sorting on a click, keyboard navigation)
 const stop = event => event.stopPropagation();
 
+// the current onChange for a timer started earlier: another filter may have been set since
+const useLatest = value => {
+    const latest = useRef(value);
+    latest.current = value;
+    return latest;
+};
+
 const TextFilter = ({value, onChange}) => {
     const [text, setText] = useState(value ?? '');
+    const apply = useLatest(onChange);
     useEffect(() => {
         if (text === (value ?? ''))
             return;
-        const timer = setTimeout(() => onChange(text), TYPING_DELAY);
+        const timer = setTimeout(() => apply.current(text), TYPING_DELAY);
         return () => clearTimeout(timer);
     }, [text]);
     return (
@@ -93,15 +101,19 @@ const NumberFilter = ({value, onChange}) => {
     const parsed = parseNumberFilter(value ?? '');
     const [operator, setOperator] = useState(parsed.operator);
     const [text, setText] = useState(parsed.number);
+    const apply = useLatest(onChange);
+    const timer = useRef(null);
     useEffect(() => {
         const next = numberFilter(operator, text);
         if (next === (value ?? ''))
             return;
-        const timer = setTimeout(() => onChange(next), TYPING_DELAY);
-        return () => clearTimeout(timer);
+        timer.current = setTimeout(() => apply.current(next), TYPING_DELAY);
+        return () => clearTimeout(timer.current);
     }, [text]);
     const changeOperator = next => {
         setOperator(next);
+        // a number just typed is applied now, with this operator
+        clearTimeout(timer.current);
         if (text !== '')
             onChange(numberFilter(next, text));
     };

@@ -68,7 +68,7 @@ const cellText = (column, row) => {
     return String(value);
 };
 
-const matchesSearch = (columns, row, text) => columns.some(column => column.searchable !== false
+const matchesSearch = (columns, row, text) => columns.some(column => column.searchable !== false && column.type !== 'boolean'
     && cellText(column, row).toLowerCase().includes(text));
 
 const NUMBER_TESTS = {
@@ -186,9 +186,28 @@ const DateTimeEditCell = ({id, field, value, hasFocus, column}) => {
     );
 };
 
-const BooleanEditCell = ({id, field, value, title}) => {
+// Tab moves the focus of the grid to the next cell; its control takes it, unless it is inside already (also in an open
+// list or dialog of the cell)
+const useCellFocus = hasFocus => {
+    const box = useRef(null);
+    useLayoutEffect(() => {
+        const current = document.activeElement;
+        if (hasFocus && !box.current?.contains(current) && current?.closest('.MuiModal-root') == null)
+            box.current?.querySelector('[role="combobox"], input, button')?.focus();
+    }, [hasFocus]);
+    return box;
+};
+
+// the keys of an editor are its own (Enter, Escape), except Tab pressed in the cell itself (not in its list or dialog)
+const keepKeys = event => {
+    if (event.key !== 'Tab' || !event.currentTarget.contains(event.target))
+        event.stopPropagation();
+};
+
+const BooleanEditCell = ({id, field, value, hasFocus, title}) => {
     const apiRef = useGridApiContext();
-    return <Checkbox size="small" checked={value === true} inputProps={{'aria-label': title}}
+    const box = useCellFocus(hasFocus);
+    return <Checkbox ref={box} size="small" checked={value === true} inputProps={{'aria-label': title}}
                      onChange={event => apiRef.current.setEditCellValue({id, field, value: event.target.checked})}/>;
 };
 
@@ -198,13 +217,14 @@ const BooleanCell = ({value}) => value === true
     : <Remove fontSize="small" titleAccess="No" sx={{verticalAlign: 'middle'}}/>;
 
 // a choice from the lookup of the column {value: text}; its keys are texts, a number or an id gets a number again
-const LookupEditCell = ({id, field, value, column}) => {
+const LookupEditCell = ({id, field, value, hasFocus, column}) => {
     const apiRef = useGridApiContext();
+    const box = useCellFocus(hasFocus);
     const change = key => apiRef.current.setEditCellValue({id, field,
         value: (column.type === 'numeric' || field.endsWith('Id')) && /^\d+$/.test(key) ? Number(key) : key});
     return (
         // keys pressed in the list (Enter, Escape) are of the list, not of the row
-        <Box sx={{width: '100%'}} onKeyDown={event => event.stopPropagation()}>
+        <Box ref={box} sx={{width: '100%'}} onKeyDown={keepKeys}>
             <Select variant="standard" disableUnderline fullWidth value={column.lookup[value] !== undefined ? String(value) : ''}
                     onChange={event => change(event.target.value)}
                     SelectDisplayProps={{'aria-label': column.title}} sx={{px: 1, fontSize: 'inherit'}}>
@@ -216,14 +236,15 @@ const LookupEditCell = ({id, field, value, column}) => {
 
 // an editor of the column definition (editComponent), e.g. the dialog "Select buckets". Keys pressed in its dialog don't
 // reach the grid (Enter would save the row, Escape cancel it)
-const CustomEditCell = ({id, field, row, value, column, onRowDataChange}) => {
+const CustomEditCell = ({id, field, row, value, hasFocus, column, onRowDataChange}) => {
     const apiRef = useGridApiContext();
+    const box = useCellFocus(hasFocus);
     // drawn again when another cell of the row changes: an editor may depend on it (the items of an enum on its icons)
     useGridSelector(apiRef, () => apiRef.current.state.editRows[id]);
     const rowData = {...row, ...apiRef.current.getRowWithUpdatedValues(id, field), [field]: value};
     return (
-        <Box sx={{px: 1, width: '100%', height: '100%', display: 'flex', alignItems: 'center', lineHeight: 'normal'}}
-             onKeyDown={event => event.stopPropagation()}>
+        <Box ref={box} sx={{px: 1, width: '100%', height: '100%', display: 'flex', alignItems: 'center', lineHeight: 'normal'}}
+             onKeyDown={keepKeys}>
             {column.editComponent({
                 rowData,
                 value,
@@ -275,7 +296,13 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
     const [search, setSearch] = useState(saved.searchText ?? '');
     const [appliedSearch, setAppliedSearch] = useState(saved.searchText ?? '');
     const [filtering, setFiltering] = useState(saved.filtering === true);
-    const [filters, setFilters] = useState(saved.filters ?? {});
+    const [filters, setFilterState] = useState(saved.filters ?? {});
+    // the filters now: two of them may apply before the next render, the second one must not drop the first
+    const filtersRef = useRef(filters);
+    const setFilters = values => {
+        filtersRef.current = values;
+        setFilterState(values);
+    };
     // {colId: index of the column, ord: 'asc' / 'desc'} or null, as material-table gives it
     const [order, setOrder] = useState(saved.order ?? null);
     const [page, setPage] = useState(saved.page ?? 0);
@@ -289,6 +316,15 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
     const [working, setWorking] = useState(false);
     // the edited row for the grid; a closed one is left without taking its values over (the rows come from data)
     const [rowModesModel, setRowModesModel] = useState({});
+
+    // the edited row is gone (deleted by someone else, seen after Refresh), and its Save and Cancel with it
+    useEffect(() => {
+        if (active == null || active.type === 'add' || working || data.some(row => row.id === active.id))
+            return;
+        setRowModesModel({});
+        setActive(null);
+        setOtherValues(null);
+    }, [data, active, working]);
 
     const changePage = newPage => {
         setPage(newPage);
@@ -308,7 +344,7 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
     }, [search, appliedSearch]);
 
     const changeFilter = (field, value) => {
-        const newFilters = {...filters, [field]: value};
+        const newFilters = {...filtersRef.current, [field]: value};
         setFilters(newFilters);
         save({filters: newFilters});
         changePage(0);
@@ -426,6 +462,9 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
         return editable.onRowUpdate(values, data.find(row => row.id === active.id));
     });
 
+    // also a size chosen in another table (the bucket data has 100): without it the grid hides the choice
+    const pageSizes = [...new Set([...getPageSizeOptions(), pageSize])].sort((a, b) => a - b);
+
     const deleting = active?.type === 'delete' ? active.id : null;
 
     const gridColumns = columns.map((column, index) => ({
@@ -540,6 +579,9 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                         confirm();
                     else if (params.reason === 'escapeKeyDown' && !working)
                         close();
+                    // Tab in the last cell: on to Save
+                    else if (params.reason === 'tabKeyDown')
+                        apiRef.current.getRowElement(params.id)?.querySelector('button[aria-label="Save"]')?.focus();
                 }}
                 // a double click selects the text of a cell, ready to copy
                 onCellDoubleClick={(params, event) => params.field !== ACTIONS && selectCellText(event)}
@@ -554,7 +596,7 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                     if (model.page !== shownPage)
                         changePage(model.page);
                 }}
-                pageSizeOptions={getPageSizeOptions()}
+                pageSizeOptions={pageSizes}
                 slotProps={{basePagination: {material: {showFirstButton: true, showLastButton: true}}}}
                 sortingMode="server"
                 sortModel={sortModel}
@@ -565,7 +607,7 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                     save({order: newOrder});
                     changePage(0);
                 }}
-                // a page has at most 50 rows; an edited row keeps its editors when the table is scrolled
+                // a page has at most 100 rows; an edited row keeps its editors when the table is scrolled
                 disableVirtualization
                 disableColumnFilter
                 disableColumnMenu
