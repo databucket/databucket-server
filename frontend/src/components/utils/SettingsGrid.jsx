@@ -596,8 +596,8 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     : <TextEditCell {...params} column={column}/>
     }));
 
-    const rowButtons = (row, afterEdit) => rowActions.filter(action => (action.afterEdit === true) === afterEdit)
-        .map(action => <ActionButton key={action.title} title={action.title} icon={action.icon} disabled={active != null}
+    const rowButtons = (row, afterEdit, color) => rowActions.filter(action => (action.afterEdit === true) === afterEdit)
+        .map(action => <ActionButton key={action.title} title={action.title} icon={action.icon} disabled={active != null} color={color}
                                      onClick={event => action.onClick(row, event)}/>);
 
     const confirmButtons = <>
@@ -605,14 +605,14 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
         <ActionButton title="Cancel" icon={Close} disabled={working} onClick={close}/>
     </>;
 
-    const actionsOf = row => <>
-        {rowButtons(row, false)}
+    const actionsOf = (row, color) => <>
+        {rowButtons(row, false, color)}
         {editable.onRowUpdate != null &&
-            <ActionButton title="Edit" icon={Edit} disabled={active != null}
+            <ActionButton title="Edit" icon={Edit} disabled={active != null} color={color}
                           onClick={() => open(row.id, 'edit', editableOnUpdate)}/>}
-        {rowButtons(row, true)}
+        {rowButtons(row, true, color)}
         {editable.onRowDelete != null &&
-            <ActionButton title="Delete" icon={DeleteOutline}
+            <ActionButton title="Delete" icon={DeleteOutline} color={color}
                           disabled={active != null || editable.isDeletable?.(row) === false}
                           onClick={() => open(row.id, 'delete')}/>}
     </>;
@@ -641,7 +641,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
             <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: 64, flexShrink: 0, pl: 3, pr: 1, ...TOOLBAR_ICONS,
                 backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 <Typography variant="h6" noWrap sx={{mr: 1}}>{title}</Typography>
-                {selectedRow != null && actionsOf(selectedRow)}
+                {selectedRow != null && actionsOf(selectedRow, 'secondary')}
                 <Box sx={{flexGrow: 1}}/>
                 {searchable && <TextField size="small" variant="standard" placeholder="Search" value={search}
                            onChange={event => setSearch(event.target.value)} sx={{width: 250}}
@@ -788,7 +788,11 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     [`& .MuiDataGrid-row .MuiDataGrid-cell[data-field="${ACTIONS}"]`]: {
                         backgroundColor: 'inherit', backgroundImage: 'inherit'
                     },
-                    ...(!inColumn && HOVER_ACTIONS)
+                    ...(!inColumn && HOVER_ACTIONS),
+                    // the row is selected, so a clicked cell needs no frame; the keyboard still shows where it is
+                    ...(actionsIn === 'toolbar' && {
+                        '& .MuiDataGrid-cell:not(.MuiDataGrid-cell--editing):focus:not(:focus-visible)': {outline: 'none'}
+                    })
                 }}
             />
             </Box>
