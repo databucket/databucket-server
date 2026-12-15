@@ -9,7 +9,10 @@ import {
     setToken,
     setUsername
 } from "../../utils/ConfigurationStorage";
-import {getBaseUrl} from "../../utils/UrlBuilder";
+import {getBaseUrl, getContextPath} from "../../utils/UrlBuilder";
+import {handleErrors} from "../../utils/FetchHelper";
+import {getPostOptions} from "../../utils/MaterialTableHelper";
+import {getGivenProjectDataPath} from "../../route/AppRouter";
 
 export const handleSuccessfulLogin = (data, state) => {
     logOut();
@@ -44,6 +47,16 @@ export const handleSuccessfulLogin = (data, state) => {
     }
     return null;
 };
+
+// Goes to the (other) project without signing in again: the server gives a token for it, if the user has access.
+// The page is loaded anew, so nothing of the previous project stays. The returned promise fails with the server's message.
+export const openProject = projectId => fetch(getBaseUrl('users/change-project'), getPostOptions({projectId}))
+    .then(handleErrors)
+    .then(data => {
+        setToken(data.token);
+        setActiveProjectId(projectId);
+        window.location.assign(getContextPath() + getGivenProjectDataPath(projectId));
+    });
 
 // After an SSO login the server decides whether to also end the session at the identity provider.
 // Returns false when the browser is being redirected there.

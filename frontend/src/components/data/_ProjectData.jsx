@@ -26,12 +26,10 @@ import {
     getActiveProjectId,
     hasToken,
     isLeftPanelOpen,
-    setActiveProjectId,
     setLeftPanelOpen,
-    setPathname,
-    setToken
+    setPathname
 } from "../../utils/ConfigurationStorage";
-import {signOut} from "../utils/AuthHelper";
+import {openProject, signOut} from "../utils/AuthHelper";
 import {whenLeaving} from "../../utils/UnsavedChanges";
 import {Link, Navigate} from 'react-router-dom';
 import BucketDataTable from "./BucketDataTable";
@@ -39,16 +37,15 @@ import BucketDataGrid from "./BucketDataGrid";
 
 // the data is shown in BucketDataGrid; 'true' = the user went back to the classic table (switch in the table toolbar)
 const CLASSIC_TABLE = 'databucket.classicTable';
-import {getProjectDataPath, getProjectSettingsPath} from "../../route/AppRouter";
+import {getProjectSettingsPath} from "../../route/AppRouter";
 import GroupMenuSelector from "./GroupMenuSelector";
 import BucketListSelector from "./BucketListSelector";
 import InfoDialog from "../dialogs/InfoDialog";
 import OverviewDialog from "../dialogs/OverviewDialog";
 import BucketTabSelector from "./BucketTabSelector";
 import {MessageBox} from "../utils/MessageBox";
-import {handleErrors} from "../../utils/FetchHelper";
-import {getButtonColor, getPostOptions} from "../../utils/MaterialTableHelper";
-import {getBaseUrl, getContextPath, getSwaggerDocPath} from "../../utils/UrlBuilder";
+import {getButtonColor} from "../../utils/MaterialTableHelper";
+import {getSwaggerDocPath} from "../../utils/UrlBuilder";
 import AccessContext from "../../context/access/AccessContext";
 import {
     CenteredWaitingCircularProgress
@@ -199,14 +196,7 @@ export default function ProjectData() {
     });
 
     const onChangeProject = (projectId) => {
-        const options = getPostOptions({projectId});
-        fetch(getBaseUrl('users/change-project'), options)
-            .then(handleErrors)
-            .then(data => {
-                setToken(data.token);
-                setActiveProjectId(projectId);
-                window.location.assign(getContextPath() + getProjectDataPath());
-            })
+        openProject(projectId)
             .catch(error => {
                 setMessageBox({
                     open: true,

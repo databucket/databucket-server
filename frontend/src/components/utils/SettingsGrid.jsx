@@ -35,8 +35,8 @@ import {selectCellText} from '../../utils/TableCellSelect';
 // PROTOTYPE: a table of Settings and Management (all its rows are in the browser) in MUI X DataGrid instead of material-table. It takes
 // the same definitions: columns (StandardColumns: title, field, type, editable, lookup, render, editComponent, filtering,
 // searchable, sorting, validate, also minWidth / width and tooltip of the header) and editable {onRowAdd, onRowUpdate, onRowDelete}, functions returning a promise; a rejected one
-// leaves the row as it is being edited; rowActions: more buttons of a row [{title, icon, onClick(row, event), afterEdit}],
-// before Edit or between Edit and Delete; toolbarActions: the same for the toolbar; editable.isDeletable(row), deleteText:
+// leaves the row as it is being edited; rowActions: more buttons of a row [{title, icon, onClick(row, event), afterEdit, disabledReason(row)}],
+// before Edit or between Edit and Delete (disabledReason: why the button is disabled, shown as its tooltip, or null); toolbarActions: the same for the toolbar; editable.isDeletable(row), deleteText:
 // the question of a deleted row. editPlaceholder and editHelp (shown while the field has the focus) are of a text field. One row at a time is added, edited or deleted (the question is in the row).
 // Search, filters, sort and page are kept as useTableState keeps them, under the same key (tableKey).
 //
@@ -570,8 +570,11 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
     }));
 
     const rowButtons = (row, afterEdit) => rowActions.filter(action => (action.afterEdit === true) === afterEdit)
-        .map(action => <ActionButton key={action.title} title={action.title} icon={action.icon} disabled={active != null}
-                                     onClick={event => action.onClick(row, event)}/>);
+        .map(action => {
+            const reason = action.disabledReason?.(row) ?? null;
+            return <ActionButton key={action.title} title={reason ?? action.title} aria-label={action.title} icon={action.icon}
+                                 disabled={active != null || reason != null} onClick={event => action.onClick(row, event)}/>;
+        });
 
     const actionsColumn = {
         field: ACTIONS,
