@@ -325,6 +325,8 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
     const [selectedId, setSelectedId] = useState(null);
 
     const theme = useTheme();
+    // the selected row: the dark theme needs more of the colour to stand out
+    const selectedTint = alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.28 : 0.2);
     const apiRef = useGridApiRef();
     const data = loadedData ?? NO_ROWS;
     const [saved] = useState(() => tableKey != null ? getTableState(tableKey) : {});
@@ -764,7 +766,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                         boxShadow: `inset 3px 0 0 ${theme.palette.secondary.main}`
                     },
                     '& .row-selected': {
-                        backgroundImage: `linear-gradient(${alpha(theme.palette.primary.main, 0.28)}, ${alpha(theme.palette.primary.main, 0.28)})`,
+                        backgroundImage: `linear-gradient(${selectedTint}, ${selectedTint})`,
                         boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}`
                     },
                     '& .MuiDataGrid-row[draggable="true"]': {cursor: 'grab'},
