@@ -43,7 +43,9 @@ import {selectCellText} from '../../utils/TableCellSelect';
 // A list edited in a dialog (ListGrid) uses it without tableKey (nothing is kept), paging and filters; onMoveRow(from id,
 // to id): its rows can be dragged onto another one; isWarning(row): a tinted row.
 //
-// hoverActions: no column of the actions, they show over the right end of the row under the mouse (as in Gmail).
+// actionsIn: where the actions of a row are: 'column' (the last one), 'hover' (over the right end of the row under the mouse,
+// as in Gmail) or 'toolbar' (next to the title, of the row selected with a click or Space; Escape unselects it). Save and
+// Cancel of an edited or deleted row are always in the row.
 //
 // data: null while it is loading - no rows yet, and none can be added (an added row goes into the loaded list).
 //
@@ -54,7 +56,7 @@ const NEW_ID = '__new';
 const ACTIONS = '__actions';
 const NO_ACTIONS = [];
 
-// hoverActions: the column of the actions is (almost) without width and its content lies over the cells next to it, in the
+// actionsIn 'hover' and 'toolbar' (only Save and Cancel): the column of the actions is (almost) without width and its content lies over the cells next to it, in the
 // colour of the row. Shown for the row under the mouse or with the keyboard focus, for the edited or deleted one (Save,
 // Cancel) and always on a touch screen. Only transparent before: the keyboard still reaches the buttons.
 const HOVER_ACTIONS = {
@@ -317,7 +319,10 @@ const headerTitle = column => column.tooltip != null
 
 export default function SettingsGrid({title, tableKey, columns, data: loadedData, editable = {}, rowActions = NO_ACTIONS, toolbarActions = NO_ACTIONS,
                                          onRefresh, height, deleteText = 'Are you sure you want to delete this row?',
-                                         paging = true, searchable = true, filterable = true, onMoveRow, isWarning, hoverActions = false}) {
+                                         paging = true, searchable = true, filterable = true, onMoveRow, isWarning, actionsIn = 'column'}) {
+
+    const inColumn = actionsIn === 'column';
+    const [selectedId, setSelectedId] = useState(null);
 
     const theme = useTheme();
     const apiRef = useGridApiRef();
@@ -595,39 +600,48 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
         .map(action => <ActionButton key={action.title} title={action.title} icon={action.icon} disabled={active != null}
                                      onClick={event => action.onClick(row, event)}/>);
 
-    const actionsOf = row => active?.id === row.id
-            ? <>
-                <ActionButton title="Save" icon={Check} disabled={working} onClick={confirm}/>
-                <ActionButton title="Cancel" icon={Close} disabled={working} onClick={close}/>
-            </>
-            : <>
-                {rowButtons(row, false)}
-                {editable.onRowUpdate != null &&
-                    <ActionButton title="Edit" icon={Edit} disabled={active != null}
-                                  onClick={() => open(row.id, 'edit', editableOnUpdate)}/>}
-                {rowButtons(row, true)}
-                {editable.onRowDelete != null &&
-                    <ActionButton title="Delete" icon={DeleteOutline}
-                                  disabled={active != null || editable.isDeletable?.(row) === false}
-                                  onClick={() => open(row.id, 'delete')}/>}
-            </>;
+    const confirmButtons = <>
+        <ActionButton title="Save" icon={Check} disabled={working} onClick={confirm}/>
+        <ActionButton title="Cancel" icon={Close} disabled={working} onClick={close}/>
+    </>;
+
+    const actionsOf = row => <>
+        {rowButtons(row, false)}
+        {editable.onRowUpdate != null &&
+            <ActionButton title="Edit" icon={Edit} disabled={active != null}
+                          onClick={() => open(row.id, 'edit', editableOnUpdate)}/>}
+        {rowButtons(row, true)}
+        {editable.onRowDelete != null &&
+            <ActionButton title="Delete" icon={DeleteOutline}
+                          disabled={active != null || editable.isDeletable?.(row) === false}
+                          onClick={() => open(row.id, 'delete')}/>}
+    </>;
+
+    // actionsIn 'toolbar': the selected row, if it is on the page
+    const selectedRow = actionsIn === 'toolbar' && active == null ? rows.find(row => row.id === selectedId) : undefined;
+
+    const cellActions = row => {
+        const buttons = active?.id === row.id ? confirmButtons : actionsIn === 'toolbar' ? null : actionsOf(row);
+        return inColumn || buttons == null ? buttons : <div className="hover-actions">{buttons}</div>;
+    };
 
     const actionsColumn = {
         field: ACTIONS,
         headerName: 'Actions',
-        ...(hoverActions && {minWidth: 1, maxWidth: 1}),
-        width: hoverActions ? 1 : 24 + 30 * Math.max(2, rowActions.length + (editable.onRowUpdate != null ? 1 : 0)
+        ...(!inColumn && {minWidth: 1, maxWidth: 1}),
+        width: !inColumn ? 1 : 24 + 30 * Math.max(2, rowActions.length + (editable.onRowUpdate != null ? 1 : 0)
             + (editable.onRowDelete != null ? 1 : 0)),
         sortable: false,
-        renderHeader: () => hoverActions ? null : <span className="MuiDataGrid-columnHeaderTitle">Actions</span>,
-        renderCell: ({row}) => hoverActions ? <div className="hover-actions">{actionsOf(row)}</div> : actionsOf(row)
+        renderHeader: () => !inColumn ? null : <span className="MuiDataGrid-columnHeaderTitle">Actions</span>,
+        renderCell: ({row}) => cellActions(row)
     };
 
     return (
         <Box sx={{height, display: 'flex', flexDirection: 'column'}}>
             <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: 64, flexShrink: 0, pl: 3, pr: 1, ...TOOLBAR_ICONS,
                 backgroundColor: getTableToolbarBackgroundColor(theme)}}>
-                <Typography variant="h6" noWrap>{title}</Typography>
+                <Typography variant="h6" noWrap sx={{mr: 1}}>{title}</Typography>
+                {selectedRow != null && actionsOf(selectedRow)}
                 <Box sx={{flexGrow: 1}}/>
                 {searchable && <TextField size="small" variant="standard" placeholder="Search" value={search}
                            onChange={event => setSearch(event.target.value)} sx={{width: 250}}
@@ -684,6 +698,13 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     else if (params.reason === 'tabKeyDown')
                         apiRef.current.getRowElement(params.id)?.querySelector('button[aria-label="Save"]')?.focus();
                 }}
+                onRowClick={({id}) => actionsIn === 'toolbar' && active == null && setSelectedId(id)}
+                onCellKeyDown={({id}, event) => {
+                    if (actionsIn !== 'toolbar' || active != null || (event.key !== ' ' && event.key !== 'Escape'))
+                        return;
+                    event.preventDefault();
+                    setSelectedId(event.key === ' ' ? id : null);
+                }}
                 // a double click selects the text of a cell, ready to copy
                 onCellDoubleClick={(params, event) => params.field !== ACTIONS && selectCellText(event)}
                 paginationMode="server"
@@ -721,6 +742,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                 getRowClassName={params => [
                     params.indexRelativeToCurrentPage % 2 === 1 ? 'row-odd' : 'row-even',
                     params.id === active?.id ? 'row-active' : '',
+                    params.id === selectedRow?.id ? 'row-selected' : '',
                     params.id === drop?.id ? `row-drop-${drop.side}` : '',
                     isWarning?.(params.row) === true ? 'row-warning' : ''
                 ].join(' ')}
@@ -740,6 +762,10 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     '& .row-active': {
                         backgroundImage: `linear-gradient(${alpha(theme.palette.secondary.main, 0.08)}, ${alpha(theme.palette.secondary.main, 0.08)})`,
                         boxShadow: `inset 3px 0 0 ${theme.palette.secondary.main}`
+                    },
+                    '& .row-selected': {
+                        backgroundImage: `linear-gradient(${alpha(theme.palette.primary.main, 0.14)}, ${alpha(theme.palette.primary.main, 0.14)})`,
+                        boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}`
                     },
                     '& .MuiDataGrid-row[draggable="true"]': {cursor: 'grab'},
                     // a line where the dragged row would go, over its cells
@@ -762,7 +788,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     [`& .MuiDataGrid-row .MuiDataGrid-cell[data-field="${ACTIONS}"]`]: {
                         backgroundColor: 'inherit', backgroundImage: 'inherit'
                     },
-                    ...(hoverActions && HOVER_ACTIONS)
+                    ...(!inColumn && HOVER_ACTIONS)
                 }}
             />
             </Box>
