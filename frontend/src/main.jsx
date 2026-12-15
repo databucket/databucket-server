@@ -10,6 +10,15 @@ import '@fontsource/roboto/500.css';
 import '@fontsource/roboto/700.css';
 import './index.css';
 
+// A page opened before an upgrade of the server asks for a file of the old version, which is gone (a blank page
+// otherwise): the page is loaded again, with the new version. Not in a loop when the server is down
+window.addEventListener('vite:preloadError', () => {
+    if (Date.now() - Number(sessionStorage.getItem('reloaded-at')) < 30000)
+        return;
+    sessionStorage.setItem('reloaded-at', String(Date.now()));
+    window.location.reload();
+});
+
 const container = document.getElementById('root');
 const root = createRoot(container);
 
