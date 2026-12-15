@@ -357,6 +357,7 @@ export default function BucketDataTable() {
         activeView: null,
         columnsDef: [],     // pure columns definition
         activeLogic: null,    // the logic from active view or from rich filter
+        ownLogic: false,      // the rich filter replaces the view's filter
         tableColumns: [],   // columns prepared for material table,
         resetPage: false
     });
@@ -407,6 +408,7 @@ export default function BucketDataTable() {
                 activeView: activeView,
                 columnsDef: columnsDef,
                 activeLogic: activeLogic,
+                ownLogic: savedState.logic !== undefined,
                 tableColumns: tableColumns,
                 resetPage: false
             });
@@ -442,7 +444,14 @@ export default function BucketDataTable() {
 
     const setActiveLogic = (logic) => {
         setBucketTableState(activeBucket.id, {logic: logic});
-        setState({...state, activeLogic: logic, resetPage: true});
+        setState({...state, activeLogic: logic, ownLogic: true, resetPage: true});
+        reloadData();
+    }
+
+    // the user's own rich filter is forgotten: the view's filter applies again
+    const resetActiveLogic = () => {
+        setBucketTableState(activeBucket.id, {logic: undefined});
+        setState({...state, activeLogic: getViewLogic(state.activeView), ownLogic: false, resetPage: true});
         reloadData();
     }
 
@@ -463,6 +472,7 @@ export default function BucketDataTable() {
             activeView: view,
             columnsDef: columnsDef,
             activeLogic: getViewLogic(view),
+            ownLogic: false,
             tableColumns: tableColumns,
             resetPage: true
         });
@@ -838,7 +848,7 @@ export default function BucketDataTable() {
 
     const richFilterAction = {
         icon: richFilterIcon(state.activeLogic),
-        tooltip: 'Rich filter',
+        tooltip: state.ownLogic ? 'Rich filter (changed)' : 'Rich filter',
         isFreeAction: true,
         onClick: onOpenRichFilterDialog
     };
@@ -1351,6 +1361,9 @@ export default function BucketDataTable() {
                     onClose={onCloseRichFilterDialog}
                     activeLogic={state.activeLogic}
                     setActiveLogic={setActiveLogic}
+                    viewLogic={state.activeView != null ? getViewLogic(state.activeView) : null}
+                    changed={state.ownLogic}
+                    onReset={resetActiveLogic}
                 />
             </React.StrictMode>
         );

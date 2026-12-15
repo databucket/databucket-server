@@ -157,7 +157,11 @@ RichFilterDialog.propTypes = {
     bucket: PropTypes.object.isRequired,
     onClose: PropTypes.func.isRequired,
     activeLogic: PropTypes.object,
-    setActiveLogic: PropTypes.func.isRequired
+    setActiveLogic: PropTypes.func.isRequired,
+    // the filter of the active view and whether the user's own rich filter replaces it (then Reset brings it back)
+    viewLogic: PropTypes.object,
+    changed: PropTypes.bool,
+    onReset: PropTypes.func
 };
 
 export default function RichFilterDialog(props) {
@@ -182,7 +186,10 @@ export default function RichFilterDialog(props) {
             const properties = getClassProperties();
             const config = createConfig(properties, bucketTags, accessContext.users, accessContext.enums, theme);
             const disabledRulesLogic = makeRulesDisabled(props.activeLogic);
-            if (Object.keys(state.tree).length === 0) {
+            // the rules kept from the last time are shown only while they are the active ones: another view (or rules
+            // changed without Apply) would leave rules in the dialog that aren't the filter of the table
+            const sameRules = JSON.stringify(state.logic ?? null) === JSON.stringify(props.activeLogic ?? null);
+            if (Object.keys(state.tree).length === 0 || !sameRules) {
                 let tree = QbUtils.checkTree(getInitialTree(disabledRulesLogic, null, config), config);
                 setState({
                     ...state,
@@ -215,6 +222,14 @@ export default function RichFilterDialog(props) {
 
     const filterApply = () => {
         props.setActiveLogic(state.logic);
+    }
+
+    // back to the view's filter: the rules shown are the view's again and the user's own filter is forgotten
+    const filterReset = () => {
+        const logic = props.viewLogic ?? null;
+        const tree = QbUtils.checkTree(getInitialTree(logic, null, state.config), state.config);
+        setState({...state, logic, tree});
+        props.onReset();
     }
 
     const getMergedProperties = (classProperties, filterProperties) => {
@@ -408,6 +423,14 @@ export default function RichFilterDialog(props) {
                     ? 'rows' : 'row'} ${appliesCount > 1 ? 'match'
                     : 'matches'} the rules`}</Typography>
                 <div className={classes.divActionGrabSpace}/>
+                {props.onReset != null &&
+                    <Button
+                        color="primary"
+                        disabled={props.changed !== true}
+                        onClick={filterReset}
+                    >
+                        Reset to view's filter
+                    </Button>}
                 <Button
                     variant="contained"
                     color="primary"
