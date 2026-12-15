@@ -11,7 +11,8 @@ import {
     compareRows,
     matchesSearch,
     rowColor,
-    SEARCH_DELAY
+    SEARCH_DELAY,
+    useActionColor
 } from './SettingsGrid';
 import {
     getPageSizeOptionsOnDialog,
@@ -31,6 +32,7 @@ const SELECTION = '__selection';
 export default function SelectGrid({title, columns, data, selectedIds, multiple = false, onSelect}) {
 
     const theme = useTheme();
+    const color = useActionColor();
     const [search, setSearch] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [order, setOrder] = useState(null);
@@ -78,15 +80,15 @@ export default function SelectGrid({title, columns, data, selectedIds, multiple 
         align: 'center',
         headerAlign: 'center',
         renderHeader: () => multiple
-            ? <Checkbox size="small" checked={allFound} indeterminate={selectedFound > 0 && !allFound}
+            ? <Checkbox size="small" color={color} checked={allFound} indeterminate={selectedFound > 0 && !allFound}
                         disabled={matching.length === 0} inputProps={{'aria-label': 'Select all rows'}}
                         onChange={() => onSelect(matching.map(row => row.id), !allFound)}/>
             : null,
         renderCell: ({row}) => multiple
-            ? <Checkbox size="small" checked={selected.has(row.id)} inputProps={{'aria-label': 'Select row'}}
+            ? <Checkbox size="small" color={color} checked={selected.has(row.id)} inputProps={{'aria-label': 'Select row'}}
                         onChange={event => onSelect([row.id], event.target.checked)}/>
             // the click goes on to the row
-            : <Radio size="small" color="secondary" checked={selected.has(row.id)} onChange={() => undefined}
+            : <Radio size="small" color={color} checked={selected.has(row.id)} onChange={() => undefined}
                      inputProps={{'aria-label': 'Select row'}}/>
     };
 

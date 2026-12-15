@@ -16,6 +16,7 @@ import {
 import {getBaseUrl} from "../../utils/UrlBuilder";
 import {getGetOptions, getPostOptions} from "../../utils/MaterialTableHelper";
 import {fetchHelper, handleErrors} from "../../utils/FetchHelper";
+import {useActionColor} from "../utils/SettingsGrid";
 import {getToken} from "../../utils/ConfigurationStorage";
 
 // how often the dialog asks for the state of the import, and how many failed questions in a row it tolerates
@@ -54,6 +55,7 @@ const describeFile = (file, text) => {
 
 // Import of a dataset into an empty project: a built-in one (e.g. DEMO), one from the server's folder or a file
 export default function DatasetImportDialog({project, onClose, onDone}) {
+    const color = useActionColor();
 
     const [datasets, setDatasets] = useState(null);
     const [selected, setSelected] = useState(null);
@@ -193,7 +195,7 @@ export default function DatasetImportDialog({project, onClose, onDone}) {
                                 value={dataset.id}
                                 disabled={working}
                                 sx={{alignItems: 'flex-start', mt: 1}}
-                                control={<Radio size="small" color="secondary" sx={{pt: 0.25}}/>}
+                                control={<Radio size="small" color={color} sx={{pt: 0.25}}/>}
                                 label={
                                     <div>
                                         <Typography fontWeight={600} component="span">{dataset.name}</Typography>
@@ -209,7 +211,7 @@ export default function DatasetImportDialog({project, onClose, onDone}) {
                             value={FILE}
                             disabled={working}
                             sx={{alignItems: 'flex-start', mt: 1}}
-                            control={<Radio size="small" color="secondary" sx={{pt: 0.25}}/>}
+                            control={<Radio size="small" color={color} sx={{pt: 0.25}}/>}
                             label={
                                 <div>
                                     <Typography fontWeight={600} component="span">From a file…</Typography>
