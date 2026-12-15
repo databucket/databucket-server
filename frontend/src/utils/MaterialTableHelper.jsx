@@ -127,6 +127,12 @@ export const getTableToolbarBackgroundColor = (theme) => {
     }
 }
 
+// The icon buttons of the new tables in the colours of the classic one (the default is white in the dark theme):
+// those of the toolbar a little lighter than the text, those in the rows and headers as the text
+const PLAIN_ICON_BUTTON = '.MuiIconButton-root:not(.Mui-disabled):not([class*="MuiIconButton-color"])';
+export const TOOLBAR_ICONS = {[`& > ${PLAIN_ICON_BUTTON}, & > span > ${PLAIN_ICON_BUTTON}`]: {color: 'text.secondary'}};
+export const TABLE_ICONS = {[`& ${PLAIN_ICON_BUTTON}`]: {color: 'text.primary'}};
+
 export const getTableRowBackgroundColor = (rowData, theme) => {
     if (theme.palette.mode === 'light') {
         return rowData.tableData.id % 2 === 1 ? darken(

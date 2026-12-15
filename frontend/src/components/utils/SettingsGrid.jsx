@@ -14,7 +14,7 @@ import {
     useTheme
 } from '@mui/material';
 import {alpha, darken, lighten} from '@mui/material/styles';
-import Add from '@mui/icons-material/Add';
+import AddBox from '@mui/icons-material/AddBox';
 import Check from '@mui/icons-material/Check';
 import Close from '@mui/icons-material/Close';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
@@ -28,7 +28,7 @@ import {getTablePageSize, getTableState, setTablePageSize, setTableState} from '
 import {
     getPageSizeOptions,
     getTableHeaderBackgroundColor,
-    getTableToolbarBackgroundColor
+    getTableToolbarBackgroundColor, TABLE_ICONS, TOOLBAR_ICONS
 } from '../../utils/MaterialTableHelper';
 import {selectCellText} from '../../utils/TableCellSelect';
 
@@ -600,7 +600,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
 
     return (
         <Box sx={{height, display: 'flex', flexDirection: 'column'}}>
-            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: 64, flexShrink: 0, pl: 3, pr: 1,
+            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: 64, flexShrink: 0, pl: 3, pr: 1, ...TOOLBAR_ICONS,
                 backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 <Typography variant="h6" noWrap>{title}</Typography>
                 <Box sx={{flexGrow: 1}}/>
@@ -616,7 +616,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                            }}/>}
                 {editable.onRowAdd != null &&
                     <Tooltip title="Add">
-                        <span><IconButton aria-label="Add" disabled={active != null || loadedData == null} onClick={add}><Add/></IconButton></span>
+                        <span><IconButton aria-label="Add" disabled={active != null || loadedData == null} onClick={add}><AddBox/></IconButton></span>
                     </Tooltip>}
                 {onRefresh != null &&
                     <Tooltip title="Refresh">
@@ -700,6 +700,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     isWarning?.(params.row) === true ? 'row-warning' : ''
                 ].join(' ')}
                 sx={{
+                    ...TABLE_ICONS,
                     flexGrow: 1,
                     minHeight: 0,
                     border: 0,

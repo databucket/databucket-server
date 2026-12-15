@@ -35,7 +35,7 @@ import FilterList from '@mui/icons-material/FilterList';
 import ContentCopy from '@mui/icons-material/ContentCopy';
 import LocalOffer from '@mui/icons-material/LocalOffer';
 import Delete from '@mui/icons-material/Delete';
-import Add from '@mui/icons-material/Add';
+import AddBox from '@mui/icons-material/AddBox';
 import Close from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
 import ImportExport from '@mui/icons-material/ImportExport';
@@ -88,7 +88,7 @@ import {
     getPageSizeOptions,
     getPostOptions,
     getTableHeaderBackgroundColor,
-    getTableToolbarBackgroundColor
+    getTableToolbarBackgroundColor, TABLE_ICONS, TOOLBAR_ICONS
 } from '../../utils/MaterialTableHelper';
 import {getDataByIdUrl, getDataHistoryUrl, getDataUrl} from '../../utils/UrlBuilder';
 import {handleErrors} from '../../utils/FetchHelper';
@@ -1281,7 +1281,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
 
     return (
         <Box sx={{height: 'calc(100vh - 74px)', display: 'flex', flexDirection: 'column'}} onKeyDownCapture={onKeyDown}>
-            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, pr: 1, backgroundColor: getTableToolbarBackgroundColor(theme)}}>
+            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, pr: 1, ...TOOLBAR_ICONS,
+                backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 {/* the tags of the bucket, before the view selector as in the classic table */}
                 {isFeatureEnabled(FEATURE_AVAILABLE_TAGS, activeView) &&
                     <Box sx={{flexGrow: 0}}><AvailableTagsDialog bucketTags={bucketTags}/></Box>}
@@ -1354,7 +1355,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                                }}/>}
                 {creation &&
                     <Tooltip title="Add">
-                        <span><IconButton aria-label="Add" disabled={saving || loading} onClick={addRow}><Add/></IconButton></span>
+                        <span><IconButton aria-label="Add" disabled={saving || loading} onClick={addRow}><AddBox/></IconButton></span>
                     </Tooltip>}
                 <Tooltip title="Refresh">
                     <IconButton onClick={reload}><Refresh/></IconButton>
@@ -1496,6 +1497,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     isChangedCell(params) ? 'cell-changed' : ''
                 ].join(' ')}
                 sx={{
+                    ...TABLE_ICONS,
                     flexGrow: 1,
                     border: 0,
                     borderRadius: 0,
@@ -1622,7 +1624,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                       onClose={(event, reason) => reason !== 'clickaway' && setToast(null)}
                       anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}>
                 {toast != null ?
-                    <Alert severity={toast.severity} variant="filled" onClose={() => setToast(null)}>
+                    <Alert severity={toast.severity} elevation={6} onClose={() => setToast(null)}>
                         {toast.message}
                     </Alert> : <span/>}
             </Snackbar>
