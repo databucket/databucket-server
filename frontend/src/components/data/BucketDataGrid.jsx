@@ -225,6 +225,49 @@ const IconSelectEditCell = ({id, field, value, items}) => {
     );
 };
 
+// the user can narrow a column to this; by default it isn't narrower than MIN_WIDTH
+const NARROWEST = 50;
+const MIN_WIDTH = 80;
+const MAX_CONTENT_WIDTH = 400;
+
+// the width set in the columns definition, in pixels; null = none ("1px" / "1%", see prepareTableColumns)
+const definedWidth = column => {
+    const width = Number(/^(\d+(\.\d+)?)px$/.exec(column.width ?? '')?.[1]);
+    return width > 1 ? width : null;
+};
+
+// the text of a cell as the grid shows it; null = an icon
+const shownText = (column, row) => {
+    const value = column.valueGetter != null ? column.valueGetter(row[column.field]) : row[column.field];
+    if (isEmptyValue(value))
+        return '';
+    if (column.type === 'boolean' || (column.type === 'singleSelect' && column.renderCell != null))
+        return null;
+    if (column.type === 'singleSelect')
+        return column.valueOptions.find(option => option.value === value)?.label ?? `${value}`;
+    if (column.type === 'dateTime')
+        return value.toLocaleString();
+    if (column.type === 'date')
+        return value.toLocaleDateString();
+    return typeof value === 'object' ? JSON.stringify(value) : `${value}`;
+};
+
+const canvas = document.createElement('canvas').getContext('2d');
+
+// the width that shows the title and the values of the rows in full, up to MAX_CONTENT_WIDTH (longer ones end with …)
+const contentWidth = (column, rows, theme) => {
+    const {fontFamily, body2, htmlFontSize} = theme.typography;
+    const size = parseFloat(body2.fontSize) * (`${body2.fontSize}`.endsWith('rem') ? htmlFontSize : 1);
+    const widthOf = (text, weight) => {
+        canvas.font = `${weight} ${size}px ${fontFamily}`;
+        return canvas.measureText(text).width;
+    };
+    // the paddings and the sort arrow
+    const title = widthOf(column.headerName, 500) + 50;
+    const values = Math.max(0, ...rows.map(row => widthOf(shownText(column, row) ?? '', 400) + 24));
+    return Math.ceil(Math.min(MAX_CONTENT_WIDTH, Math.max(title, values)));
+};
+
 // a column of the view (as prepared for the classic table) as a column of the grid
 const toGridColumn = column => {
     const base = {
@@ -236,8 +279,8 @@ const toGridColumn = column => {
         editOnAdd: (column.editable === 'always' || column.editable === 'onAdd') && !READ_ONLY_SOURCES.includes(column.source),
         sortable: true,
         filterable: false,
-        minWidth: column.field === 'Id' ? 70 : 110,
-        flex: column.field === 'Id' ? 0 : 1
+        minWidth: NARROWEST,
+        definedWidth: definedWidth(column)
     };
     // the grid edits a cell only of an editable column; which rows: isCellEditable
     base.editable = base.editOnUpdate || base.editOnAdd;
@@ -382,7 +425,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const [importOpen, setImportOpen] = useState(false);
     const [generateOpen, setGenerateOpen] = useState(false);
     // the columns as the user arranged them, shared with the classic table (per bucket and view):
-    // {order: [field], hidden: {field: true/false}}, null = as the view defines them
+    // {order: [field], hidden: {field: true/false}, widths: {field: pixels, set by dragging}}, null = as the view defines them
     const [layout, setLayout] = useState(null);
     const [columnsAnchor, setColumnsAnchor] = useState(null);
     // the Rich filter dialog; a new version reads the filter saved for the bucket again
@@ -517,16 +560,32 @@ export default function BucketDataGrid({onSwitchToTable}) {
         const gridColumn = toGridColumn(column);
         if (!filtering)
             return gridColumn;
-        // a number filter (operator and value) needs more room than a narrow column (Id) has
-        const roomy = column.type === 'numeric' && column.lookup == null && hasFilter(column);
+        // room for the filter in the header; a number filter (operator and value) needs more
+        const filterWidth = column.type === 'numeric' && column.lookup == null && hasFilter(column) ? 130 : 110;
         return {
             ...gridColumn,
-            ...(roomy ? {minWidth: Math.max(gridColumn.minWidth ?? 0, 130), width: Math.max(gridColumn.width ?? 0, 130)} : {}),
+            filterWidth,
             renderHeader: () => <FilterHeader key={filterInputs} column={column} title={column.title}
                                               value={filterValues[column.field]}
                                               onChange={value => changeFilter(column.field, value)}/>
         };
     }), [tableColumns, filtering, filterValues, filterInputs]);
+    // the widest content of each column seen in the view: the next pages may widen a column, not narrow it
+    const widest = useRef({});
+    const sizedColumns = useMemo(() => {
+        const key = `${startedBucketId}-${activeView?.id}`;
+        if (widest.current.key !== key)
+            widest.current = {key};
+        return gridColumns.map(column => {
+            const content = Math.max(widest.current[column.field] ?? MIN_WIDTH, contentWidth(column, rows, theme));
+            widest.current[column.field] = content;
+            return {
+                ...column,
+                width: layout?.widths?.[column.field]
+                    ?? Math.max(column.definedWidth ?? content, column.filterWidth ?? 0)
+            };
+        });
+    }, [gridColumns, rows, theme, startedBucketId, activeView?.id, layout]);
     // shown columns: the user's choice, else the view's (hidden columns of the columns definition)
     const visibility = useMemo(() => Object.fromEntries(tableColumns.map(column =>
         [column.field, !(layout?.hidden?.[column.field] ?? column.hidden === true)])), [tableColumns, layout]);
@@ -539,8 +598,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
             .sort((a, b) => a.position - b.position).map(entry => entry.field);
     }, [tableColumns, layout]);
 
-    const saveLayout = (order, shown) => {
-        const next = {order, hidden: Object.fromEntries(tableColumns.map(column => [column.field, shown[column.field] === false]))};
+    const saveLayout = (order, shown, widths = layout?.widths) => {
+        const next = {order, hidden: Object.fromEntries(tableColumns.map(column => [column.field, shown[column.field] === false])), widths};
         setBucketColumns(activeBucket.id, activeView.id, next);
         setLayout(next);
     };
@@ -1334,12 +1393,14 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 key={`${activeBucket.id}-${activeView.id}`}
                 apiRef={apiRef}
                 rows={rows}
-                columns={[actionsColumn, ...orderedFields.map(field => gridColumns.find(column => column.field === field))
+                columns={[actionsColumn, ...orderedFields.map(field => sizedColumns.find(column => column.field === field))
                     .filter(Boolean)]}
                 // also the grid's own column menu (Hide column, Manage columns) keeps the choice
                 columnVisibilityModel={visibility}
                 onColumnVisibilityModelChange={model => saveLayout(orderedFields,
                     Object.fromEntries(tableColumns.map(column => [column.field, model[column.field] !== false])))}
+                onColumnWidthChange={({colDef, width}) => tableColumns.some(column => column.field === colDef.field)
+                    && saveLayout(orderedFields, visibility, {...layout?.widths, [colDef.field]: Math.round(width)})}
                 getRowId={row => row[ID]}
                 rowCount={rowCount}
                 loading={loading}
