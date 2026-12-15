@@ -189,7 +189,8 @@ export default function ViewsTab() {
                 onRefresh={() => fetchViews()}
                 rowActions={[{title: 'Duplicate', icon: CloneIcon, onClick: cloneItem}]}
                 editable={{
-                    onRowAdd: newData =>
+                    // the added row goes into the list, so not before it is loaded
+                    onRowAdd: views == null ? undefined : newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, fieldsSpecification);
                             if (message != null) {

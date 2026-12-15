@@ -173,7 +173,8 @@ export default function ProjectsTab() {
                 ]}
                 deleteText='Delete this empty project?'
                 editable={{
-                    onRowAdd: newData =>
+                    // the added row goes into the list, so not before it is loaded
+                    onRowAdd: projects == null ? undefined : newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, projectSpecification);
                             if (message != null) {

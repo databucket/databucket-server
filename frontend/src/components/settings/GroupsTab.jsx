@@ -102,7 +102,8 @@ export default function GroupsTab() {
                 height='100vh'
                 onRefresh={() => fetchGroups()}
                 editable={{
-                    onRowAdd: newData =>
+                    // the added row goes into the list, so not before it is loaded
+                    onRowAdd: groups == null ? undefined : newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, fieldsSpecification);
                             if (message != null) {

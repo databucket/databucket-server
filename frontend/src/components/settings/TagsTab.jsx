@@ -85,7 +85,8 @@ export default function TagsTab() {
                 height='100vh'
                 onRefresh={() => fetchTags()}
                 editable={{
-                    onRowAdd: newData =>
+                    // the added row goes into the list, so not before it is loaded
+                    onRowAdd: tags == null ? undefined : newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, fieldsSpecification);
                             if (message != null) {

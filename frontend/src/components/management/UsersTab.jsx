@@ -142,7 +142,8 @@ export default function UsersTab() {
                     }
                 ]}
                 editable={{
-                    onRowAdd: newData =>
+                    // the added row goes into the list, so not before it is loaded
+                    onRowAdd: users == null ? undefined : newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, userSpecification);
                             if (message != null) {

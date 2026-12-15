@@ -132,7 +132,8 @@ export default function FiltersTab() {
                 onRefresh={() => fetchFilters()}
                 rowActions={[{title: 'Clone', icon: CloneIcon, onClick: cloneItem}]}
                 editable={{
-                    onRowAdd: newData =>
+                    // the added row goes into the list, so not before it is loaded
+                    onRowAdd: filters == null ? undefined : newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, fieldsSpecification);
                             if (message != null) {
