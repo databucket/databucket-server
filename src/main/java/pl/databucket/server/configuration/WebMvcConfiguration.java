@@ -35,6 +35,10 @@ public class WebMvcConfiguration implements WebMvcConfigurer {
                         if (requestedResource.exists() && requestedResource.isReadable()) {
 //                            System.out.println(">>>> 1 >>> resourcePath: " + resourcePath + " >>> location: " + location);
                             return requestedResource;
+                        } else if (resourcePath.startsWith("assets/")) {
+                            // a file of another version, asked for by a page opened before an upgrade: 404, not the
+                            // main page (the frontend then reloads itself)
+                            return null;
                         } else {
                             ClassPathResource resource = new ClassPathResource("/static/index.html");
 //                            System.out.println(">>>> 2 >>> resourcePath: " + resourcePath + " >>> location: " + location + " >>> exists: " + resource.exists());
