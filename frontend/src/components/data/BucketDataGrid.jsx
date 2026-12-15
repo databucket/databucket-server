@@ -257,7 +257,8 @@ const toGridColumn = column => {
         };
     switch (column.type) {
         case 'numeric':
-            return {...base, type: 'number', align: 'left', headerAlign: 'left'};
+            // the number as it is stored: the grid would group its digits and round it to 3 decimal places
+            return {...base, type: 'number', align: 'left', headerAlign: 'left', valueFormatter: value => value ?? ''};
         case 'boolean':
             return {...base, type: 'boolean'};
         case 'datetime':

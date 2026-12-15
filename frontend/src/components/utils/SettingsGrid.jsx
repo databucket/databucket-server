@@ -182,7 +182,9 @@ const DateTimeEditCell = ({id, field, value, hasFocus, column}) => {
             input.current?.focus();
     }, [hasFocus]);
     return (
-        <InputBase fullWidth type="datetime-local" inputRef={input} value={text} inputProps={{'aria-label': column.title}}
+        <InputBase fullWidth type="datetime-local" inputRef={input} value={text}
+                   // a year of 4 digits
+                   inputProps={{'aria-label': column.title, max: '9999-12-31T23:59'}}
                    onChange={event => {
                        setText(event.target.value);
                        apiRef.current.setEditCellValue({id, field,
@@ -647,8 +649,12 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     event.defaultMuiPrevented = true;
                     if (params.reason === 'enterKeyDown')
                         confirm();
-                    else if (params.reason === 'escapeKeyDown' && !working)
-                        close();
+                    else if (params.reason === 'escapeKeyDown') {
+                        // only the row: the dialog the table is in stays open
+                        event.stopPropagation();
+                        if (!working)
+                            close();
+                    }
                     // Tab in the last cell: on to Save
                     else if (params.reason === 'tabKeyDown')
                         apiRef.current.getRowElement(params.id)?.querySelector('button[aria-label="Save"]')?.focus();

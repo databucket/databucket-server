@@ -7,6 +7,9 @@ const INPUT_TYPES = {date: 'date', datetime: 'datetime-local', time: 'time', num
 // the formats of the native inputs
 const INPUT_FORMATS = {date: 'YYYY-MM-DD', datetime: 'YYYY-MM-DDTHH:mm:ss', time: 'HH:mm:ss'};
 
+// a year of 4 digits
+const INPUT_MAX = {date: '9999-12-31', datetime: '9999-12-31T23:59:59'};
+
 const isDate = value => value instanceof Date && !isNaN(value);
 
 // the value when it fits the type of the property, otherwise the one to start with
@@ -30,7 +33,10 @@ const fromText = (type, text) => {
         return text;
     if (text === '')
         return null;
-    return type === 'numeric' ? Number(text) : moment(text, INPUT_FORMATS[type]).toDate();
+    if (type === 'numeric')
+        return Number(text);
+    const date = moment(text, INPUT_FORMATS[type]).toDate();
+    return isDate(date) ? date : null;
 };
 
 // The value a task sets to a property, edited as the type of the property (its enum: lookup). Use it with the key of the
@@ -61,7 +67,7 @@ export default function ActionValueEditor({property, lookup, value, onChange}) {
     return (
         <InputBase fullWidth type={INPUT_TYPES[type] ?? 'text'} value={text} placeholder={type}
                    // with seconds; any number
-                   inputProps={{'aria-label': title, step: type === 'numeric' ? 'any' : 1}}
+                   inputProps={{'aria-label': title, step: type === 'numeric' ? 'any' : 1, max: INPUT_MAX[type]}}
                    onChange={event => {
                        setText(event.target.value);
                        onChange(fromText(type, event.target.value));
