@@ -77,16 +77,16 @@ dependencies {
     implementation 'io.jsonwebtoken:jjwt-api:0.13.0'
     runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.13.0'
     // the JSON of the tokens: own Jackson 3 serializers (security/jwt, META-INF/services), jjwt-jackson needs Jackson 2
-    implementation 'org.modelmapper:modelmapper:3.2.6'
+    implementation 'org.modelmapper:modelmapper:3.2.8'
     implementation 'com.lmax:disruptor:4.0.0'
-    implementation 'commons-io:commons-io:2.21.0'
+    implementation 'commons-io:commons-io:2.22.0'
     // MCP server for AI agents (/mcp); Spring AI 2.x is the line for Spring Boot 4
     implementation platform('org.springframework.ai:spring-ai-bom:2.1.0')
     implementation 'org.springframework.ai:spring-ai-starter-mcp-server-webmvc'
     // random test data (MCP generate_data)
     implementation 'net.datafaker:datafaker:2.7.0'
 
-    compileOnly 'org.projectlombok:lombok:1.18.44'
+    compileOnly 'org.projectlombok:lombok:1.18.48'
     annotationProcessor 'org.projectlombok:lombok'
 
     // Spock Framework + Groovy for testing
