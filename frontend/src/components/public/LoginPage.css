@@ -66,6 +66,26 @@
 .ProjectsList {
     width: 100%;
     overflow: auto;
+    /* at the end of the list the mouse wheel doesn't go on to the page */
+    overscroll-behavior: contain;
+}
+
+/* the choice of the project fits in the window: only the list is scrolled, not the page (except in a very low window) */
+.ContainerClass.ProjectsContainer {
+    box-sizing: border-box;
+    height: 100vh;
+    justify-content: flex-start;
+    padding-bottom: 2vh;
+}
+
+.ProjectsContainer > * {
+    flex-shrink: 0;
+}
+
+.ProjectsContainer > .PaperClass.ProjectsPaper {
+    flex-shrink: 1;
+    box-sizing: border-box;
+    min-height: clamp(320px, calc(88vh - 130px), 500px);
 }
 
 .LoginInputText {
