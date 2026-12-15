@@ -1,0 +1,441 @@
+import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import {DataGrid, GridRowModes, useGridApiContext, useGridApiRef} from '@mui/x-data-grid';
+import {Box, IconButton, InputAdornment, InputBase, TextField, Tooltip, Typography, useTheme} from '@mui/material';
+import {alpha, darken, lighten} from '@mui/material/styles';
+import Add from '@mui/icons-material/Add';
+import Check from '@mui/icons-material/Check';
+import Close from '@mui/icons-material/Close';
+import DeleteOutline from '@mui/icons-material/DeleteOutline';
+import Edit from '@mui/icons-material/Edit';
+import FilterList from '@mui/icons-material/FilterList';
+import Refresh from '@mui/icons-material/Refresh';
+import SearchIcon from '@mui/icons-material/Search';
+import {FilterHeader, hasFilter, parseNumberFilter} from '../data/GridColumnFilter';
+import {getTablePageSize, getTableState, setTablePageSize, setTableState} from '../../utils/ConfigurationStorage';
+import {
+    getPageSizeOptions,
+    getTableHeaderBackgroundColor,
+    getTableToolbarBackgroundColor
+} from '../../utils/MaterialTableHelper';
+import {selectCellText} from '../../utils/TableCellSelect';
+
+// PROTOTYPE: a table of Settings (all its rows are in the browser) in MUI X DataGrid instead of material-table. It takes
+// the same definitions: columns (StandardColumns: title, field, type, editable, lookup, render, editComponent, filtering,
+// searchable, sorting) and editable {onRowAdd, onRowUpdate, onRowDelete}, functions returning a promise; a rejected one
+// leaves the row as it is being edited. One row at a time is added, edited or deleted (the question is in the row).
+// Search, filters, sort and page are kept as useTableState keeps them, under the same key (tableKey).
+//
+// The rows are searched, filtered, sorted and paged here (the grid gets one page): the free grid filters one column only,
+// and a new row has to stay at the top whatever the sort is.
+
+const NEW_ID = '__new';
+const ACTIONS = '__actions';
+
+// the same pause after typing as in the other tables
+const SEARCH_DELAY = 700;
+
+const collator = new Intl.Collator(undefined, {numeric: true, sensitivity: 'base'});
+
+const isEmpty = value => value == null || value === '' || (Array.isArray(value) && value.length === 0);
+
+const isDate = column => column.type === 'datetime' || column.type === 'date';
+
+// what the user sees in a cell (for the search and the sort)
+const cellText = (column, row) => {
+    const value = row[column.field];
+    if (value == null)
+        return '';
+    if (column.lookup != null)
+        return String(column.lookup[value] ?? value);
+    if (isDate(column))
+        return new Date(value).toLocaleString();
+    return String(value);
+};
+
+const matchesSearch = (columns, row, text) => columns.some(column => column.searchable !== false
+    && cellText(column, row).toLowerCase().includes(text));
+
+const NUMBER_TESTS = {
+    '=': (a, b) => a === b,
+    '!=': (a, b) => a !== b,
+    '>': (a, b) => a > b,
+    '>=': (a, b) => a >= b,
+    '<': (a, b) => a < b,
+    '<=': (a, b) => a <= b
+};
+
+const matchesFilter = (column, row, filter) => {
+    if (isEmpty(filter))
+        return true;
+    const value = row[column.field];
+    if (column.lookup != null)
+        return filter.includes(String(value));
+    if (column.type === 'boolean')
+        return (value === true) === (filter === 'checked');
+    if (column.type === 'numeric') {
+        const {operator, number} = parseNumberFilter(filter);
+        const limit = parseFloat(number);
+        return isNaN(limit) || (value != null && NUMBER_TESTS[operator](Number(value), limit));
+    }
+    return cellText(column, row).toLowerCase().includes(String(filter).toLowerCase());
+};
+
+const compareRows = (column, a, b) => {
+    if (column.type === 'numeric' && column.lookup == null)
+        return (a[column.field] ?? -Infinity) - (b[column.field] ?? -Infinity) || 0;
+    if (isDate(column))
+        return (Date.parse(a[column.field]) || 0) - (Date.parse(b[column.field]) || 0);
+    return collator.compare(cellText(column, a), cellText(column, b));
+};
+
+const rowColor = (theme, amount) => theme.palette.mode === 'light'
+    ? darken(theme.palette.background.default, amount)
+    : lighten(theme.palette.background.default, amount);
+
+// the text field of an edited row; its name is the title of the column
+const TextEditCell = ({id, field, value, hasFocus, title}) => {
+    const apiRef = useGridApiContext();
+    const input = useRef(null);
+    // a state of its own: the value comes back from the grid later, which would move the cursor
+    const [text, setText] = useState(value ?? '');
+    useLayoutEffect(() => {
+        if (hasFocus)
+            input.current?.focus();
+    }, [hasFocus]);
+    return (
+        <InputBase fullWidth inputRef={input} value={text} placeholder={title} inputProps={{'aria-label': title}}
+                   onChange={event => {
+                       setText(event.target.value);
+                       apiRef.current.setEditCellValue({id, field, value: event.target.value});
+                   }}
+                   sx={{px: 1, fontSize: 'inherit', height: '100%'}}/>
+    );
+};
+
+// an editor of the column definition (editComponent), e.g. the dialog "Select buckets". Keys pressed in its dialog don't
+// reach the grid (Enter would save the row, Escape cancel it)
+const CustomEditCell = ({id, field, row, value, column}) => {
+    const apiRef = useGridApiContext();
+    const rowData = {...row, ...apiRef.current.getRowWithUpdatedValues(id, field), [field]: value};
+    return (
+        <Box sx={{px: 1}} onKeyDown={event => event.stopPropagation()}>
+            {column.editComponent({
+                rowData,
+                value,
+                columnDef: column,
+                onChange: newValue => apiRef.current.setEditCellValue({id, field, value: newValue})
+            })}
+        </Box>
+    );
+};
+
+const ActionButton = ({title, icon: Icon, ...props}) => (
+    <Tooltip title={title}>
+        <span>
+            <IconButton size="small" aria-label={title} {...props}><Icon fontSize="small"/></IconButton>
+        </span>
+    </Tooltip>
+);
+
+const columnWidth = column => {
+    if (column.field === 'id')
+        return {width: 80};
+    if (isDate(column))
+        return {width: 165};
+    if (column.field === 'description')
+        return {flex: 2, minWidth: 180};
+    // wide enough for its title and the sort arrow
+    return {flex: 1, minWidth: Math.max(110, 30 + 7.2 * column.title.length)};
+};
+
+export default function SettingsGrid({title, tableKey, columns, data, editable = {}, onRefresh, height}) {
+
+    const theme = useTheme();
+    const apiRef = useGridApiRef();
+    const [saved] = useState(() => getTableState(tableKey));
+    const save = changes => setTableState(tableKey, changes);
+
+    const [search, setSearch] = useState(saved.searchText ?? '');
+    const [appliedSearch, setAppliedSearch] = useState(saved.searchText ?? '');
+    const [filtering, setFiltering] = useState(saved.filtering === true);
+    const [filters, setFilters] = useState(saved.filters ?? {});
+    // {colId: index of the column, ord: 'asc' / 'desc'} or null, as material-table gives it
+    const [order, setOrder] = useState(saved.order ?? null);
+    const [page, setPage] = useState(saved.page ?? 0);
+    const [pageSize, setPageSize] = useState(() => getTablePageSize(tableKey));
+
+    // the row being added, edited or deleted: {id, type: 'add' / 'edit' / 'delete'}
+    const [active, setActive] = useState(null);
+    const [newRow, setNewRow] = useState(null);
+    const [working, setWorking] = useState(false);
+    // the edited row for the grid; a closed one is left without taking its values over (the rows come from data)
+    const [rowModesModel, setRowModesModel] = useState({});
+
+    const changePage = newPage => {
+        setPage(newPage);
+        save({page: newPage});
+    };
+
+    // search after a pause in typing
+    useEffect(() => {
+        if (search === appliedSearch)
+            return;
+        const timer = setTimeout(() => {
+            setAppliedSearch(search);
+            save({searchText: search});
+            changePage(0);
+        }, SEARCH_DELAY);
+        return () => clearTimeout(timer);
+    }, [search, appliedSearch]);
+
+    const changeFilter = (field, value) => {
+        const newFilters = {...filters, [field]: value};
+        setFilters(newFilters);
+        save({filters: newFilters});
+        changePage(0);
+    };
+
+    // off: the filters are cleared
+    const toggleFiltering = () => {
+        if (filtering) {
+            setFilters({});
+            save({filtering: false, filters: {}});
+            changePage(0);
+        } else
+            save({filtering: true});
+        setFiltering(!filtering);
+    };
+
+    const filtered = filtering && Object.values(filters).some(value => !isEmpty(value));
+
+    const matching = useMemo(() => {
+        const text = appliedSearch.trim().toLowerCase();
+        const rows = data.filter(row => (text === '' || matchesSearch(columns, row, text))
+            && (!filtering || columns.filter(hasFilter).every(column => matchesFilter(column, row, filters[column.field]))));
+        const sorted = order != null ? columns[order.colId] : null;
+        if (sorted != null)
+            rows.sort((a, b) => order.ord === 'desc' ? compareRows(sorted, b, a) : compareRows(sorted, a, b));
+        return rows;
+    }, [data, columns, appliedSearch, filtering, filters, order]);
+
+    // rows may have been removed since the page was shown: the last existing page
+    const shownPage = Math.min(page, Math.max(0, Math.ceil(matching.length / pageSize) - 1));
+    // the same objects while nothing changes: the grid applies a new one again, which undid a change of the page
+    const paginationModel = useMemo(() => ({page: shownPage, pageSize}), [shownPage, pageSize]);
+    const sortField = order != null ? columns[order.colId]?.field : null;
+    const sortModel = useMemo(() => sortField != null ? [{field: sortField, sort: order.ord}] : [],
+        [sortField, order?.ord]);
+    const pageRows = matching.slice(shownPage * pageSize, (shownPage + 1) * pageSize);
+    // the edited row stays shown also when the search, a filter or the sort would take it away
+    if (active != null && active.type !== 'add' && !pageRows.some(row => row.id === active.id)) {
+        const row = data.find(item => item.id === active.id);
+        if (row != null)
+            pageRows.unshift(row);
+    }
+    const rows = newRow != null ? [newRow, ...pageRows] : pageRows;
+
+    const editableOnAdd = column => column.editable !== 'never' && column.editable !== 'onUpdate';
+    const editableOnUpdate = column => column.editable !== 'never' && column.editable !== 'onAdd';
+    const firstField = isEditable => columns.find(column => isEditable(column) && column.editComponent == null)?.field;
+
+    const open = (id, type, isEditable) => {
+        setActive({id, type});
+        if (isEditable != null)
+            setRowModesModel({[id]: {mode: GridRowModes.Edit, fieldToFocus: firstField(isEditable)}});
+    };
+
+    const add = () => {
+        const row = {id: NEW_ID};
+        columns.forEach(column => {
+            if (column.initialEditValue !== undefined)
+                row[column.field] = column.initialEditValue;
+        });
+        setNewRow(row);
+        open(NEW_ID, 'add', editableOnAdd);
+        apiRef.current?.scrollToIndexes({rowIndex: 0});
+    };
+
+    const close = () => {
+        setRowModesModel(active?.type === 'edit'
+            ? {[active.id]: {mode: GridRowModes.View, ignoreModifications: true}} : {});
+        setActive(null);
+        setNewRow(null);
+    };
+
+    // runs the action of the row; refused (the tab has shown why): the row stays as it is
+    const run = async action => {
+        if (working)
+            return;
+        setWorking(true);
+        try {
+            await action();
+            close();
+        } catch (error) {
+            if (error != null)
+                console.error(error);
+        } finally {
+            setWorking(false);
+        }
+    };
+
+    const confirm = () => run(() => {
+        if (active.type === 'delete')
+            return editable.onRowDelete(data.find(row => row.id === active.id));
+        const values = {...apiRef.current.getRowWithUpdatedValues(active.id, firstField(() => true))};
+        if (active.type === 'add') {
+            delete values.id;
+            return editable.onRowAdd(values);
+        }
+        return editable.onRowUpdate(values, data.find(row => row.id === active.id));
+    });
+
+    const deleting = active?.type === 'delete' ? active.id : null;
+
+    const gridColumns = columns.map((column, index) => ({
+        field: column.field,
+        headerName: column.title,
+        ...columnWidth(column),
+        sortable: column.sorting !== false,
+        editable: active?.type === 'add' ? editableOnAdd(column) : editableOnUpdate(column),
+        // the question of a deleted row takes the place of its values
+        colSpan: (value, row) => index === 0 && row.id === deleting ? columns.length : 1,
+        renderHeader: () => filtering
+            ? <FilterHeader column={column} title={column.title} value={filters[column.field]}
+                            onChange={value => changeFilter(column.field, value)}/>
+            : <span className="MuiDataGrid-columnHeaderTitle">{column.title}</span>,
+        renderCell: ({row}) => {
+            if (row.id === deleting)
+                return index === 0 ? 'Are you sure you want to delete this row?' : null;
+            if (row.id === NEW_ID)
+                return null;
+            return column.render != null ? column.render(row) : cellText(column, row);
+        },
+        renderEditCell: params => column.editComponent != null
+            ? <CustomEditCell {...params} column={column}/>
+            : <TextEditCell {...params} title={column.title}/>
+    }));
+
+    const actionsColumn = {
+        field: ACTIONS,
+        headerName: 'Actions',
+        width: 90,
+        sortable: false,
+        renderHeader: () => <span className="MuiDataGrid-columnHeaderTitle">Actions</span>,
+        renderCell: ({row}) => active?.id === row.id
+            ? <>
+                <ActionButton title="Save" icon={Check} disabled={working} onClick={confirm}/>
+                <ActionButton title="Cancel" icon={Close} disabled={working} onClick={close}/>
+            </>
+            : <>
+                {editable.onRowUpdate != null &&
+                    <ActionButton title="Edit" icon={Edit} disabled={active != null}
+                                  onClick={() => open(row.id, 'edit', editableOnUpdate)}/>}
+                {editable.onRowDelete != null &&
+                    <ActionButton title="Delete" icon={DeleteOutline} disabled={active != null}
+                                  onClick={() => open(row.id, 'delete')}/>}
+            </>
+    };
+
+    return (
+        <Box sx={{height, display: 'flex', flexDirection: 'column'}}>
+            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: 64, flexShrink: 0, pl: 3, pr: 1,
+                backgroundColor: getTableToolbarBackgroundColor(theme)}}>
+                <Typography variant="h6" noWrap>{title}</Typography>
+                <Box sx={{flexGrow: 1}}/>
+                <TextField size="small" variant="standard" placeholder="Search" value={search}
+                           onChange={event => setSearch(event.target.value)} sx={{width: 250}}
+                           inputProps={{'aria-label': 'Search'}}
+                           InputProps={{
+                               startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small"/></InputAdornment>,
+                               endAdornment: <InputAdornment position="end">
+                                   <ActionButton title="Clear Search" icon={Close} disabled={search === ''}
+                                                 onClick={() => setSearch('')}/>
+                               </InputAdornment>
+                           }}/>
+                {editable.onRowAdd != null &&
+                    <Tooltip title="Add">
+                        <span><IconButton aria-label="Add" disabled={active != null} onClick={add}><Add/></IconButton></span>
+                    </Tooltip>}
+                {onRefresh != null &&
+                    <Tooltip title="Refresh">
+                        <IconButton aria-label="Refresh" onClick={onRefresh}><Refresh/></IconButton>
+                    </Tooltip>}
+                <Tooltip title="Enable/disable filter">
+                    <IconButton aria-label="Enable/disable filter" onClick={toggleFiltering}>
+                        <FilterList color={filtered ? 'secondary' : undefined}/>
+                    </IconButton>
+                </Tooltip>
+            </Box>
+            <DataGrid
+                apiRef={apiRef}
+                rows={rows}
+                columns={[...gridColumns, actionsColumn]}
+                density="compact"
+                columnHeaderHeight={filtering ? 100 : 56}
+                editMode="row"
+                rowModesModel={rowModesModel}
+                // the row is edited until Save or Cancel, not until a click elsewhere; Enter saves, Escape cancels
+                onRowModesModelChange={() => undefined}
+                onRowEditStart={(params, event) => event.defaultMuiPrevented = true}
+                onRowEditStop={(params, event) => {
+                    event.defaultMuiPrevented = true;
+                    if (params.reason === 'enterKeyDown')
+                        confirm();
+                    else if (params.reason === 'escapeKeyDown' && !working)
+                        close();
+                }}
+                // a double click selects the text of a cell, ready to copy
+                onCellDoubleClick={(params, event) => params.field !== ACTIONS && selectCellText(event)}
+                paginationMode="server"
+                rowCount={matching.length}
+                paginationModel={paginationModel}
+                onPaginationModelChange={model => {
+                    if (model.pageSize !== pageSize) {
+                        setPageSize(model.pageSize);
+                        setTablePageSize(tableKey, model.pageSize);
+                    }
+                    if (model.page !== shownPage)
+                        changePage(model.page);
+                }}
+                pageSizeOptions={getPageSizeOptions()}
+                slotProps={{basePagination: {material: {showFirstButton: true, showLastButton: true}}}}
+                sortingMode="server"
+                sortModel={sortModel}
+                onSortModelChange={([sorted]) => {
+                    const newOrder = sorted != null
+                        ? {colId: columns.findIndex(column => column.field === sorted.field), ord: sorted.sort} : null;
+                    setOrder(newOrder);
+                    save({order: newOrder});
+                    changePage(0);
+                }}
+                disableColumnFilter
+                disableColumnMenu
+                disableRowSelectionOnClick
+                localeText={{noRowsLabel: 'No records to display'}}
+                getRowClassName={params => [
+                    params.indexRelativeToCurrentPage % 2 === 1 ? 'row-odd' : 'row-even',
+                    params.id === active?.id ? 'row-active' : ''
+                ].join(' ')}
+                sx={{
+                    flexGrow: 1,
+                    minHeight: 0,
+                    border: 0,
+                    borderRadius: 0,
+                    colorScheme: theme.palette.mode,
+                    '--DataGrid-containerBackground': getTableHeaderBackgroundColor(theme),
+                    '& .MuiDataGrid-columnHeader': {backgroundColor: getTableHeaderBackgroundColor(theme)},
+                    '& .MuiDataGrid-columnHeaderTitleContainerContent': {flex: 1, minWidth: 0},
+                    '& .row-odd': {backgroundColor: rowColor(theme, 0.04)},
+                    '& .row-even': {backgroundColor: rowColor(theme, 0.02)},
+                    '& .row-odd:hover, & .row-even:hover': {backgroundColor: rowColor(theme, 0.08)},
+                    '& .row-active': {
+                        backgroundImage: `linear-gradient(${alpha(theme.palette.secondary.main, 0.08)}, ${alpha(theme.palette.secondary.main, 0.08)})`,
+                        boxShadow: `inset 3px 0 0 ${theme.palette.secondary.main}`
+                    },
+                    // the grid paints the cells of an edited row itself
+                    '& .row-active .MuiDataGrid-cell': {backgroundColor: 'transparent', boxShadow: 'none'}
+                }}
+            />
+        </Box>
+    );
+}

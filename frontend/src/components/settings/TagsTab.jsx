@@ -1,18 +1,9 @@
-import MaterialTable from '@material-table/core';
-import React, {useContext, useEffect, useState} from "react";
+import React, {useContext, useEffect, useMemo, useState} from "react";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import useTableState from "../../utils/TableState";
-import {selectCellText} from "../../utils/TableCellSelect";
-import {Refresh} from "@mui/icons-material";
-import {useTheme} from "@mui/material";
 import {
     getDeleteOptions,
-    getPageSizeOptions,
     getPostOptions,
-    getPutOptions,
-    getSettingsTableHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
+    getPutOptions
 } from "../../utils/MaterialTableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {
@@ -38,14 +29,13 @@ import {getTagMapper} from "../../utils/NullValueMappers";
 import ClassesContext from "../../context/classes/ClassesContext";
 import TagsContext from "../../context/tags/TagsContext";
 import {getBaseUrl} from "../../utils/UrlBuilder";
-import TableContainer from "../utils/TableContainer";
+import SettingsGrid from "../utils/SettingsGrid";
+
+const NO_TAGS = [];
 
 export default function TagsTab() {
 
-    const theme = useTheme();
-    const tableRef = React.createRef();
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const tableState = useTableState(getProjectTableKey('settings-tags'));
     const tagsContext = useContext(TagsContext);
     const {tags, fetchTags, addTag, editTag, removeTag} = tagsContext;
     const bucketsContext = useContext(BucketsContext);
@@ -73,63 +63,27 @@ export default function TagsTab() {
             fetchBuckets();
     }, [buckets, fetchBuckets]);
 
+    const columns = useMemo(() => [
+        getColumnId(),
+        getColumnName(),
+        getColumnDescription(),
+        getColumnBuckets(buckets, 'Available for buckets'),
+        getColumnClasses(classes, 'Available by classes'),
+        getColumnCreatedBy(),
+        getColumnCreatedAt(),
+        getColumnModifiedBy(),
+        getColumnModifiedAt()
+    ], [buckets, classes]);
+
     return (
-        <div onDoubleClick={selectCellText}>
-            <MaterialTable
+        <div>
+            <SettingsGrid
                 title='Tags'
-                tableRef={tableRef}
-                columns={tableState.columns([
-                    getColumnId(),
-                    getColumnName(),
-                    getColumnDescription(),
-                    getColumnBuckets(buckets, 'Available for buckets'),
-                    getColumnClasses(classes, 'Available by classes'),
-                    getColumnCreatedBy(),
-                    getColumnCreatedAt(),
-                    getColumnModifiedBy(),
-                    getColumnModifiedAt()
-                ])}
-                data={tableState.data(tags != null ? tags : [])}
-                key={tableState.key}
-                {...tableState.callbacks}
-                options={{
-                    ...tableState.options,
-                    pageSizeOptions: getPageSizeOptions(),
-                    paginationType: 'stepped',
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 1,
-                    search: true,
-                    filtering: tableState.filtering,
-                    debounceInterval: 700,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    cellStyle: {whiteSpace: 'nowrap'},
-                    maxBodyHeight: getSettingsTableHeight(),
-                    minBodyHeight: getSettingsTableHeight(),
-                    rowStyle: rowData => ({backgroundColor: getTableRowBackgroundColor(rowData, theme)})
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-                actions={[
-                    {
-                        icon: () => <Refresh/>,
-                        tooltip: 'Refresh',
-                        isFreeAction: true,
-                        onClick: () => fetchTags()
-                    },
-                    {
-                        icon: tableState.filterIcon,
-                        tooltip: 'Enable/disable filter',
-                        isFreeAction: true,
-                        onClick: tableState.toggleFiltering
-                    }
-                ]}
+                tableKey={getProjectTableKey('settings-tags')}
+                columns={columns}
+                data={tags ?? NO_TAGS}
+                height='100vh'
+                onRefresh={() => fetchTags()}
                 editable={{
                     onRowAdd: newData =>
                         new Promise((resolve, reject) => {
