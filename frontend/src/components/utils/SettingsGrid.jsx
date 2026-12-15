@@ -44,7 +44,7 @@ import {selectCellText} from '../../utils/TableCellSelect';
 // to id): its rows can be dragged onto another one; isWarning(row): a tinted row.
 //
 // actionsIn: where the actions of a row are: 'column' (the last one), 'hover' (over the right end of the row under the mouse,
-// as in Gmail) or 'toolbar' (next to the title, of the row selected with a click or Space; Escape unselects it). Save and
+// as in Gmail), 'hover-left' (the same over its left end, also Save and Cancel) or 'toolbar' (next to the title, of the row selected with a click or Space; Escape unselects it). Save and
 // Cancel of an edited or deleted row are always in the row.
 //
 // data: null while it is loading - no rows yet, and none can be added (an added row goes into the loaded list).
@@ -74,6 +74,14 @@ const HOVER_ACTIONS = {
         opacity: 1
     },
     '@media (hover: none)': {'& .hover-actions': {opacity: 1}}
+};
+
+// the same at the left end; Save and Cancel only as wide as the first column (Id), so that they don't cover an editor
+const HOVER_ACTIONS_LEFT = {
+    [`& [data-field="${ACTIONS}"]`]: {position: 'sticky', left: 0, right: 'auto', zIndex: 1},
+    // 3px: the line of an edited row
+    '& .hover-actions': {left: '3px', right: 'auto', pl: 0.5, pr: 5, maskImage: 'linear-gradient(270deg, transparent, #000 32px)'},
+    '& .row-active .hover-actions': {pr: 1, maskImage: 'none'}
 };
 const NO_ROWS = [];
 
@@ -322,6 +330,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                                          paging = true, searchable = true, filterable = true, onMoveRow, isWarning, actionsIn = 'column'}) {
 
     const inColumn = actionsIn === 'column';
+    const atLeft = actionsIn === 'hover-left';
     const [selectedId, setSelectedId] = useState(null);
 
     const theme = useTheme();
@@ -577,7 +586,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
             : <span className="MuiDataGrid-columnHeaderTitle">{headerTitle(column)}</span>,
         renderCell: ({row: shownRow}) => {
             if (shownRow.id === deleting)
-                return index === 0 ? deleteText : null;
+                return index !== 0 ? null : atLeft ? <Box component="span" sx={{pl: 9}}>{deleteText}</Box> : deleteText;
             // a value without an editor, set by the editor of another column
             const isSet = shownRow.id === active?.id && otherValues?.[column.field] !== undefined;
             if (shownRow.id === NEW_ID && !isSet)
@@ -678,7 +687,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
             <DataGrid
                 apiRef={apiRef}
                 rows={rows}
-                columns={[...gridColumns, actionsColumn]}
+                columns={atLeft ? [actionsColumn, ...gridColumns] : [...gridColumns, actionsColumn]}
                 density="compact"
                 columnHeaderHeight={filtering ? 100 : 56}
                 editMode="row"
@@ -791,6 +800,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                         backgroundColor: 'inherit', backgroundImage: 'inherit'
                     },
                     ...(!inColumn && HOVER_ACTIONS),
+                    ...(atLeft && {...HOVER_ACTIONS_LEFT, '& .hover-actions': {...HOVER_ACTIONS['& .hover-actions'], ...HOVER_ACTIONS_LEFT['& .hover-actions']}}),
                     // the row is selected, so a clicked cell needs no frame; the keyboard still shows where it is
                     ...(actionsIn === 'toolbar' && {
                         '& .MuiDataGrid-cell:not(.MuiDataGrid-cell--editing):focus:not(:focus-visible)': {outline: 'none'}
