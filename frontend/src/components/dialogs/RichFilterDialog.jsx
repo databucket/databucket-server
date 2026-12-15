@@ -186,7 +186,10 @@ export default function RichFilterDialog(props) {
             const properties = getClassProperties();
             const config = createConfig(properties, bucketTags, accessContext.users, accessContext.enums, theme);
             const disabledRulesLogic = makeRulesDisabled(props.activeLogic);
-            if (Object.keys(state.tree).length === 0) {
+            // the rules kept from the last time are shown only while they are the active ones: another view (or rules
+            // changed without Apply) would leave rules in the dialog that aren't the filter of the table
+            const sameRules = JSON.stringify(state.logic ?? null) === JSON.stringify(props.activeLogic ?? null);
+            if (Object.keys(state.tree).length === 0 || !sameRules) {
                 let tree = QbUtils.checkTree(getInitialTree(disabledRulesLogic, null, config), config);
                 setState({
                     ...state,
