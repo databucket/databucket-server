@@ -184,7 +184,8 @@ export default function FiltersTab() {
                     }
                 ]}
                 editable={{
-                    onRowAdd: newData =>
+                    // the added row goes into the list, so not before it is loaded
+                    onRowAdd: filters == null ? undefined : newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, fieldsSpecification);
                             if (message != null) {

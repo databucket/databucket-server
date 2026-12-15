@@ -231,7 +231,8 @@ export default function ProjectsTab() {
                     }
                 ]}
                 editable={{
-                    onRowAdd: newData =>
+                    // the added row goes into the list, so not before it is loaded
+                    onRowAdd: projects == null ? undefined : newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, projectSpecification);
                             if (message != null) {

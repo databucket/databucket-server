@@ -339,7 +339,8 @@ export default function JobsTab() {
                     }
                 ]}
                 editable={{
-                    onRowAdd: newData => save(newData, true),
+                    // the added row goes into the list, so not before it is loaded
+                    onRowAdd: schedules == null ? undefined : newData => save(newData, true),
                     onRowUpdate: (newData, oldData) => {
                         if (!isItemChanged(oldData, newData, changeableFields)) {
                             setMessageBox({open: true, severity: 'info', title: 'Nothing changed', message: ''});
