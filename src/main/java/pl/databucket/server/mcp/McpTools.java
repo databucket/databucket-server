@@ -56,7 +56,7 @@ public class McpTools {
             + "[left, operator, right], e.g. [\"$.city\", \"==\", \"Paris\"], or {\"or\": [rule, ...]}, {\"and\": [...]}, "
             + "{\"!\": rule}. Left: a property path ($.name, $.address.city) or a field (id, tagId, owner, reserved, "
             + "createdBy, createdAt, modifiedBy, modifiedAt). Operators: ==, !=, >, >=, <, <=, in, !in (right: a list), "
-            + "is, is not (right: null), like, !like (% and _), similar, !similar, ~, !~, ~*, !~* (regular expressions). "
+            + "is, is not (right: null), like, !like (% and _), ilike, !ilike (like, ignoring case), similar, !similar, ~, !~, ~*, !~* (regular expressions). "
             + "Values: \"@currentUser\" = the signed-in user; \"@now\", \"@now-2h\", \"@now+1d\" (s, m, h, d, w) = "
             + "the current moment, e.g. [\"modifiedAt\", \"<\", \"@now-1d\"]. Empty or missing: all rows.";
     private static final String LOGIC = "Instead of or next to 'rules': a JsonLogic expression, e.g. "
