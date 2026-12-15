@@ -947,8 +947,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
     };
 
     // one request for all the selected rows; the server answers e.g. "Modified 3 data row(s)"
-    const changeSelected = (selected, options, describe) => whenLeaving(() =>
-        fetch(getDataByIdUrl(activeBucket, selected.map(row => row[ID]).join(',')), options)
+    // query: the parameters of the URL
+    const changeSelected = (selected, options, describe, query = '') => whenLeaving(() =>
+        fetch(getDataByIdUrl(activeBucket, selected.map(row => row[ID]).join(',')) + query, options)
             .then(handleErrors)
             .then(result => {
                 const message = result.message ?? '';
@@ -963,12 +964,35 @@ export default function BucketDataGrid({onSwitchToTable}) {
         (count, selected) => count === selected ? `Reserved ${count} data row(s)`
             : `Reserved ${count} of ${selected} data rows, the others are already reserved`);
 
-    const releaseSelected = () => changeSelected(selectedRows(), getPatchOptions({reserved: false}));
+    // delete, tag or release rows. Those reserved by someone else are in use (e.g. by a test): the dialog says whose they
+    // are and lets the user leave them out; the reservations are read now, the page may have been loaded long ago
+    const askAboutRows = (type, selected) => currentReservations(selected.map(row => row[ID]))
+        .then(current => {
+            const others = selected.filter(row => isReservedByOther(current[row[ID]] ?? row))
+                .map(row => ({id: row[ID], owner: (current[row[ID]] ?? row)[OWNER]}));
+            if (type === 'release' && others.length === 0)
+                changeRows(type, selected, null, true);
+            else
+                setSelectionDialog({type, rows: selected, others});
+        })
+        .catch(showError);
 
-    const onSelectionDialogConfirm = tagId => {
-        const {type, rows: selected} = selectionDialog;
+    // skipOthers: rows reserved by someone else stay as they are (also one reserved just now)
+    const changeRows = (type, selected, tagId, skipOthers) => {
+        const describe = verb => (count, all) => `${verb} ${count} data row(s)`
+            + (count < all ? `, ${all - count} not: reserved by someone else or deleted in the meantime` : '');
+        if (type === 'delete')
+            changeSelected(selected, getDeleteOptions(), describe('Removed'), skipOthers ? '?skipReservedByOthers=true' : '');
+        else
+            changeSelected(selected, getPatchOptions({...(type === 'tag' ? {tagId} : {reserved: false}),
+                skipReservedByOthers: skipOthers}), describe(type === 'tag' ? 'Modified' : 'Released'));
+    };
+
+    const onSelectionDialogConfirm = (tagId, withOthers) => {
+        const {type, rows: selected, others} = selectionDialog;
         setSelectionDialog(null);
-        changeSelected(selected, type === 'delete' ? getDeleteOptions() : getPatchOptions({tagId}));
+        changeRows(type, withOthers ? selected : selected.filter(row => !others.some(other => other.id === row[ID])),
+            tagId, !withOthers);
     };
 
     // --- new rows (Add, as in the classic table): filled in the cells, saved with the other changes
@@ -1060,7 +1084,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
         isFeatureEnabled(FEATURE_DUPLICATE, activeView) &&
         {key: 'duplicate', label: 'Duplicate data', icon: DuplicateIcon, onClick: duplicate},
         isFeatureEnabled(FEATURE_REMOVAL, activeView) &&
-        {key: 'delete', label: 'Delete', icon: Delete, onClick: row => setSelectionDialog({type: 'delete', rows: [row]})}
+        {key: 'delete', label: 'Delete', icon: Delete, onClick: row => askAboutRows('delete', [row])}
     ].filter(Boolean);
 
     // a row reserved by someone else: edited only after the user confirms it
@@ -1277,7 +1301,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                         </Tooltip>
                         {modifying && bucketTags.length > 0 &&
                             <Tooltip title="Set tag">
-                                <IconButton size="small" onClick={() => setSelectionDialog({type: 'tag', rows: selectedRows()})}>
+                                <IconButton size="small" onClick={() => askAboutRows('tag', selectedRows())}>
                                     <LocalOffer fontSize="small"/>
                                 </IconButton>
                             </Tooltip>}
@@ -1287,12 +1311,12 @@ export default function BucketDataGrid({onSwitchToTable}) {
                                     <IconButton size="small" onClick={reserveSelected}><Lock fontSize="small"/></IconButton>
                                 </Tooltip>
                                 <Tooltip title="Release">
-                                    <IconButton size="small" onClick={releaseSelected}><LockOpen fontSize="small"/></IconButton>
+                                    <IconButton size="small" onClick={() => askAboutRows('release', selectedRows())}><LockOpen fontSize="small"/></IconButton>
                                 </Tooltip>
                             </>}
                         {isFeatureEnabled(FEATURE_REMOVAL, activeView) &&
                             <Tooltip title="Delete">
-                                <IconButton size="small" onClick={() => setSelectionDialog({type: 'delete', rows: selectedRows()})}>
+                                <IconButton size="small" onClick={() => askAboutRows('delete', selectedRows())}>
                                     <Delete fontSize="small"/>
                                 </IconButton>
                             </Tooltip>}

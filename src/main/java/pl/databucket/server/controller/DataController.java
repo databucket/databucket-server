@@ -381,7 +381,9 @@ public class DataController {
             @Parameter(description = BUCKET_NAME, required = true)
             @PathVariable String bucketName,
             @Parameter(description = IDS, example = "1,2,3", required = true)
-            @PathVariable List<Long> ids) {
+            @PathVariable List<Long> ids,
+            @Parameter(description = "True leaves out the rows reserved by someone else (in use, e.g. by a test); the number of removed rows tells how many were deleted")
+            @RequestParam(required = false, defaultValue = "false") boolean skipReservedByOthers) {
 
         Bucket bucket = bucketService.getBucket(bucketName);
         if (bucket == null)
@@ -390,7 +392,8 @@ public class DataController {
         try {
             User user = userService.getCurrentUser();
             if (bucketService.hasUserAccessToBucket(bucket, user)) {
-                int count = dataService.deleteDataByIds(user, bucket, ids);
+                int count = skipReservedByOthers ? dataService.deleteDataByIdsNotReservedByOthers(user, bucket, ids)
+                        : dataService.deleteDataByIds(user, bucket, ids);
                 return new ResponseEntity<>(new MessageResponse("Removed " + count + " data row(s)"), HttpStatus.OK);
             } else
                 return exceptionFormatter.customException(new NoAccessToBucketException(bucketName), HttpStatus.NOT_FOUND);

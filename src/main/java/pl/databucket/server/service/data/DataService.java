@@ -18,6 +18,8 @@ import pl.databucket.server.dto.CustomColumnDto;
 import pl.databucket.server.dto.DataCreateDTO;
 import pl.databucket.server.dto.DataDTO;
 import pl.databucket.server.dto.DataModifyDTO;
+import pl.databucket.server.dto.DataRemoveDTO;
+import pl.databucket.server.exception.InvalidRuleException;
 import pl.databucket.server.entity.Bucket;
 import pl.databucket.server.entity.User;
 import pl.databucket.server.exception.DataNotFoundException;
@@ -345,6 +347,15 @@ public class DataService {
         int count = jdbcTemplate.update(query.toString(logger, paramMap), paramMap);
         AuditLog.log("data.delete", "bucket={} count={}", bucket.getName(), count);
         return count;
+    }
+
+    /** Deletes the rows except those reserved by someone else (in use, e.g. by a test). */
+    public int deleteDataByIdsNotReservedByOthers(User user, Bucket bucket, List<Long> dataIds) throws UnknownColumnException, InvalidRuleException {
+        LogicFilter filter = LogicFilter.of(user.getUsername(), new DataRemoveDTO());
+        filter.require(COL.DATA_ID, Operator.in, dataIds);
+        filter.requireAny(new Object[]{COL.RESERVED, Operator.equal, false},
+                new Object[]{COL.RESERVED_BY, Operator.equal, user.getUsername()});
+        return deleteDataByRules(user, bucket, filter);
     }
 
     public int deleteDataByRules(User user, Bucket bucket, LogicFilter queryRule) throws UnknownColumnException {
