@@ -319,8 +319,8 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
     const [selectedId, setSelectedId] = useState(null);
 
     const theme = useTheme();
-    // Save and Cancel: the orange of the light theme is too pale on the blue row
-    const confirmStyle = theme.palette.mode === 'dark' ? undefined : {color: '#bf5000'};
+    // the icons of the actions: orange is too pale in the light theme
+    const actionColor = theme.palette.mode === 'dark' ? 'secondary' : 'primary';
     // the selected and the edited row: the dark theme needs more of the colour to stand out
     const selectedTint = alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.28 : 0.2);
     const apiRef = useGridApiRef();
@@ -594,23 +594,23 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     : <TextEditCell {...params} column={column}/>
     }));
 
-    const rowButtons = (row, afterEdit, color) => rowActions.filter(action => (action.afterEdit === true) === afterEdit)
-        .map(action => <ActionButton key={action.title} title={action.title} icon={action.icon} disabled={active != null} color={color}
+    const rowButtons = (row, afterEdit) => rowActions.filter(action => (action.afterEdit === true) === afterEdit)
+        .map(action => <ActionButton key={action.title} title={action.title} icon={action.icon} disabled={active != null} color={actionColor}
                                      onClick={event => action.onClick(row, event)}/>);
 
     const confirmButtons = <>
-        <ActionButton title="Save" icon={Check} color="secondary" sx={confirmStyle} disabled={working} onClick={confirm}/>
-        <ActionButton title="Cancel" icon={Close} color="secondary" sx={confirmStyle} disabled={working} onClick={close}/>
+        <ActionButton title="Save" icon={Check} color={actionColor} disabled={working} onClick={confirm}/>
+        <ActionButton title="Cancel" icon={Close} color={actionColor} disabled={working} onClick={close}/>
     </>;
 
-    const actionsOf = (row, color) => <>
-        {rowButtons(row, false, color)}
+    const actionsOf = row => <>
+        {rowButtons(row, false)}
         {editable.onRowUpdate != null &&
-            <ActionButton title="Edit" icon={Edit} disabled={active != null} color={color}
+            <ActionButton title="Edit" icon={Edit} disabled={active != null} color={actionColor}
                           onClick={() => open(row.id, 'edit', editableOnUpdate)}/>}
-        {rowButtons(row, true, color)}
+        {rowButtons(row, true)}
         {editable.onRowDelete != null &&
-            <ActionButton title="Delete" icon={DeleteOutline} color={color}
+            <ActionButton title="Delete" icon={DeleteOutline} color={actionColor}
                           disabled={active != null || editable.isDeletable?.(row) === false}
                           onClick={() => open(row.id, 'delete')}/>}
     </>;
@@ -640,7 +640,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
             <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: 64, flexShrink: 0, pl: 3, pr: 1, ...TOOLBAR_ICONS,
                 backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 <Typography variant="h6" noWrap sx={{mr: 1}}>{title}</Typography>
-                {selectedRow != null && actionsOf(selectedRow, theme.palette.mode === 'dark' ? 'secondary' : 'primary')}
+                {selectedRow != null && actionsOf(selectedRow)}
                 <Box sx={{flexGrow: 1}}/>
                 {searchable && <TextField size="small" variant="standard" placeholder="Search" value={search}
                            onChange={event => setSearch(event.target.value)} sx={{width: 250}}
@@ -667,7 +667,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     </Tooltip>)}
                 {filterable && <Tooltip title="Enable/disable filter">
                     <IconButton aria-label="Enable/disable filter" onClick={toggleFiltering}>
-                        <FilterList color={filtered ? 'secondary' : undefined}/>
+                        <FilterList color={filtered ? actionColor : undefined}/>
                     </IconButton>
                 </Tooltip>}
             </Box>
