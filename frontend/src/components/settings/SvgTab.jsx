@@ -1,19 +1,12 @@
-import MaterialTable from '@material-table/core';
-import React, {useContext, useEffect, useRef, useState} from "react";
+import React, {useContext, useEffect, useMemo, useRef, useState} from "react";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import useTableState from "../../utils/TableState";
-import {selectCellText} from "../../utils/TableCellSelect";
-import {Refresh} from "@mui/icons-material";
+import FileOpen from "@mui/icons-material/FileOpen";
 import {IconButton, useTheme} from "@mui/material";
 import {
     getButtonColor,
     getDeleteOptions,
-    getPageSizeOptions,
     getPostOptions,
-    getPutOptions,
-    getSettingsTableHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
+    getPutOptions
 } from "../../utils/MaterialTableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {isItemChanged, validateItem} from "../../utils/JsonHelper";
@@ -28,15 +21,15 @@ import {
 import {getBaseUrl} from "../../utils/UrlBuilder";
 import SvgContext from "../../context/svgs/SvgContext";
 import {parseCustomSvg, prepareSvgIcon} from "../utils/SvgHelper";
-import TableContainer from "../utils/TableContainer";
+import SettingsGrid from "../utils/SettingsGrid";
+
+const NO_SVGS = [];
 
 export default function SvgTab() {
 
     const theme = useTheme();
     const inputRef = useRef(null);
-    const tableRef = React.createRef();
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const tableState = useTableState(getProjectTableKey('settings-svg'));
     const svgContext = useContext(SvgContext);
     const {svgs, fetchSvgs, editSvg, removeSvg} = svgContext;
     const changeableFields = ['name', 'structure'];
@@ -83,74 +76,34 @@ export default function SvgTab() {
             });
     }
 
+    const tableColumns = useMemo(() => [
+        {
+            title: 'Image',
+            width: 90,
+            sorting: false,
+            field: 'structure',
+            searchable: false,
+            filtering: false,
+            editable: "never",
+            render: rowData => <IconButton size="small">{parseCustomSvg(rowData.structure, getButtonColor(theme))}</IconButton>,
+        },
+        getColumnName(),
+        getColumnCreatedBy(),
+        getColumnCreatedAt(),
+        getColumnModifiedBy(),
+        getColumnModifiedAt()
+    ], [theme]);
+
     return (
-        <div onDoubleClick={selectCellText}>
-            <MaterialTable
+        <div>
+            <SettingsGrid
                 title='Svg icons'
-                tableRef={tableRef}
-                columns={tableState.columns([
-                    {
-                        title: 'Image',
-                        sorting: false,
-                        field: 'structure',
-                        searchable: false,
-                        filtering: false,
-                        editable: "never",
-                        render: rowData => <IconButton size="small">{parseCustomSvg(rowData.structure, getButtonColor(theme))}</IconButton>,
-                    },
-                    getColumnName(),
-                    getColumnCreatedBy(),
-                    getColumnCreatedAt(),
-                    getColumnModifiedBy(),
-                    getColumnModifiedAt()
-                ])}
-                data={tableState.data(svgs != null ? svgs : [])}
-                key={tableState.key}
-                {...tableState.callbacks}
-                options={{
-                    ...tableState.options,
-                    pageSizeOptions: getPageSizeOptions(),
-                    paginationType: 'stepped',
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 1,
-                    search: true,
-                    filtering: tableState.filtering,
-                    debounceInterval: 700,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    cellStyle: {whiteSpace: 'nowrap'},
-                    maxBodyHeight: getSettingsTableHeight(),
-                    minBodyHeight: getSettingsTableHeight(),
-                    rowStyle: rowData => ({backgroundColor: getTableRowBackgroundColor(rowData, theme)})
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-                actions={[
-                    {
-                        icon: () => <Refresh/>,
-                        tooltip: 'Refresh',
-                        isFreeAction: true,
-                        onClick: () => fetchSvgs()
-                    },
-                    {
-                        icon: tableState.filterIcon,
-                        tooltip: 'Enable/disable filter',
-                        isFreeAction: true,
-                        onClick: tableState.toggleFiltering
-                    },
-                    {
-                        icon: () => <span className="material-icons">file_open</span>,
-                        tooltip: 'Load from file',
-                        isFreeAction: true,
-                        onClick: () => onLoadSvgFromFile()
-                    }
-                ]}
+                tableKey={getProjectTableKey('settings-svg')}
+                columns={tableColumns}
+                data={svgs ?? NO_SVGS}
+                height='100vh'
+                onRefresh={() => fetchSvgs()}
+                toolbarActions={[{title: 'Load from file', icon: FileOpen, onClick: onLoadSvgFromFile}]}
                 editable={{
                     // onRowAdd: newData =>
                     //     new Promise((resolve, reject) => {

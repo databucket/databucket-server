@@ -1,19 +1,12 @@
-import MaterialTable from '@material-table/core';
-import React, {useCallback, useContext, useEffect, useState} from "react";
-import {Autocomplete, Box, TextField, Tooltip, useTheme} from "@mui/material";
-import {History as HistoryIcon, PlayArrow, PlaylistPlay, Refresh} from "@mui/icons-material";
+import React, {useCallback, useContext, useEffect, useMemo, useState} from "react";
+import {Autocomplete, Box, TextField, Tooltip} from "@mui/material";
+import {History as HistoryIcon, PlayArrow, PlaylistPlay} from "@mui/icons-material";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import useTableState from "../../utils/TableState";
-import {selectCellText} from "../../utils/TableCellSelect";
 import {
     getDeleteOptions,
     getGetOptions,
-    getPageSizeOptions,
     getPostOptions,
-    getPutOptions,
-    getSettingsTableHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
+    getPutOptions
 } from "../../utils/MaterialTableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {isItemChanged, validateItem} from "../../utils/JsonHelper";
@@ -37,7 +30,7 @@ import UsersContext from "../../context/users/UsersContext";
 import EnumsContext from "../../context/enums/EnumsContext";
 import {getBucketTags} from "../data/BucketDataTableHelper";
 import {getClassById} from "../../utils/JsonHelper";
-import TableContainer from "../utils/TableContainer";
+import SettingsGrid from "../utils/SettingsGrid";
 
 const browserTimeZone = () => {
     try {
@@ -62,6 +55,8 @@ const keywordsOf = jobs => {
     return [...byLower.values()].sort((a, b) => a.localeCompare(b));
 };
 
+const NO_JOBS = [];
+
 /**
  * Jobs: a saved task run on a bucket by cron (as the admin who saved the job: Cron runs as), by its keyword (all the
  * jobs of the keyword, as the caller) or by Run (as the caller). No cron and no keyword: only Run. Saving checks the
@@ -69,13 +64,10 @@ const keywordsOf = jobs => {
  */
 export default function JobsTab() {
 
-    const theme = useTheme();
-    const tableRef = React.createRef();
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
     const [schedules, setSchedules] = useState(null);
     const [historyOf, setHistoryOf] = useState(null);
     const [keywordOpen, setKeywordOpen] = useState(false);
-    const tableState = useTableState(getProjectTableKey('settings-schedules'));
     const {buckets, fetchBuckets} = useContext(BucketsContext);
     const {tasks, fetchTasks} = useContext(TasksContext);
     const {classes, fetchClasses} = useContext(ClassesContext);
@@ -212,131 +204,81 @@ export default function JobsTab() {
             .catch(showError);
     };
 
-    return (
-        <div onDoubleClick={selectCellText}>
-            <MaterialTable
-                title='Jobs'
-                tableRef={tableRef}
-                columns={tableState.columns([
-                    getColumnName(),
-                    getColumnDescription(),
-                    {title: 'Task', field: 'taskId', lookup: lookup(tasks)},
-                    {title: 'Bucket', field: 'bucketId', lookup: lookup(buckets)},
-                    {
-                        title: 'Rules', field: 'rules', sorting: false, filtering: false,
-                        // the number of conditions, the rules in the tooltip; edited in a dialog
-                        render: rowData => <EditJobRulesDialog rules={rowData.rules}/>,
-                        editComponent: props => (
-                            <EditJobRulesDialog
-                                rules={props.value}
-                                properties={props.rowData.properties}
-                                onChange={({rules, properties}) =>
-                                    props.onRowDataChange({...props.rowData, rules, properties})}
-                                {...builderProps(props.rowData.bucketId)}/>
-                        )
+    const tableColumns = useMemo(() => [
+        getColumnName(),
+        getColumnDescription(),
+        {title: 'Task', field: 'taskId', lookup: lookup(tasks)},
+        {title: 'Bucket', field: 'bucketId', lookup: lookup(buckets)},
+        {
+            title: 'Rules', field: 'rules', sorting: false, filtering: false,
+            // the number of conditions, the rules in the tooltip; edited in a dialog
+            render: rowData => <EditJobRulesDialog rules={rowData.rules}/>,
+            editComponent: props => (
+                <EditJobRulesDialog
+                    rules={props.value}
+                    properties={props.rowData.properties}
+                    onChange={({rules, properties}) =>
+                        props.onRowDataChange({...props.rowData, rules, properties})}
+                    {...builderProps(props.rowData.bucketId)}/>
+            )
 
-                    },
-                    {
-                        title: 'Cron', field: 'cron', filtering: false,
-                        editComponent: props => (
-                            <TextField variant='standard' placeholder='0 2 * * *' value={props.value || ''}
-                                       helperText='minute hour day month weekday; empty = no cron'
-                                       onChange={e => props.onChange(e.target.value)}
-                                       InputProps={{style: {fontFamily: 'monospace'}}}/>
-                        )
-                    },
-                    {
-                        title: 'Keyword', field: 'keyword',
-                        editComponent: props => (
-                            <Autocomplete
-                                freeSolo
-                                options={keywordsOf(schedules)}
-                                inputValue={props.value || ''}
-                                onInputChange={(event, value) => props.onChange(value)}
-                                renderInput={params => <TextField {...params} variant='standard'
-                                                                  placeholder='DEV cleaning'
-                                                                  sx={{minWidth: 160}}/>}
-                            />
-                        )
-                    },
-                    {title: 'Time zone', field: 'timeZone', filtering: false, initialEditValue: browserTimeZone()},
-                    {...getColumnEnabled(), initialEditValue: true},
-                    {title: 'Cron runs as', field: 'runAs', editable: 'never'},
-                    {
-                        title: 'Next run', field: 'nextRunAt', editable: 'never', filtering: false,
-                        render: rowData => formatDate(rowData.nextRunAt)
-                    },
-                    {
-                        title: 'Last run', field: 'lastRunAt', editable: 'never', filtering: false,
-                        render: rowData => rowData.lastRunAt == null ? '' : (
-                            <Tooltip title={rowData.lastMessage || ''}>
-                                <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                                    <StatusIcon status={rowData.lastStatus}/>
-                                    {formatDate(rowData.lastRunAt)}
-                                    {rowData.lastCount != null ? ` (${rowData.lastCount})` : ''}
-                                </Box>
-                            </Tooltip>
-                        )
-                    },
-                    getColumnModifiedBy(),
-                    getColumnModifiedAt()
-                ])}
-                data={tableState.data(schedules != null ? schedules : [])}
-                key={tableState.key}
-                {...tableState.callbacks}
-                options={{
-                    ...tableState.options,
-                    pageSizeOptions: getPageSizeOptions(),
-                    paginationType: 'stepped',
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 1,
-                    search: true,
-                    filtering: tableState.filtering,
-                    debounceInterval: 700,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    cellStyle: {whiteSpace: 'nowrap'},
-                    maxBodyHeight: getSettingsTableHeight(),
-                    minBodyHeight: getSettingsTableHeight(),
-                    rowStyle: rowData => ({backgroundColor: getTableRowBackgroundColor(rowData, theme)})
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-                actions={[
-                    {
-                        icon: () => <Refresh/>,
-                        tooltip: 'Refresh',
-                        isFreeAction: true,
-                        onClick: () => fetchSchedules()
-                    },
-                    {
-                        icon: tableState.filterIcon,
-                        tooltip: 'Enable/disable filter',
-                        isFreeAction: true,
-                        onClick: tableState.toggleFiltering
-                    },
-                    {
-                        icon: () => <PlaylistPlay/>,
-                        tooltip: 'Run keyword',
-                        isFreeAction: true,
-                        onClick: () => setKeywordOpen(true)
-                    },
-                    {
-                        icon: () => <PlayArrow/>,
-                        tooltip: 'Run',
-                        onClick: (event, rowData) => runNow(rowData)
-                    },
-                    {
-                        icon: () => <HistoryIcon/>,
-                        tooltip: 'Executions',
-                        onClick: (event, rowData) => setHistoryOf(rowData)
-                    }
+        },
+        {
+            title: 'Cron', field: 'cron', filtering: false, minWidth: 130,
+            editPlaceholder: '0 2 * * *', editHelp: 'minute hour day month weekday; empty = no cron'
+        },
+        {
+            title: 'Keyword', field: 'keyword', minWidth: 150,
+            editComponent: props => (
+                <Autocomplete
+                    fullWidth
+                    size='small'
+                    freeSolo
+                    options={keywordsOf(schedules)}
+                    inputValue={props.value || ''}
+                    onInputChange={(event, value) => props.onChange(value)}
+                    renderInput={params => <TextField {...params} variant='standard'
+                                                      placeholder='DEV cleaning'
+                                                      InputProps={{...params.InputProps, disableUnderline: true, sx: {fontSize: 'body2.fontSize'}}}/>}
+                />
+            )
+        },
+        {title: 'Time zone', field: 'timeZone', minWidth: 140, filtering: false, initialEditValue: browserTimeZone()},
+        {...getColumnEnabled(), initialEditValue: true},
+        {title: 'Cron runs as', field: 'runAs', editable: 'never'},
+        {
+            title: 'Next run', field: 'nextRunAt', type: 'datetime', editable: 'never', filtering: false,
+            render: rowData => formatDate(rowData.nextRunAt)
+        },
+        {
+            title: 'Last run', field: 'lastRunAt', type: 'datetime', editable: 'never', filtering: false, width: 220,
+            render: rowData => rowData.lastRunAt == null ? '' : (
+                <Tooltip title={rowData.lastMessage || ''}>
+                    <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
+                        <StatusIcon status={rowData.lastStatus}/>
+                        {formatDate(rowData.lastRunAt)}
+                        {rowData.lastCount != null ? ` (${rowData.lastCount})` : ''}
+                    </Box>
+                </Tooltip>
+            )
+        },
+        getColumnModifiedBy(),
+        getColumnModifiedAt()
+    ], [schedules, tasks, buckets, classes, tags, users, enums]);
+
+    return (
+        <div>
+            <SettingsGrid
+                title='Jobs'
+                tableKey={getProjectTableKey('settings-schedules')}
+                columns={tableColumns}
+                data={schedules ?? NO_JOBS}
+                height='100vh'
+                onRefresh={() => fetchSchedules()}
+                toolbarActions={[{title: 'Run keyword', icon: PlaylistPlay, onClick: () => setKeywordOpen(true)}]}
+                rowActions={[
+                    {title: 'Run', icon: PlayArrow, onClick: runNow},
+                    {title: 'Executions', icon: HistoryIcon, onClick: setHistoryOf}
                 ]}
                 editable={{
                     onRowAdd: newData => save(newData, true),

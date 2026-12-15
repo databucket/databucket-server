@@ -35,7 +35,8 @@ import {selectCellText} from '../../utils/TableCellSelect';
 // PROTOTYPE: a table of Settings (all its rows are in the browser) in MUI X DataGrid instead of material-table. It takes
 // the same definitions: columns (StandardColumns: title, field, type, editable, lookup, render, editComponent, filtering,
 // searchable, sorting, validate, also minWidth / width and tooltip of the header) and editable {onRowAdd, onRowUpdate, onRowDelete}, functions returning a promise; a rejected one
-// leaves the row as it is being edited; rowActions: more buttons of a row [{title, icon, onClick(row)}]. One row at a time is added, edited or deleted (the question is in the row).
+// leaves the row as it is being edited; rowActions: more buttons of a row [{title, icon, onClick(row)}]; toolbarActions: the
+// same for the toolbar. editPlaceholder and editHelp (shown while the field has the focus) are of a text field. One row at a time is added, edited or deleted (the question is in the row).
 // Search, filters, sort and page are kept as useTableState keeps them, under the same key (tableKey).
 //
 // The rows are searched, filtered, sorted and paged here (the grid gets one page): the free grid filters one column only,
@@ -109,7 +110,7 @@ const rowColor = (theme, amount) => theme.palette.mode === 'light'
     : lighten(theme.palette.background.default, amount);
 
 // the text field of an edited row; its name is the title of the column
-const TextEditCell = ({id, field, value, hasFocus, title}) => {
+const TextEditCell = ({id, field, value, hasFocus, column}) => {
     const apiRef = useGridApiContext();
     const input = useRef(null);
     // a state of its own: the value comes back from the grid later, which would move the cursor
@@ -119,12 +120,17 @@ const TextEditCell = ({id, field, value, hasFocus, title}) => {
             input.current?.focus();
     }, [hasFocus]);
     return (
-        <InputBase fullWidth inputRef={input} value={text} placeholder={title} inputProps={{'aria-label': title}}
-                   onChange={event => {
-                       setText(event.target.value);
-                       apiRef.current.setEditCellValue({id, field, value: event.target.value});
-                   }}
-                   sx={{px: 1, fontSize: 'inherit', height: '100%'}}/>
+        <Tooltip title={column.editHelp ?? ''} open={column.editHelp != null && hasFocus} disableInteractive>
+            <Box sx={{width: '100%', height: '100%'}}>
+                <InputBase fullWidth inputRef={input} value={text} placeholder={column.editPlaceholder ?? column.title}
+                           inputProps={{'aria-label': column.title}}
+                           onChange={event => {
+                               setText(event.target.value);
+                               apiRef.current.setEditCellValue({id, field, value: event.target.value});
+                           }}
+                           sx={{px: 1, fontSize: 'inherit', height: '100%'}}/>
+            </Box>
+        </Tooltip>
     );
 };
 
@@ -182,19 +188,20 @@ const LookupEditCell = ({id, field, value, column}) => {
 
 // an editor of the column definition (editComponent), e.g. the dialog "Select buckets". Keys pressed in its dialog don't
 // reach the grid (Enter would save the row, Escape cancel it)
-const CustomEditCell = ({id, field, row, value, column}) => {
+const CustomEditCell = ({id, field, row, value, column, onRowDataChange}) => {
     const apiRef = useGridApiContext();
     // drawn again when another cell of the row changes: an editor may depend on it (the items of an enum on its icons)
     useGridSelector(apiRef, () => apiRef.current.state.editRows[id]);
     const rowData = {...row, ...apiRef.current.getRowWithUpdatedValues(id, field), [field]: value};
     return (
-        <Box sx={{px: 1, width: '100%', height: '100%', display: 'flex', alignItems: 'center'}}
+        <Box sx={{px: 1, width: '100%', height: '100%', display: 'flex', alignItems: 'center', lineHeight: 'normal'}}
              onKeyDown={event => event.stopPropagation()}>
             {column.editComponent({
                 rowData,
                 value,
                 columnDef: column,
-                onChange: newValue => apiRef.current.setEditCellValue({id, field, value: newValue})
+                onChange: newValue => apiRef.current.setEditCellValue({id, field, value: newValue}),
+                onRowDataChange: newRow => onRowDataChange(rowData, newRow)
             })}
         </Box>
     );
@@ -225,7 +232,8 @@ const columnWidth = column => {
 const headerTitle = column => column.tooltip != null
     ? <Tooltip title={column.tooltip}><span>{column.title}</span></Tooltip> : column.title;
 
-export default function SettingsGrid({title, tableKey, columns, data, editable = {}, rowActions = NO_ACTIONS, onRefresh, height}) {
+export default function SettingsGrid({title, tableKey, columns, data, editable = {}, rowActions = NO_ACTIONS, toolbarActions = NO_ACTIONS,
+                                         onRefresh, height}) {
 
     const theme = useTheme();
     const apiRef = useGridApiRef();
@@ -244,6 +252,8 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
     // the row being added, edited or deleted: {id, type: 'add' / 'edit' / 'delete'}
     const [active, setActive] = useState(null);
     const [newRow, setNewRow] = useState(null);
+    // values of the edited row changed by an editor that have no column (the grid keeps only those of its cells)
+    const [otherValues, setOtherValues] = useState(null);
     const [working, setWorking] = useState(false);
     // the edited row for the grid; a closed one is left without taking its values over (the rows come from data)
     const [rowModesModel, setRowModesModel] = useState({});
@@ -309,7 +319,9 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
         if (row != null)
             pageRows.unshift(row);
     }
-    const rows = newRow != null ? [newRow, ...pageRows] : pageRows;
+    const shownRows = newRow != null ? [newRow, ...pageRows] : pageRows;
+    const rows = otherValues != null && active != null
+        ? shownRows.map(row => row.id === active.id ? {...row, ...otherValues} : row) : shownRows;
 
     const editableOnAdd = column => column.editable !== 'never' && column.editable !== 'onUpdate';
     const editableOnUpdate = column => column.editable !== 'never' && column.editable !== 'onAdd';
@@ -335,11 +347,20 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
         apiRef.current?.scrollToIndexes({rowIndex: 0});
     };
 
+    // an editor has changed more than its own value
+    const changeRowData = (oldRow, newRow) => Object.keys(newRow).filter(key => newRow[key] !== oldRow[key]).forEach(key => {
+        if (columns.some(column => column.field === key))
+            apiRef.current.setEditCellValue({id: active.id, field: key, value: newRow[key]});
+        else
+            setOtherValues(current => ({...current, [key]: newRow[key]}));
+    });
+
     const close = () => {
         setRowModesModel(active?.type === 'edit'
             ? {[active.id]: {mode: GridRowModes.View, ignoreModifications: true}} : {});
         setActive(null);
         setNewRow(null);
+        setOtherValues(null);
     };
 
     // runs the action of the row; refused (the tab has shown why): the row stays as it is
@@ -397,13 +418,13 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
             return column.type === 'boolean' ? <BooleanCell value={row[column.field]}/> : cellText(column, row);
         },
         renderEditCell: params => column.editComponent != null
-            ? <CustomEditCell {...params} column={column}/>
+            ? <CustomEditCell {...params} column={column} onRowDataChange={changeRowData}/>
             : column.lookup != null
                 ? <LookupEditCell {...params} column={column}/>
                 : column.type === 'boolean'
                     ? <BooleanEditCell {...params} title={column.title}/>
                     : column.type === 'numeric' ? <NumberEditCell {...params} column={column}/>
-                    : <TextEditCell {...params} title={column.title}/>
+                    : <TextEditCell {...params} column={column}/>
     }));
 
     const actionsColumn = {
@@ -454,6 +475,10 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                     <Tooltip title="Refresh">
                         <IconButton aria-label="Refresh" onClick={onRefresh}><Refresh/></IconButton>
                     </Tooltip>}
+                {toolbarActions.map(({title, icon: Icon, onClick}) =>
+                    <Tooltip key={title} title={title}>
+                        <IconButton aria-label={title} onClick={onClick}><Icon/></IconButton>
+                    </Tooltip>)}
                 <Tooltip title="Enable/disable filter">
                     <IconButton aria-label="Enable/disable filter" onClick={toggleFiltering}>
                         <FilterList color={filtered ? 'secondary' : undefined}/>
