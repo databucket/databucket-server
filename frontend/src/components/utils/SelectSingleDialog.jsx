@@ -102,7 +102,8 @@ export default function SelectSingleDialog(props) {
 
     const theme = useTheme();
     const [open, setOpen] = useState(false);
-    const [data] = useState(props.data);
+    // the list as it is now: it may be loaded only after the row is edited or the dialog opened
+    const data = props.data;
     const tableRef = createRef();
     const [pageSize, setPageSize] = useState(getLastPageSizeOnDialog);
 
@@ -121,7 +122,7 @@ export default function SelectSingleDialog(props) {
 
     const getSelectionName = () => {
         if (props.id > 0) {
-            return data.find(item => item.id === props.id).name;
+            return data.find(item => item.id === props.id)?.name ?? '';
         } else {
             return '';
         }

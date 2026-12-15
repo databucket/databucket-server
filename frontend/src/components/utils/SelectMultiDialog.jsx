@@ -102,6 +102,18 @@ export default function SelectMultiDialog(props) {
         }
     }, [props.data, props.ids, open]);
 
+    // the list may be loaded only after the dialog was opened: its items appear, what was chosen stays. By value: the
+    // parent gives a new array at every render
+    const itemsKey = props.data.map(item => item.id).join();
+    useEffect(() => {
+        if (open) {
+            const ids = data.length > 0 ? selection.map(item => item.id) : props.ids;
+            const updatedData = setSelectionItemsByIds(props.data, ids);
+            setData(updatedData);
+            setSelection(updatedData.filter(item => item.tableData?.checked === true));
+        }
+    }, [itemsKey]);
+
     const handleClickOpen = () => {
         // Refresh data when opening
         const updatedData = setSelectionItemsByIds(props.data, props.ids);
@@ -111,9 +123,11 @@ export default function SelectMultiDialog(props) {
     };
 
     const handleSave = () => {
-        props.onChange(selection.map((item) => {
-            return item.id
-        }));
+        // closed before the list was loaded: nothing could be chosen, what was assigned stays
+        if (data.length > 0)
+            props.onChange(selection.map((item) => {
+                return item.id
+            }));
         setOpen(false);
     }
 
