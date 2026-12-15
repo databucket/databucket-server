@@ -48,7 +48,7 @@ const ACTIONS = '__actions';
 const NO_ACTIONS = [];
 
 // the same pause after typing as in the other tables
-const SEARCH_DELAY = 700;
+export const SEARCH_DELAY = 700;
 
 const collator = new Intl.Collator(undefined, {numeric: true, sensitivity: 'base'});
 
@@ -57,7 +57,7 @@ const isEmpty = value => value == null || value === '' || (Array.isArray(value) 
 const isDate = column => column.type === 'datetime' || column.type === 'date';
 
 // what the user sees in a cell (for the search and the sort)
-const cellText = (column, row) => {
+export const cellText = (column, row) => {
     const value = row[column.field];
     if (value == null)
         return '';
@@ -68,7 +68,7 @@ const cellText = (column, row) => {
     return String(value);
 };
 
-const matchesSearch = (columns, row, text) => columns.some(column => column.searchable !== false && column.type !== 'boolean'
+export const matchesSearch = (columns, row, text) => columns.some(column => column.searchable !== false && column.type !== 'boolean'
     && cellText(column, row).toLowerCase().includes(text));
 
 const NUMBER_TESTS = {
@@ -96,7 +96,7 @@ const matchesFilter = (column, row, filter) => {
     return cellText(column, row).toLowerCase().includes(String(filter).toLowerCase());
 };
 
-const compareRows = (column, a, b) => {
+export const compareRows = (column, a, b) => {
     if (column.type === 'numeric' && column.lookup == null)
         return (a[column.field] ?? -Infinity) - (b[column.field] ?? -Infinity) || 0;
     if (isDate(column))
@@ -106,7 +106,7 @@ const compareRows = (column, a, b) => {
 
 const validity = (column, row) => column.validate != null ? column.validate(row) : {isValid: true};
 
-const rowColor = (theme, amount) => theme.palette.mode === 'light'
+export const rowColor = (theme, amount) => theme.palette.mode === 'light'
     ? darken(theme.palette.background.default, amount)
     : lighten(theme.palette.background.default, amount);
 
@@ -212,7 +212,7 @@ const BooleanEditCell = ({id, field, value, hasFocus, title}) => {
 };
 
 // yes / no, as in the other tables
-const BooleanCell = ({value}) => value === true
+export const BooleanCell = ({value}) => value === true
     ? <Check fontSize="small" titleAccess="Yes" sx={{verticalAlign: 'middle'}}/>
     : <Remove fontSize="small" titleAccess="No" sx={{verticalAlign: 'middle'}}/>;
 
@@ -257,7 +257,7 @@ const CustomEditCell = ({id, field, row, value, hasFocus, column, onRowDataChang
 };
 
 // the tooltip lets clicks through: it covers the button of the next row
-const ActionButton = ({title, icon: Icon, ...props}) => (
+export const ActionButton = ({title, icon: Icon, ...props}) => (
     <Tooltip title={title} disableInteractive>
         <span>
             <IconButton size="small" aria-label={title} {...props}><Icon fontSize="small"/></IconButton>
@@ -265,7 +265,7 @@ const ActionButton = ({title, icon: Icon, ...props}) => (
     </Tooltip>
 );
 
-const columnWidth = column => {
+export const columnWidth = column => {
     if (typeof column.width === 'number')
         return {width: column.width};
     if (column.field === 'id')

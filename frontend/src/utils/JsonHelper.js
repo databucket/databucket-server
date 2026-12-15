@@ -200,19 +200,6 @@ export const setSelectionItemById = (inputItems, itemId) => {
     return items;
 }
 
-export const setSelectionItemsByIds = (inputItems, itemsIds) => {
-    let items = JSON.parse(JSON.stringify(inputItems));
-
-    if (itemsIds != null && itemsIds.length > 0)
-        for (let item of items)
-            if (itemsIds.indexOf(item.id) > -1) {
-                item['tableData'] = {};
-                item['tableData']['checked'] = true;
-            }
-
-    return items;
-}
-
 export const getRoleName = (roles, roleId) => {
     if (roles != null && roleId != null && roleId > 0) {
         return roles.find(r => r.id === parseInt(roleId)).name;
