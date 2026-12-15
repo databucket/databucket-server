@@ -126,8 +126,9 @@ export default function ActionPropertiesTable(props) {
             return null;
     }
 
-    const validatePropertyDuplicates = (newData) => {
-        if (data.map(item => item.uuid).includes(newData.uuid)) {
+    // editedIndex: the position of the edited row, which isn't a duplicate of itself
+    const validatePropertyDuplicates = (newData, editedIndex) => {
+        if (data.some((item, index) => index !== editedIndex && item.uuid === newData.uuid)) {
             return `Property can not be duplicated! `;
         } else
             return null;
@@ -178,7 +179,7 @@ export default function ActionPropertiesTable(props) {
 
                     let message = validateItem(newData, fieldsSpecification);
                     let message2 = validateValue(newData);
-                    let message3 = validatePropertyDuplicates(newData);
+                    let message3 = validatePropertyDuplicates(newData, oldData.tableData.index);
                     if (message != null || message2 != null || message3) {
                         setMessageBox({
                             open: true,
