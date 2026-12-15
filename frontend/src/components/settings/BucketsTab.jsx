@@ -325,8 +325,6 @@ export default function BucketsTab() {
                     onRowDelete: oldData =>
                         new Promise((resolve) => {
                             setConfirmRemove({open: true, id: oldData.id, name: oldData.name});
-                            notifyGroups('BUCKET', oldData.id, []);
-                            notifyUsers('BUCKET', oldData.id, []);
                             resolve();
                         }),
                 }}
