@@ -38,6 +38,19 @@ public class AccessTreeService {
     @Autowired
     private ModelMapper modelMapper;
 
+    /** The projects the user can go to: assigned to the user, enabled and not expired (for Management, outside projects). */
+    @Transactional(readOnly = true)
+    public List<AuthProjectDTO> getProjects(String username) {
+        return openProjects(userService.getUserByUsername(username));
+    }
+
+    private List<AuthProjectDTO> openProjects(User user) {
+        return user.getProjects().stream()
+                .map(item -> modelMapper.map(item, AuthProjectDTO.class))
+                .filter(project -> project.isEnabled() && !project.isExpired())
+                .collect(Collectors.toList());
+    }
+
     /**
      * Builds the whole tree in one read-only transaction: the access checks and the mapping walk
      * lazy relations of the user, groups, buckets and views.
@@ -48,8 +61,7 @@ public class AccessTreeService {
 
         User user = userService.getUserByUsername(username);
 
-        List<AuthProjectDTO> projects = user.getProjects().stream().map(item -> modelMapper.map(item, AuthProjectDTO.class)).collect(Collectors.toList());
-        accessTreeDto.setProjects(projects.stream().filter(project -> project.isEnabled() && !project.isExpired()).collect(Collectors.toList()));
+        accessTreeDto.setProjects(openProjects(user));
 
         List<Group> groups = groupService.getAccessTreeGroups(user);
         accessTreeDto.setGroups(groups.stream().map(item -> modelMapper.map(item, AccessTreeGroupDto.class)).collect(Collectors.toList()));

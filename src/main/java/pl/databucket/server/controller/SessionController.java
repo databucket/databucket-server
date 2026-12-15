@@ -53,6 +53,16 @@ public class SessionController {
     }
 
     @PreAuthorize("hasAnyRole('MEMBER', 'ADMIN')")
+    @GetMapping(value="/projects")
+    public ResponseEntity<?> getProjects() {
+        try {
+            return new ResponseEntity<>(accessTreeService.getProjects(SecurityContextHolder.getContext().getAuthentication().getName()), HttpStatus.OK);
+        } catch (Exception ee) {
+            return exceptionFormatter.defaultException(ee);
+        }
+    }
+
+    @PreAuthorize("hasAnyRole('MEMBER', 'ADMIN')")
     @GetMapping(value="/columns/{ids}")
     public ResponseEntity<?> getUserColumns(@PathVariable List<Long> ids) {
         try {

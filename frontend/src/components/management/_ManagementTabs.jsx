@@ -1,4 +1,4 @@
-import React, {useState, Suspense, lazy} from 'react';
+import React, {useCallback, useEffect, useState, Suspense, lazy} from 'react';
 import {IconButton, Stack, Tabs, Toolbar} from "@mui/material";
 import {Close as CloseIcon} from "@mui/icons-material";
 import {Link, Navigate, Route, Routes, useLocation} from "react-router-dom";
@@ -15,7 +15,11 @@ import {
     setLastManagementPageName,
     setPathname
 } from "../../utils/ConfigurationStorage";
-import {signOut} from "../utils/AuthHelper";
+import {openProject, signOut} from "../utils/AuthHelper";
+import {MessageBox} from "../utils/MessageBox";
+import {getGetOptions} from "../../utils/MaterialTableHelper";
+import {handleErrors} from "../../utils/FetchHelper";
+import {getSessionUrl} from "../../utils/UrlBuilder";
 import NotFoundPage from "../NotFoundPage";
 import ProjectsProvider from "../../context/projects/ProjectsProvider";
 import ManageUsersProvider from "../../context/users/ManageUsersProvider";
@@ -33,6 +37,25 @@ export default function _ManagementTabs() {
     const location = useLocation();
     const tabs = ['projects', 'users', 'audit'];
     const [logged, setLogged] = useState(hasToken());
+    // the projects the user can go to, in the user menu
+    const [projects, setProjects] = useState(null);
+    const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
+
+    // also each time the menu opens: the projects and their users are changed here
+    const fetchProjects = useCallback(() => {
+        fetch(getSessionUrl('projects'), getGetOptions())
+            .then(handleErrors)
+            .then(setProjects)
+            .catch(error => console.log(error));
+    }, []);
+
+    useEffect(() => {
+        if (logged)
+            fetchProjects();
+    }, [logged, fetchProjects]);
+
+    const onChangeProject = projectId => openProject(projectId)
+        .catch(error => setMessageBox({open: true, severity: 'error', title: 'Error', message: error}));
 
     const getTabsValue = (pathname) => {
         let value = pathname.split("/").pop();
@@ -86,7 +109,8 @@ export default function _ManagementTabs() {
                         <CustomTabManagement label="Users" value={tabs[1]} component={Link} to={getManagementUsersPath()}/>
                         <CustomTabManagement label="Audit log" value={tabs[2]} component={Link} to={getManagementAuditPath()}/>
                     </Tabs>
-                    <UserProfile onLogout={handleLogout}/>
+                    <UserProfile projects={projects} onOpen={fetchProjects} onLogout={handleLogout}
+                                 onChangeProject={onChangeProject}/>
                 </Toolbar>
             </CustomAppBar>
             <Suspense fallback={<div>Loading...</div>}>
@@ -103,6 +127,10 @@ export default function _ManagementTabs() {
                     </ManageUsersProvider>
                 </ProjectsProvider>
             </Suspense>
+            <MessageBox
+                config={messageBox}
+                onClose={() => setMessageBox({...messageBox, open: false})}
+            />
         </Stack>
     );
 }

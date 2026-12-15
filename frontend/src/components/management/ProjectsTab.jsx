@@ -13,7 +13,7 @@ import {
     isItemChanged,
     validateItem
 } from "../../utils/JsonHelper";
-import {DeleteSweep, FolderOpen, ImportExport} from "@mui/icons-material";
+import {DeleteSweep, ImportExport} from "@mui/icons-material";
 import {Menu, MenuItem} from "@mui/material";
 import {handleErrors} from "../../utils/FetchHelper";
 import ProjectsContext from "../../context/projects/ProjectsContext";
@@ -36,8 +36,6 @@ import ProjectContentDialog from "./ProjectContentDialog";
 import DatasetImportDialog from "./DatasetImportDialog";
 import {getBaseUrl} from "../../utils/UrlBuilder";
 import SettingsGrid from "../utils/SettingsGrid";
-import {openProject} from "../utils/AuthHelper";
-import {getUsername} from "../../utils/ConfigurationStorage";
 
 export default function ProjectsTab() {
 
@@ -72,19 +70,6 @@ export default function ProjectsTab() {
             fetchRoles();
         }
     }, [roles, fetchRoles]);
-
-    // why the signed-in user can't go to the project (the server checks the same), or null
-    const signedInUser = useMemo(() => users?.find(({username}) => username === getUsername()), [users]);
-    const whyNotOpened = project => {
-        if (signedInUser != null && !(project.usersIds ?? []).includes(signedInUser.id))
-            return 'To open the project, add yourself to its users';
-        if (project.enabled !== true)
-            return "The project is disabled, it can't be opened";
-        if (project.expirationDate != null && new Date(project.expirationDate) < new Date())
-            return "The project expired, it can't be opened";
-        return null;
-    }
-
     const onDatasetImported = (project, dataset, rows) => {
         setDatasetProject(null);
         // the import gives the users of the dataset (created when missing) access to the project: the users of the
@@ -168,13 +153,6 @@ export default function ProjectsTab() {
                 height='calc(100vh - 48px)' // under the toolbar with the tabs
                 onRefresh={() => fetchProjects()}
                 rowActions={[
-                    {
-                        title: 'Open project',
-                        icon: FolderOpen,
-                        disabledReason: whyNotOpened,
-                        onClick: project => openProject(project.id)
-                            .catch(error => setMessageBox({open: true, severity: 'error', title: 'Error', message: error}))
-                    },
                     {
                         title: 'Import / Export dataset',
                         icon: ImportExport,
