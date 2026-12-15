@@ -1,18 +1,9 @@
-import MaterialTable from '@material-table/core';
-import React, {useContext, useEffect, useState} from "react";
+import React, {useContext, useEffect, useMemo, useState} from "react";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import useTableState from "../../utils/TableState";
-import {selectCellText} from "../../utils/TableCellSelect";
-import {Refresh} from "@mui/icons-material";
-import {useTheme} from "@mui/material";
 import {
     getDeleteOptions,
-    getPageSizeOptions,
     getPostOptions,
-    getPutOptions,
-    getSettingsTableHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
+    getPutOptions
 } from "../../utils/MaterialTableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {
@@ -34,7 +25,7 @@ import {getEnumMapper} from "../../utils/NullValueMappers";
 import EditEnumDialog from "../dialogs/EditEnumDialog";
 import EnumsContext from "../../context/enums/EnumsContext";
 import {getBaseUrl} from "../../utils/UrlBuilder";
-import TableContainer from "../utils/TableContainer";
+import SettingsGrid from "../utils/SettingsGrid";
 
 const EditEnumComponent = props => (
     <EditEnumDialog
@@ -45,12 +36,11 @@ const EditEnumComponent = props => (
     />
 )
 
+const NO_ENUMS = [];
+
 export default function EnumsTab() {
 
-    const theme = useTheme();
-    const tableRef = React.createRef();
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const tableState = useTableState(getProjectTableKey('settings-enums'));
     const enumsContext = useContext(EnumsContext);
     const {enums, fetchEnums, addEnum, editEnum, removeEnum} = enumsContext;
     const changeableFields = ['name', 'description', 'iconsEnabled', 'items'];
@@ -65,71 +55,39 @@ export default function EnumsTab() {
             fetchEnums();
     }, [enums, fetchEnums]);
 
+    const columns = useMemo(() => [
+        getColumnName(),
+        getColumnDescription(),
+        {
+            title: 'Icons enabled',
+            field: 'iconsEnabled',
+            type: 'boolean',
+            initialEditValue: false
+        },
+        {
+            title: 'Items',
+            field: 'items',
+            filtering: false,
+            searchable: false,
+            sorting: false,
+            render: rowData => getArrayLengthStr(rowData['items']),
+            editComponent: EditEnumComponent
+        },
+        getColumnCreatedBy(),
+        getColumnCreatedAt(),
+        getColumnModifiedBy(),
+        getColumnModifiedAt()
+    ], []);
+
     return (
-        <div onDoubleClick={selectCellText}>
-            <MaterialTable
+        <div>
+            <SettingsGrid
                 title='Enums'
-                tableRef={tableRef}
-                columns={tableState.columns([
-                    getColumnName(),
-                    getColumnDescription(),
-                    {
-                        title: 'Icons enabled',
-                        field: 'iconsEnabled',
-                        type: 'boolean',
-                        initialEditValue: false
-                    },
-                    {
-                        title: 'Items', field: 'items',
-                        render: rowData => getArrayLengthStr(rowData['items']),
-                        editComponent: EditEnumComponent
-                    },
-                    getColumnCreatedBy(),
-                    getColumnCreatedAt(),
-                    getColumnModifiedBy(),
-                    getColumnModifiedAt()
-                ])}
-                data={tableState.data(enums != null ? enums : [])}
-                key={tableState.key}
-                {...tableState.callbacks}
-                options={{
-                    ...tableState.options,
-                    pageSizeOptions: getPageSizeOptions(),
-                    paginationType: 'stepped',
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 1,
-                    search: true,
-                    filtering: tableState.filtering,
-                    debounceInterval: 700,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    cellStyle: {whiteSpace: 'nowrap'},
-                    maxBodyHeight: getSettingsTableHeight(),
-                    minBodyHeight: getSettingsTableHeight(),
-                    rowStyle: rowData => ({backgroundColor: getTableRowBackgroundColor(rowData, theme)})
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-                actions={[
-                    {
-                        icon: Refresh,
-                        tooltip: 'Refresh',
-                        isFreeAction: true,
-                        onClick: () => fetchEnums()
-                    },
-                    {
-                        icon: tableState.filterIcon,
-                        tooltip: 'Enable/disable filter',
-                        isFreeAction: true,
-                        onClick: tableState.toggleFiltering
-                    }
-                ]}
+                tableKey={getProjectTableKey('settings-enums')}
+                columns={columns}
+                data={enums ?? NO_ENUMS}
+                height='100vh'
+                onRefresh={() => fetchEnums()}
                 editable={{
                     onRowAdd: newData =>
                         new Promise((resolve, reject) => {

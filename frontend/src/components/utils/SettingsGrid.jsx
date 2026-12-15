@@ -1,7 +1,8 @@
 import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
-import {DataGrid, GridRowModes, useGridApiContext, useGridApiRef} from '@mui/x-data-grid';
+import {DataGrid, GridRowModes, useGridApiContext, useGridApiRef, useGridSelector} from '@mui/x-data-grid';
 import {
     Box,
+    Checkbox,
     IconButton,
     InputAdornment,
     InputBase,
@@ -20,6 +21,7 @@ import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import Edit from '@mui/icons-material/Edit';
 import FilterList from '@mui/icons-material/FilterList';
 import Refresh from '@mui/icons-material/Refresh';
+import Remove from '@mui/icons-material/Remove';
 import SearchIcon from '@mui/icons-material/Search';
 import {FilterHeader, hasFilter, parseNumberFilter} from '../data/GridColumnFilter';
 import {getTablePageSize, getTableState, setTablePageSize, setTableState} from '../../utils/ConfigurationStorage';
@@ -123,6 +125,17 @@ const TextEditCell = ({id, field, value, hasFocus, title}) => {
     );
 };
 
+const BooleanEditCell = ({id, field, value, title}) => {
+    const apiRef = useGridApiContext();
+    return <Checkbox size="small" checked={value === true} inputProps={{'aria-label': title}}
+                     onChange={event => apiRef.current.setEditCellValue({id, field, value: event.target.checked})}/>;
+};
+
+// yes / no, as in the other tables
+const BooleanCell = ({value}) => value === true
+    ? <Check fontSize="small" titleAccess="Yes" sx={{verticalAlign: 'middle'}}/>
+    : <Remove fontSize="small" titleAccess="No" sx={{verticalAlign: 'middle'}}/>;
+
 // a choice from the lookup of the column {value: text}; its keys are texts, a numeric column gets a number again
 const LookupEditCell = ({id, field, value, column}) => {
     const apiRef = useGridApiContext();
@@ -144,6 +157,8 @@ const LookupEditCell = ({id, field, value, column}) => {
 // reach the grid (Enter would save the row, Escape cancel it)
 const CustomEditCell = ({id, field, row, value, column}) => {
     const apiRef = useGridApiContext();
+    // drawn again when another cell of the row changes: an editor may depend on it (the items of an enum on its icons)
+    useGridSelector(apiRef, () => apiRef.current.state.editRows[id]);
     const rowData = {...row, ...apiRef.current.getRowWithUpdatedValues(id, field), [field]: value};
     return (
         <Box sx={{px: 1}} onKeyDown={event => event.stopPropagation()}>
@@ -265,7 +280,9 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
 
     const editableOnAdd = column => column.editable !== 'never' && column.editable !== 'onUpdate';
     const editableOnUpdate = column => column.editable !== 'never' && column.editable !== 'onAdd';
-    const firstField = isEditable => columns.find(column => isEditable(column) && column.editComponent == null && column.lookup == null)?.field;
+    // the first text field, focused when the row is edited
+    const firstField = isEditable => columns.find(column => isEditable(column) && column.editComponent == null
+        && column.lookup == null && column.type !== 'boolean')?.field;
 
     const open = (id, type, isEditable) => {
         setActive({id, type});
@@ -337,13 +354,17 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                 return index === 0 ? 'Are you sure you want to delete this row?' : null;
             if (row.id === NEW_ID)
                 return null;
-            return column.render != null ? column.render(row) : cellText(column, row);
+            if (column.render != null)
+                return column.render(row);
+            return column.type === 'boolean' ? <BooleanCell value={row[column.field]}/> : cellText(column, row);
         },
         renderEditCell: params => column.editComponent != null
             ? <CustomEditCell {...params} column={column}/>
             : column.lookup != null
                 ? <LookupEditCell {...params} column={column}/>
-                : <TextEditCell {...params} title={column.title}/>
+                : column.type === 'boolean'
+                    ? <BooleanEditCell {...params} title={column.title}/>
+                    : <TextEditCell {...params} title={column.title}/>
     }));
 
     const actionsColumn = {
