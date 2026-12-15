@@ -17,7 +17,7 @@ export default function ColumnsTable(props) {
     const columns = props.columns;
     const properties = props.properties;
     const changeableFields = ['uuid', 'enabled', 'hidden', 'editable',
-        'sorting', 'filtering', 'width']; // disabled: format, align, width
+        'sorting', 'filtering', 'width', 'fullValue']; // disabled: format, align, width
     const fieldsSpecification = {
         uuid: {title: 'Title', check: ['notEmpty']}
     };
@@ -71,6 +71,13 @@ export default function ColumnsTable(props) {
                         type: 'string',
                         editable: 'always',
                         emptyValue: ''
+                    },
+                    {
+                        title: 'Full value',
+                        tooltip: 'The column is always wide enough for its whole values, e.g. a UID: it can\'t be narrowed and Width doesn\'t make it narrower',
+                        field: 'fullValue',
+                        type: 'boolean',
+                        initialEditValue: false
                     },
                     {
                         title: 'Editable',

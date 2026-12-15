@@ -252,16 +252,10 @@ const shownText = (column, row) => {
     return typeof value === 'object' ? JSON.stringify(value) : `${value}`;
 };
 
-// a UID is useful only in full: a column of them can't be narrower. With or without the dashes and braces
-const UID = /^\{?[0-9a-f]{8}(-?)[0-9a-f]{4}\1[0-9a-f]{4}\1[0-9a-f]{4}\1[0-9a-f]{12}\}?$/i;
-const hasUids = (column, rows) => {
-    const values = column.type === 'string' ? rows.map(row => row[column.field]).filter(value => !isEmptyValue(value)) : [];
-    return values.length > 0 && values.every(value => UID.test(value));
-};
-
 const canvas = document.createElement('canvas').getContext('2d');
 
 // the width that shows the title and the values of the rows in full, up to MAX_CONTENT_WIDTH (longer ones end with …)
+// unless the columns definition says that the column always shows its full values
 const contentWidth = (column, rows, theme) => {
     const {fontFamily, body2, htmlFontSize} = theme.typography;
     const size = parseFloat(body2.fontSize) * (`${body2.fontSize}`.endsWith('rem') ? htmlFontSize : 1);
@@ -273,7 +267,7 @@ const contentWidth = (column, rows, theme) => {
     const title = widthOf(column.headerName, 500) + 50;
     // 500: a changed cell is bolder
     const values = Math.max(0, ...rows.map(row => widthOf(shownText(column, row) ?? '', 500) + 24));
-    return Math.ceil(Math.min(MAX_CONTENT_WIDTH, Math.max(title, values)));
+    return Math.ceil(Math.min(column.fullValue ? Infinity : MAX_CONTENT_WIDTH, Math.max(title, values)));
 };
 
 // a column of the view (as prepared for the classic table) as a column of the grid
@@ -288,7 +282,8 @@ const toGridColumn = column => {
         sortable: true,
         filterable: false,
         minWidth: NARROWEST,
-        definedWidth: definedWidth(column)
+        definedWidth: definedWidth(column),
+        fullValue: column.fullValue === true
     };
     // the grid edits a cell only of an editable column; which rows: isCellEditable
     base.editable = base.editOnUpdate || base.editOnAdd;
@@ -580,7 +575,6 @@ export default function BucketDataGrid({onSwitchToTable}) {
     }), [tableColumns, filtering, filterValues, filterInputs]);
     // the widest content of each column seen in the view: the next pages may widen a column, not narrow it
     const widest = useRef({});
-    const uidFields = useRef(new Set());
     // a font loaded after the rows: their texts are measured again
     const [fontsVersion, setFontsVersion] = useState(0);
     useEffect(() => {
@@ -590,16 +584,13 @@ export default function BucketDataGrid({onSwitchToTable}) {
     }, []);
     const sizedColumns = useMemo(() => {
         const key = `${startedBucketId}-${activeView?.id}`;
-        if (widest.current.key !== key) {
+        if (widest.current.key !== key)
             widest.current = {key};
-            uidFields.current = new Set();
-        }
         return gridColumns.map(column => {
             const content = Math.max(widest.current[column.field] ?? MIN_WIDTH, contentWidth(column, rows, theme));
             widest.current[column.field] = content;
-            if (hasUids(column, rows))
-                uidFields.current.add(column.field);
-            const minWidth = uidFields.current.has(column.field) ? content : column.minWidth;
+            // always the full value: neither the user nor the width of the definition makes it narrower
+            const minWidth = column.fullValue ? content : column.minWidth;
             return {
                 ...column,
                 minWidth,
@@ -1463,6 +1454,10 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     if (!event.defaultMuiPrevented && !params.isEditable && params.field !== '__actions'
                         && params.field !== '__check__')
                         selectCellText(event);
+                    // an edited one: the text in its editor, once it is there
+                    else if (params.isEditable)
+                        setTimeout(() => apiRef.current?.getCellElement(params.id, params.field)
+                            ?.querySelector('input[type="text"], input[type="number"]')?.select());
                 }}
                 onCellKeyDown={askToEditCell}
                 processRowUpdate={processRowUpdate}

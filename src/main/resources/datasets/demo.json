@@ -1477,7 +1477,8 @@
             "enabled": true,
             "sorting": true,
             "editable": "always",
-            "filtering": true
+            "filtering": true,
+            "fullValue": true
           },
           {
             "uuid": "740d2540-ebd0-41e4-aab8-5bf3b8c4a171",

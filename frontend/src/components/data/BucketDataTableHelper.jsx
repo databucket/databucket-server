@@ -69,7 +69,9 @@ const prepareColumn = (column, properties, tags, enums, users, ord) => {
         editable: column.editable,
         filtering: column.filtering,
         hidden: column.hidden != null ? column.hidden : false,
-        width: columnWidth(column.width)
+        width: columnWidth(column.width),
+        // BucketDataGrid: always as wide as the values
+        fullValue: column.fullValue
     };
 
     if (ord != null)
