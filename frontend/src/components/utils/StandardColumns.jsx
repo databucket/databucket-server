@@ -95,7 +95,7 @@ export const getColumnClass = (classesLookup, customTitle) => {
 
 export const getColumnColumns = (columns) => {
     return {
-        title: 'Columns', field: 'columnsId', filtering: false, searchable: false, sorting: false,
+        title: 'Columns', field: 'columnsId', minWidth: 170, filtering: false, searchable: false, sorting: false,
         render: rowData => getItemName(columns, rowData['columnsId']),
         editComponent: props => (
             <SelectColumnsDialog
@@ -109,7 +109,7 @@ export const getColumnColumns = (columns) => {
 
 export const getColumnFilter = (filters) => {
     return {
-        title: 'Filter', field: 'filterId', filtering: false, searchable: false, sorting: false,
+        title: 'Filter', field: 'filterId', minWidth: 170, filtering: false, searchable: false, sorting: false,
         render: rowData => getItemName(filters, rowData['filterId']),
         editComponent: props => (
             <SelectFilterDialog

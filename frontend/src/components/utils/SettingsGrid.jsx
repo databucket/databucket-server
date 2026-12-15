@@ -189,8 +189,8 @@ const columnWidth = column => {
         return {width: 165};
     if (column.field === 'description')
         return {flex: 2, minWidth: 180};
-    // wide enough for its title and the sort arrow
-    return {flex: 1, minWidth: Math.max(110, 30 + 7.2 * column.title.length)};
+    // wide enough for its title and the sort arrow; minWidth of the definition: for its editor
+    return {flex: 1, minWidth: Math.max(column.minWidth ?? 110, 30 + 7.2 * column.title.length)};
 };
 
 export default function SettingsGrid({title, tableKey, columns, data, editable = {}, rowActions = NO_ACTIONS, onRefresh, height}) {
@@ -465,6 +465,8 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                     save({order: newOrder});
                     changePage(0);
                 }}
+                // a page has at most 50 rows; an edited row keeps its editors when the table is scrolled
+                disableVirtualization
                 disableColumnFilter
                 disableColumnMenu
                 disableRowSelectionOnClick
@@ -489,8 +491,15 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                         backgroundImage: `linear-gradient(${alpha(theme.palette.secondary.main, 0.08)}, ${alpha(theme.palette.secondary.main, 0.08)})`,
                         boxShadow: `inset 3px 0 0 ${theme.palette.secondary.main}`
                     },
+                    // the actions stay at the right edge when the columns don't fit (the free grid can't pin columns)
+                    [`& [data-field="${ACTIONS}"]`]: {position: 'sticky', right: 0, zIndex: 1},
                     // the grid paints the cells of an edited row itself
-                    '& .row-active .MuiDataGrid-cell': {backgroundColor: 'transparent', boxShadow: 'none'}
+                    '& .row-active .MuiDataGrid-cell': {backgroundColor: 'transparent', boxShadow: 'none'},
+                    '& .MuiDataGrid-cell--editing .MuiSelect-select': {fontSize: theme.typography.body2.fontSize},
+                    // the colour of the row, so that the cells scrolled under the actions don't show through
+                    [`& .MuiDataGrid-row .MuiDataGrid-cell[data-field="${ACTIONS}"]`]: {
+                        backgroundColor: 'inherit', backgroundImage: 'inherit'
+                    }
                 }}
             />
         </Box>

@@ -1,18 +1,10 @@
-import MaterialTable from '@material-table/core';
-import React, {useContext, useEffect, useState} from "react";
+import React, {useContext, useEffect, useMemo, useState} from "react";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import useTableState from "../../utils/TableState";
-import {selectCellText} from "../../utils/TableCellSelect";
-import {Refresh} from "@mui/icons-material";
-import {MenuItem, Select, useTheme} from "@mui/material";
+import {MenuItem, Select} from "@mui/material";
 import {
     getDeleteOptions,
-    getPageSizeOptions,
     getPostOptions,
-    getPutOptions,
-    getSettingsTableHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
+    getPutOptions
 } from "../../utils/MaterialTableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {
@@ -49,7 +41,7 @@ import SelectMultiViewFeaturesLookup
     from "../lookup/SelectMultiViewFeaturesLookup";
 import CloneIcon from "@mui/icons-material/ViewStream";
 import {describeViewSort, formatViewSort, getSortableColumns, parseViewSort} from "../../utils/ViewSort";
-import TableContainer from "../utils/TableContainer";
+import SettingsGrid from "../utils/SettingsGrid";
 
 // the default sort of a view: one of the sortable columns of its columns definition and a direction; none = by id
 const ViewSortEditor = ({value, sortableColumns, onChange}) => {
@@ -58,15 +50,15 @@ const ViewSortEditor = ({value, sortableColumns, onChange}) => {
     const ord = parsed?.ord ?? 'asc';
     const known = sortableColumns.some(c => c.source === source);
     return (
-        <div style={{display: 'flex', gap: 8}}>
-            <Select variant="standard" size="small" value={source} displayEmpty sx={{minWidth: 120}}
+        <div style={{display: 'flex', gap: 8, alignItems: 'center'}}>
+            <Select variant="standard" size="small" disableUnderline value={source} displayEmpty sx={{minWidth: 120}}
                     onChange={e => onChange(formatViewSort(e.target.value, ord))}>
                 <MenuItem value=""><em>none (id)</em></MenuItem>
                 {/* a column no longer in the columns definition stays visible until it is changed */}
                 {source !== '' && !known && <MenuItem value={source}>{source}</MenuItem>}
                 {sortableColumns.map(c => <MenuItem key={c.source} value={c.source}>{c.title}</MenuItem>)}
             </Select>
-            <Select variant="standard" size="small" value={ord} disabled={source === ''}
+            <Select variant="standard" size="small" disableUnderline value={ord} disabled={source === ''}
                     onChange={e => onChange(formatViewSort(source, e.target.value))}>
                 <MenuItem value="asc">ascending</MenuItem>
                 <MenuItem value="desc">descending</MenuItem>
@@ -75,12 +67,11 @@ const ViewSortEditor = ({value, sortableColumns, onChange}) => {
     );
 }
 
+const NO_VIEWS = [];
+
 export default function ViewsTab() {
 
-    const theme = useTheme();
-    const tableRef = React.createRef();
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const tableState = useTableState(getProjectTableKey('settings-views'));
     const usersContext = useContext(UsersContext);
     const {users, fetchUsers, notifyUsers} = usersContext;
     const rolesContext = useContext(RolesContext);
@@ -159,84 +150,44 @@ export default function ViewsTab() {
             });
     }
 
+    const tableColumns = useMemo(() => [
+        getColumnName("20%"),
+        getColumnDescription("20%"),
+        getColumnColumns(columns),
+        getColumnFilter(filters),
+        {
+            title: 'Default sort', field: 'sort', filtering: false, sorting: false, minWidth: 250,
+            render: rowData => describeViewSort(rowData.sort, getViewColumns(rowData)),
+            editComponent: props => <ViewSortEditor
+                value={props.value}
+                sortableColumns={getSortableColumns(getViewColumns(props.rowData))}
+                onChange={props.onChange}/>
+        },
+        getColumnBuckets(buckets, 'Show in buckets'),
+        getColumnClasses(classes, 'Show by classes'),
+        getColumnUsers(users, roles, 'Access for user'),
+        getColumnRole(roles, 'Access via role'),
+        getColumnTeams(teams, 'Access via team'),
+        {
+            title: 'Enabled features', field: 'featuresIds', filtering: false, searchable: false, sorting: false,// initialEditValue: [],
+            render: rowData => rowData.featuresIds != null ? `[${rowData.featuresIds.length}]` : '[0]',
+            editComponent: props => <SelectMultiViewFeaturesLookup rowData={props.rowData}
+                                                                   onChange={props.onChange}/>
+        },
+        getColumnModifiedBy(),
+        getColumnModifiedAt()
+    ], [columns, filters, buckets, classes, users, roles, teams]);
+
     return (
-        <div onDoubleClick={selectCellText}>
-            <MaterialTable
+        <div>
+            <SettingsGrid
                 title='Views'
-                tableRef={tableRef}
-                columns={tableState.columns([
-                    getColumnName("20%"),
-                    getColumnDescription("20%"),
-                    getColumnColumns(columns),
-                    getColumnFilter(filters),
-                    {
-                        title: 'Default sort', field: 'sort', filtering: false, sorting: false,
-                        render: rowData => describeViewSort(rowData.sort, getViewColumns(rowData)),
-                        editComponent: props => <ViewSortEditor
-                            value={props.value}
-                            sortableColumns={getSortableColumns(getViewColumns(props.rowData))}
-                            onChange={props.onChange}/>
-                    },
-                    getColumnBuckets(buckets, 'Show in buckets'),
-                    getColumnClasses(classes, 'Show by classes'),
-                    getColumnUsers(users, roles, 'Access for user'),
-                    getColumnRole(roles, 'Access via role'),
-                    getColumnTeams(teams, 'Access via team'),
-                    {
-                        title: 'Enabled features', field: 'featuresIds', filtering: false, sorting: false,// initialEditValue: [],
-                        render: rowData => rowData.featuresIds != null ? `[${rowData.featuresIds.length}]` : '[0]',
-                        editComponent: props => <SelectMultiViewFeaturesLookup rowData={props.rowData}
-                                                                               onChange={props.onChange}/>
-                    },
-                    getColumnModifiedBy(),
-                    getColumnModifiedAt()
-                ])}
-                data={tableState.data(views != null ? views : [])}
-                key={tableState.key}
-                {...tableState.callbacks}
-                options={{
-                    ...tableState.options,
-                    pageSizeOptions: getPageSizeOptions(),
-                    paginationType: 'stepped',
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 1,
-                    search: true,
-                    filtering: tableState.filtering,
-                    debounceInterval: 700,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    cellStyle: {whiteSpace: 'nowrap'},
-                    maxBodyHeight: getSettingsTableHeight(),
-                    minBodyHeight: getSettingsTableHeight(),
-                    rowStyle: rowData => ({backgroundColor: getTableRowBackgroundColor(rowData, theme)})
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-                actions={[
-                    {
-                        icon: () => <Refresh/>,
-                        tooltip: 'Refresh',
-                        isFreeAction: true,
-                        onClick: () => fetchViews()
-                    },
-                    {
-                        icon: tableState.filterIcon,
-                        tooltip: 'Enable/disable filter',
-                        isFreeAction: true,
-                        onClick: tableState.toggleFiltering
-                    },
-                    {
-                        icon: () => <CloneIcon/>,
-                        tooltip: 'Duplicate',
-                        onClick: (event, rowData) => cloneItem(rowData)
-                    }
-                ]}
+                tableKey={getProjectTableKey('settings-views')}
+                columns={tableColumns}
+                data={views ?? NO_VIEWS}
+                height='100vh'
+                onRefresh={() => fetchViews()}
+                rowActions={[{title: 'Duplicate', icon: CloneIcon, onClick: cloneItem}]}
                 editable={{
                     onRowAdd: newData =>
                         new Promise((resolve, reject) => {

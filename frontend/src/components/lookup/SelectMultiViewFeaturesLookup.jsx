@@ -27,7 +27,7 @@ export default function SelectMultiViewFeaturesLookup(props) {
                 multiple
                 value={selectedFeatures}
                 onChange={handleChange}
-                input={<Input/>}
+                input={<Input disableUnderline/>}
                 renderValue={(selected) => `[${selected.length}]`}
                 MenuProps={MenuProps}
             >
