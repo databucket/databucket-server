@@ -1,18 +1,10 @@
-import MaterialTable from '@material-table/core';
-import React, {useContext, useEffect, useState} from "react";
+import React, {useContext, useEffect, useMemo, useState} from "react";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import useTableState from "../../utils/TableState";
-import {selectCellText} from "../../utils/TableCellSelect";
-import {Refresh} from "@mui/icons-material";
-import {Box, LinearProgress, Tooltip, Typography, useTheme} from "@mui/material";
+import {alpha, Box, LinearProgress, Typography} from "@mui/material";
 import {
     getDeleteOptions,
-    getPageSizeOptions,
     getPostOptions,
-    getPutOptions,
-    getSettingsTableHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
+    getPutOptions
 } from "../../utils/MaterialTableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {
@@ -47,19 +39,18 @@ import {getBaseUrl} from "../../utils/UrlBuilder";
 import SvgContext from "../../context/svgs/SvgContext";
 import StyledIcon from "../utils/StyledIcon";
 import EditIndexedPropertiesDialog from "../dialogs/EditIndexedPropertiesDialog";
-import TableContainer from "../utils/TableContainer";
+import SettingsGrid from "../utils/SettingsGrid";
 
 const EditComponent = props => <SelectIconDialog icon={props.value} onChange={props.onChange}/>;
 
+const NO_BUCKETS = [];
+
 export default function BucketsTab() {
 
-    const theme = useTheme();
-    const tableRef = React.createRef();
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
     const [confirmRemove, setConfirmRemove] = useState({open: false, id: 0, name: ''});
     // the name of the bucket whose indexes are being built: saving it waits for CREATE/DROP INDEX CONCURRENTLY
     const [buildingIndexes, setBuildingIndexes] = useState(null);
-    const tableState = useTableState(getProjectTableKey('settings-buckets'));
     const rolesContext = useContext(RolesContext);
     const {roles, fetchRoles} = rolesContext;
     const usersContext = useContext(UsersContext);
@@ -144,103 +135,73 @@ export default function BucketsTab() {
     }
 
 
+    const tableColumns = useMemo(() => [
+        {
+            title: 'Icon',
+            width: 80,
+            sorting: false,
+            field: 'icon',
+            searchable: false,
+            filtering: false,
+            initialEditValue: {"name": "trip_origin", "color": null, "svg": null},
+            render: rowData => <StyledIcon iconName={rowData.icon.name}
+                                           iconColor={rowData.icon.color}
+                                           iconSvg={rowData.icon.svg}/>,
+            editComponent: EditComponent
+        },
+        getColumnName("20%"),
+        getColumnDescription("20%"),
+        getColumnClass(classesLookup ?? {}, 'Class support'),
+        getColumnGroups(groups, 'Show in groups'),
+        {title: 'Protect orphaned data', field: 'protectedData', type: 'boolean'},
+        {title: 'Collect data history', field: 'history', type: 'boolean'},
+        // the latest history entries kept for each data row, older ones are removed every night; empty: no limit
+        {title: 'Limit data history',
+            tooltip: "The latest history entries kept for each data row; older ones are removed every night (the entry of the creation of the row stays). Empty: no limit.",
+            field: 'historyLimit', type: 'numeric', editPlaceholder: 'No limit',
+            render: rowData => rowData.historyLimit == null || rowData.historyLimit === '' ? 'No limit' : rowData.historyLimit,
+            validate: rowData => ({
+                isValid: rowData.historyLimit == null || rowData.historyLimit === '' || rowData.historyLimit >= 1,
+                helperText: 'At least 1, or empty for no limit'
+            })},
+        // a database index for each, so that rules on them are fast in a big bucket
+        {title: 'Indexed properties',
+            tooltip: "Properties with a database index, so that rules on them are fast in a big bucket (at most 5).",
+            field: 'indexedProperties', filtering: false, searchable: false, sorting: false,
+            render: rowData => getArrayLengthStr(rowData.indexedProperties),
+            editComponent: props => <EditIndexedPropertiesDialog rowData={props.rowData}
+                                                                 classes={classes != null ? classes : []}
+                                                                 onChange={props.onChange}/>},
+        // listed on the Overview page also for users without access, who can ask for it
+        {title: 'Visible in Overview', field: 'overviewVisible', type: 'boolean', initialEditValue: true},
+        getColumnUsers(users, roles, 'Access for users'),
+        getColumnRole(roles, 'Access via role'),
+        getColumnTeams(teams, 'Access via teams'),
+        // getColumnCreatedBy(),
+        // getColumnCreatedAt(),
+        getColumnModifiedBy(),
+        getColumnModifiedAt()
+    ], [classes, classesLookup, groups, users, roles, teams]);
+
     return (
-        <div onDoubleClick={selectCellText} style={{position: 'relative'}}>
-            {/* above the loading overlay of the table */}
+        <div style={{position: 'relative'}}>
+            {/* over the table, until the bucket is saved */}
             {buildingIndexes != null &&
-                <Box sx={{position: 'absolute', inset: 0, zIndex: 20, pointerEvents: 'none'}}>
+                <Box sx={{position: 'absolute', inset: 0, zIndex: 20,
+                    backgroundColor: theme => alpha(theme.palette.background.default, 0.7)}}>
                     <LinearProgress color='secondary'/>
                     <Typography variant='body1' align='center'
                                 sx={{position: 'absolute', top: 'calc(50% + 40px)', left: 0, right: 0}}>
                         {`Building the indexes of ${buildingIndexes}...`}
                     </Typography>
                 </Box>}
-            <MaterialTable
+            <SettingsGrid
                 title='Buckets'
-                tableRef={tableRef}
-                columns={tableState.columns([
-                    {
-                        title: 'Icon',
-                        sorting: false,
-                        field: 'icon',
-                        searchable: false,
-                        filtering: false,
-                        initialEditValue: {"name": "trip_origin", "color": null, "svg": null},
-                        render: rowData => <StyledIcon iconName={rowData.icon.name}
-                                                       iconColor={rowData.icon.color}
-                                                       iconSvg={rowData.icon.svg}/>,
-                        editComponent: EditComponent
-                    },
-                    getColumnName("20%"),
-                    getColumnDescription("20%"),
-                    getColumnClass(classesLookup, 'Class support'),
-                    getColumnGroups(groups, 'Show in groups'),
-                    {title: 'Protect orphaned data', field: 'protectedData', type: 'boolean'},
-                    {title: 'Collect data history', field: 'history', type: 'boolean'},
-                    // the latest history entries kept for each data row, older ones are removed every night; empty: no limit
-                    {title: <Tooltip title="The latest history entries kept for each data row; older ones are removed every night (the entry of the creation of the row stays). Empty: no limit."><span>Limit data history</span></Tooltip>,
-                        // the title is an element: without a text placeholder the field shows [object Object]
-                        field: 'historyLimit', type: 'numeric', editPlaceholder: 'No limit',
-                        render: rowData => rowData.historyLimit == null || rowData.historyLimit === '' ? 'No limit' : rowData.historyLimit,
-                        validate: rowData => rowData.historyLimit == null || rowData.historyLimit === '' || rowData.historyLimit >= 1},
-                    // a database index for each, so that rules on them are fast in a big bucket
-                    {title: <Tooltip title="Properties with a database index, so that rules on them are fast in a big bucket (at most 5)."><span>Indexed properties</span></Tooltip>,
-                        field: 'indexedProperties', filtering: false, searchable: false, sorting: false,
-                        render: rowData => getArrayLengthStr(rowData.indexedProperties),
-                        editComponent: props => <EditIndexedPropertiesDialog rowData={props.rowData}
-                                                                             classes={classes != null ? classes : []}
-                                                                             onChange={props.onChange}/>},
-                    // listed on the Overview page also for users without access, who can ask for it
-                    {title: 'Visible in Overview', field: 'overviewVisible', type: 'boolean', initialEditValue: true},
-                    getColumnUsers(users, roles, 'Access for users'),
-                    getColumnRole(roles, 'Access via role'),
-                    getColumnTeams(teams, 'Access via teams'),
-                    // getColumnCreatedBy(),
-                    // getColumnCreatedAt(),
-                    getColumnModifiedBy(),
-                    getColumnModifiedAt()
-                ])}
-                data={tableState.data(buckets != null ? buckets : [])}
-                key={tableState.key}
-                {...tableState.callbacks}
-                options={{
-                    ...tableState.options,
-                    pageSizeOptions: getPageSizeOptions(),
-                    paginationType: 'stepped',
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 1,
-                    search: true,
-                    filtering: tableState.filtering,
-                    debounceInterval: 700,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    cellStyle: {whiteSpace: 'nowrap'},
-                    maxBodyHeight: getSettingsTableHeight(),
-                    minBodyHeight: getSettingsTableHeight(),
-                    rowStyle: rowData => ({backgroundColor: getTableRowBackgroundColor(rowData, theme)})
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-                actions={[
-                    {
-                        icon: () => <Refresh/>,
-                        tooltip: 'Refresh',
-                        isFreeAction: true,
-                        onClick: () => fetchBuckets()
-                    },
-                    {
-                        icon: tableState.filterIcon,
-                        tooltip: 'Enable/disable filter',
-                        isFreeAction: true,
-                        onClick: tableState.toggleFiltering
-                    }
-                ]}
+                tableKey={getProjectTableKey('settings-buckets')}
+                columns={tableColumns}
+                data={buckets ?? NO_BUCKETS}
+                height='100vh'
+                onRefresh={() => fetchBuckets()}
                 editable={{
                     onRowAdd: newData =>
                         new Promise((resolve, reject) => {

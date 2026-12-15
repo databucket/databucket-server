@@ -34,7 +34,7 @@ import {selectCellText} from '../../utils/TableCellSelect';
 
 // PROTOTYPE: a table of Settings (all its rows are in the browser) in MUI X DataGrid instead of material-table. It takes
 // the same definitions: columns (StandardColumns: title, field, type, editable, lookup, render, editComponent, filtering,
-// searchable, sorting) and editable {onRowAdd, onRowUpdate, onRowDelete}, functions returning a promise; a rejected one
+// searchable, sorting, validate, also minWidth / width and tooltip of the header) and editable {onRowAdd, onRowUpdate, onRowDelete}, functions returning a promise; a rejected one
 // leaves the row as it is being edited; rowActions: more buttons of a row [{title, icon, onClick(row)}]. One row at a time is added, edited or deleted (the question is in the row).
 // Search, filters, sort and page are kept as useTableState keeps them, under the same key (tableKey).
 //
@@ -102,6 +102,8 @@ const compareRows = (column, a, b) => {
     return collator.compare(cellText(column, a), cellText(column, b));
 };
 
+const validity = (column, row) => column.validate != null ? column.validate(row) : {isValid: true};
+
 const rowColor = (theme, amount) => theme.palette.mode === 'light'
     ? darken(theme.palette.background.default, amount)
     : lighten(theme.palette.background.default, amount);
@@ -123,6 +125,30 @@ const TextEditCell = ({id, field, value, hasFocus, title}) => {
                        apiRef.current.setEditCellValue({id, field, value: event.target.value});
                    }}
                    sx={{px: 1, fontSize: 'inherit', height: '100%'}}/>
+    );
+};
+
+// a whole number; empty = null. validate of the column gives {isValid, helperText}: a wrong value is red and not saved
+const NumberEditCell = ({id, field, value, row, hasFocus, column}) => {
+    const apiRef = useGridApiContext();
+    const input = useRef(null);
+    const [text, setText] = useState(value ?? '');
+    useLayoutEffect(() => {
+        if (hasFocus)
+            input.current?.focus();
+    }, [hasFocus]);
+    const {isValid, helperText} = validity(column, {...row, [field]: value});
+    return (
+        <Tooltip title={isValid ? '' : helperText} open={!isValid} disableInteractive>
+            <InputBase fullWidth type="number" inputRef={input} value={text} error={!isValid}
+                       placeholder={column.editPlaceholder ?? column.title} inputProps={{'aria-label': column.title}}
+                       onChange={event => {
+                           setText(event.target.value);
+                           apiRef.current.setEditCellValue({id, field,
+                               value: event.target.value === '' ? null : Number(event.target.value)});
+                       }}
+                       sx={{px: 1, fontSize: 'inherit', height: '100%', '&.Mui-error': {color: 'error.main'}}}/>
+        </Tooltip>
     );
 };
 
@@ -162,7 +188,8 @@ const CustomEditCell = ({id, field, row, value, column}) => {
     useGridSelector(apiRef, () => apiRef.current.state.editRows[id]);
     const rowData = {...row, ...apiRef.current.getRowWithUpdatedValues(id, field), [field]: value};
     return (
-        <Box sx={{px: 1}} onKeyDown={event => event.stopPropagation()}>
+        <Box sx={{px: 1, width: '100%', height: '100%', display: 'flex', alignItems: 'center'}}
+             onKeyDown={event => event.stopPropagation()}>
             {column.editComponent({
                 rowData,
                 value,
@@ -183,6 +210,8 @@ const ActionButton = ({title, icon: Icon, ...props}) => (
 );
 
 const columnWidth = column => {
+    if (column.width != null)
+        return {width: column.width};
     if (column.field === 'id')
         return {width: 80};
     if (isDate(column))
@@ -192,6 +221,9 @@ const columnWidth = column => {
     // wide enough for its title and the sort arrow; minWidth of the definition: for its editor
     return {flex: 1, minWidth: Math.max(column.minWidth ?? 110, 30 + 7.2 * column.title.length)};
 };
+
+const headerTitle = column => column.tooltip != null
+    ? <Tooltip title={column.tooltip}><span>{column.title}</span></Tooltip> : column.title;
 
 export default function SettingsGrid({title, tableKey, columns, data, editable = {}, rowActions = NO_ACTIONS, onRefresh, height}) {
 
@@ -327,6 +359,10 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
     };
 
     const confirm = () => run(() => {
+        // the cell shows what is wrong
+        if (active.type !== 'delete' && columns.some(column => !validity(column,
+            apiRef.current.getRowWithUpdatedValues(active.id, column.field)).isValid))
+            return Promise.reject();
         if (active.type === 'delete')
             return editable.onRowDelete(data.find(row => row.id === active.id));
         const values = {...apiRef.current.getRowWithUpdatedValues(active.id, firstField(() => true))};
@@ -348,9 +384,9 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
         // the question of a deleted row takes the place of its values
         colSpan: (value, row) => index === 0 && row.id === deleting ? columns.length : 1,
         renderHeader: () => filtering
-            ? <FilterHeader column={column} title={column.title} value={filters[column.field]}
+            ? <FilterHeader column={column} title={headerTitle(column)} value={filters[column.field]}
                             onChange={value => changeFilter(column.field, value)}/>
-            : <span className="MuiDataGrid-columnHeaderTitle">{column.title}</span>,
+            : <span className="MuiDataGrid-columnHeaderTitle">{headerTitle(column)}</span>,
         renderCell: ({row}) => {
             if (row.id === deleting)
                 return index === 0 ? 'Are you sure you want to delete this row?' : null;
@@ -366,6 +402,7 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                 ? <LookupEditCell {...params} column={column}/>
                 : column.type === 'boolean'
                     ? <BooleanEditCell {...params} title={column.title}/>
+                    : column.type === 'numeric' ? <NumberEditCell {...params} column={column}/>
                     : <TextEditCell {...params} title={column.title}/>
     }));
 
