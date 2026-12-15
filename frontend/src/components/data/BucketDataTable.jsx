@@ -101,6 +101,7 @@ import DataDetailsDialog from "../dialogs/DataDetailsDialog";
 import DataHistoryDialog from "../dialogs/DataHistoryDialog";
 import TaskExecutionDialog from "../dialogs/TaskExecutionDialog";
 import RichFilterDialog from "../dialogs/RichFilterDialog";
+import {searchLogic} from "../../utils/SearchLogic";
 import AvailableTagsDialog from "../dialogs/AvailableTagsDialog";
 import ImportDataDialog from "../dialogs/ImportDataDialog";
 import GenerateDataDialog from "../dialogs/GenerateDataDialog";
@@ -487,6 +488,8 @@ export default function BucketDataTable() {
 
         // API version 2 takes JsonLogic only: the search and the column filters too, combined with the rich filter
         const parts = consolidateAllConditions(query.search, query.filters).map(conditionToLogic);
+        if (query.search != null && query.search.length > 0)
+            parts.unshift(searchLogic(query.search, state.bucketTags));
         if (state.activeLogic != null && Object.keys(state.activeLogic).length > 0)
             parts.push(state.activeLogic);
         const payload = {
@@ -704,15 +707,6 @@ export default function BucketDataTable() {
 
     const consolidateAllConditions = (tableSearch, tableFilters) => {
         let allConditions = [];
-        if (tableSearch != null && tableSearch.length > 0) {
-            allConditions.push({
-                left_source: 'field',
-                left_value: 'properties',
-                operator: 'like',
-                right_source: 'const',
-                right_value: '%' + tableSearch + '%'
-            });
-        }
 
         if (filtering && tableFilters.length > 0) {
             for (const filter of tableFilters) {
@@ -1251,8 +1245,8 @@ export default function BucketDataTable() {
                             addTooltip: 'Add'
                         },
                         toolbar: {
-                            searchTooltip: 'Search properties',
-                            searchPlaceholder: 'Search properties'
+                            searchTooltip: 'Search properties, id, tag',
+                            searchPlaceholder: 'Search properties, id, tag'
                         }
                     }}
                     components={{

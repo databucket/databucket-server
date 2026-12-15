@@ -21,7 +21,7 @@ import java.util.Set;
  * mapped from a fixed list, operators and functions come from fixed lists. Anything else is refused.
  * <p>
  * Operators: and, or, ! (not; with a variable: is empty), !! (is not empty), ==, !=, &lt;, &lt;=, &gt;, &gt;= (also
- * "between": {"&lt;=": [1, {"var": "$.a"}, 5]}), is, is not, in, !in, like, !like, similar, !similar, ~, !~, ~*, !~*.
+ * "between": {"&lt;=": [1, {"var": "$.a"}, 5]}), is, is not, in, !in, like, !like, ilike, !ilike (like, ignoring case), similar, !similar, ~, !~, ~*, !~*.
  * <p>
  * Variables ({"var": ...}): fields (id, tagId, owner, reserved, properties, createdBy, createdAt, modifiedBy,
  * modifiedAt), properties ($.a.b, or prop.$*a*b as the rich filter writes them), property functions
@@ -72,7 +72,7 @@ public final class LogicSql {
             ">", ">", ">=", ">=", "is", "IS NOT DISTINCT FROM", "is not", "IS DISTINCT FROM");
 
     private static final Map<String, String> PATTERNS = Map.of("like", "LIKE", "!like", "NOT LIKE",
-            "similar", "SIMILAR TO", "!similar", "NOT SIMILAR TO", "~", "~", "!~", "!~", "~*", "~*", "!~*", "!~*");
+            "ilike", "ILIKE", "!ilike", "NOT ILIKE", "similar", "SIMILAR TO", "!similar", "NOT SIMILAR TO", "~", "~", "!~", "!~", "~*", "~*", "!~*", "!~*");
 
     private final String currentUser;
     private final Map<String, Object> params;

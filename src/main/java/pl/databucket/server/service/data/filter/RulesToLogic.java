@@ -31,6 +31,7 @@ public final class RulesToLogic {
             Map.entry("in", "in"), Map.entry("!in", "!in"),
             Map.entry("is", "is"), Map.entry("is not", "is not"),
             Map.entry("like", "like"), Map.entry("!like", "!like"),
+            Map.entry("ilike", "ilike"), Map.entry("!ilike", "!ilike"),
             Map.entry("similar", "similar"), Map.entry("!similar", "!similar"),
             Map.entry("~", "~"), Map.entry("!~", "!~"), Map.entry("~*", "~*"), Map.entry("!~*", "!~*"));
 
