@@ -1,6 +1,17 @@
 import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {DataGrid, GridRowModes, useGridApiContext, useGridApiRef} from '@mui/x-data-grid';
-import {Box, IconButton, InputAdornment, InputBase, TextField, Tooltip, Typography, useTheme} from '@mui/material';
+import {
+    Box,
+    IconButton,
+    InputAdornment,
+    InputBase,
+    MenuItem,
+    Select,
+    TextField,
+    Tooltip,
+    Typography,
+    useTheme
+} from '@mui/material';
 import {alpha, darken, lighten} from '@mui/material/styles';
 import Add from '@mui/icons-material/Add';
 import Check from '@mui/icons-material/Check';
@@ -112,6 +123,23 @@ const TextEditCell = ({id, field, value, hasFocus, title}) => {
     );
 };
 
+// a choice from the lookup of the column {value: text}; its keys are texts, a numeric column gets a number again
+const LookupEditCell = ({id, field, value, column}) => {
+    const apiRef = useGridApiContext();
+    const change = key => apiRef.current.setEditCellValue({id, field,
+        value: column.type === 'numeric' ? Number(key) : key});
+    return (
+        // keys pressed in the list (Enter, Escape) are of the list, not of the row
+        <Box sx={{width: '100%'}} onKeyDown={event => event.stopPropagation()}>
+            <Select variant="standard" disableUnderline fullWidth value={value != null ? String(value) : ''}
+                    onChange={event => change(event.target.value)}
+                    SelectDisplayProps={{'aria-label': column.title}} sx={{px: 1, fontSize: 'inherit'}}>
+                {Object.entries(column.lookup).map(([key, text]) => <MenuItem key={key} value={key} dense>{text}</MenuItem>)}
+            </Select>
+        </Box>
+    );
+};
+
 // an editor of the column definition (editComponent), e.g. the dialog "Select buckets". Keys pressed in its dialog don't
 // reach the grid (Enter would save the row, Escape cancel it)
 const CustomEditCell = ({id, field, row, value, column}) => {
@@ -129,8 +157,9 @@ const CustomEditCell = ({id, field, row, value, column}) => {
     );
 };
 
+// the tooltip lets clicks through: it covers the button of the next row
 const ActionButton = ({title, icon: Icon, ...props}) => (
-    <Tooltip title={title}>
+    <Tooltip title={title} disableInteractive>
         <span>
             <IconButton size="small" aria-label={title} {...props}><Icon fontSize="small"/></IconButton>
         </span>
@@ -236,7 +265,7 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
 
     const editableOnAdd = column => column.editable !== 'never' && column.editable !== 'onUpdate';
     const editableOnUpdate = column => column.editable !== 'never' && column.editable !== 'onAdd';
-    const firstField = isEditable => columns.find(column => isEditable(column) && column.editComponent == null)?.field;
+    const firstField = isEditable => columns.find(column => isEditable(column) && column.editComponent == null && column.lookup == null)?.field;
 
     const open = (id, type, isEditable) => {
         setActive({id, type});
@@ -312,7 +341,9 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
         },
         renderEditCell: params => column.editComponent != null
             ? <CustomEditCell {...params} column={column}/>
-            : <TextEditCell {...params} title={column.title}/>
+            : column.lookup != null
+                ? <LookupEditCell {...params} column={column}/>
+                : <TextEditCell {...params} title={column.title}/>
     }));
 
     const actionsColumn = {

@@ -1,18 +1,9 @@
-import MaterialTable from '@material-table/core';
-import React, {useContext, useEffect, useState} from "react";
+import React, {useContext, useEffect, useMemo, useState} from "react";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import useTableState from "../../utils/TableState";
-import {selectCellText} from "../../utils/TableCellSelect";
-import {Refresh} from "@mui/icons-material";
-import {useTheme} from "@mui/material";
 import {
     getDeleteOptions,
-    getPageSizeOptions,
     getPostOptions,
-    getPutOptions,
-    getSettingsTableHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
+    getPutOptions
 } from "../../utils/MaterialTableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {
@@ -40,14 +31,13 @@ import RolesContext from "../../context/roles/RolesContext";
 import {getGroupMapper} from "../../utils/NullValueMappers";
 import TeamsContext from "../../context/teams/TeamsContext";
 import {getBaseUrl} from "../../utils/UrlBuilder";
-import TableContainer from "../utils/TableContainer";
+import SettingsGrid from "../utils/SettingsGrid";
+
+const NO_GROUPS = [];
 
 export default function GroupsTab() {
 
-    const theme = useTheme();
-    const tableRef = React.createRef();
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const tableState = useTableState(getProjectTableKey('settings-groups'));
     const rolesContext = useContext(RolesContext);
     const {roles, fetchRoles} = rolesContext;
     const groupContext = useContext(GroupsContext);
@@ -90,66 +80,27 @@ export default function GroupsTab() {
             fetchTeams();
     }, [teams, fetchTeams]);
 
-    return (
-        <div onDoubleClick={selectCellText}>
-            <MaterialTable
+    const columns = useMemo(() => [
+        getColumnShortName(),
+        getColumnName(),
+        getColumnDescription(),
+        getColumnBuckets(buckets, 'Assigned buckets'),
+        getColumnUsers(users, roles, 'Access for user'),
+        getColumnRole(roles, 'Access via role'),
+        getColumnTeams(teams, 'Access via team'),
+        getColumnModifiedBy(),
+        getColumnModifiedAt()
+    ], [buckets, users, roles, teams]);
 
+    return (
+        <div>
+            <SettingsGrid
                 title='Groups'
-                tableRef={tableRef}
-                columns={tableState.columns([
-                    getColumnShortName(),
-                    getColumnName(),
-                    getColumnDescription(),
-                    getColumnBuckets(buckets, 'Assigned buckets'),
-                    getColumnUsers(users, roles, 'Access for user'),
-                    getColumnRole(roles, 'Access via role'),
-                    getColumnTeams(teams, 'Access via team'),
-                    // getColumnCreatedBy(),
-                    // getColumnCreatedAt(),
-                    getColumnModifiedBy(),
-                    getColumnModifiedAt()
-                ])}
-                data={tableState.data(groups != null ? groups : [])}
-                key={tableState.key}
-                {...tableState.callbacks}
-                options={{
-                    ...tableState.options,
-                    pageSizeOptions: getPageSizeOptions(),
-                    paginationType: 'stepped',
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 1,
-                    search: true,
-                    filtering: tableState.filtering,
-                    debounceInterval: 700,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    cellStyle: {whiteSpace: 'nowrap'},
-                    maxBodyHeight: getSettingsTableHeight(),
-                    minBodyHeight: getSettingsTableHeight(),
-                    rowStyle: rowData => ({backgroundColor: getTableRowBackgroundColor(rowData, theme)})
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-                actions={[
-                    {
-                        icon: () => <Refresh/>,
-                        tooltip: 'Refresh',
-                        isFreeAction: true,
-                        onClick: () => fetchGroups()
-                    },
-                    {
-                        icon: tableState.filterIcon,
-                        tooltip: 'Enable/disable filter',
-                        isFreeAction: true,
-                        onClick: tableState.toggleFiltering
-                    }
-                ]}
+                tableKey={getProjectTableKey('settings-groups')}
+                columns={columns}
+                data={groups ?? NO_GROUPS}
+                height='100vh'
+                onRefresh={() => fetchGroups()}
                 editable={{
                     onRowAdd: newData =>
                         new Promise((resolve, reject) => {
