@@ -199,7 +199,8 @@ export default function TasksTab() {
                     }
                 ]}
                 editable={{
-                    onRowAdd: newData =>
+                    // the added row goes into the list, so not before it is loaded
+                    onRowAdd: tasks == null ? undefined : newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData, fieldsSpecification);
                             if (message != null) {

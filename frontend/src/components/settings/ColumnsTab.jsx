@@ -183,7 +183,8 @@ export default function ColumnsTab() {
                     }
                 ]}
                 editable={{
-                    onRowAdd: newData =>
+                    // the added row goes into the list, so not before it is loaded
+                    onRowAdd: columns == null ? undefined : newData =>
                         new Promise((resolve, reject) => {
                             let message = validateItem(newData,
                                 fieldsSpecification);
