@@ -46,8 +46,6 @@ import {selectCellText} from '../../utils/TableCellSelect';
 // The actions of a row are next to the title: of the row selected with a click or Space (Escape unselects it). Save and
 // Cancel of the edited or deleted row are in the row. A list in a dialog has a column of the actions instead.
 //
-// blueEdit (a trial): the edited row keeps the colour of the selected one, Save and Cancel are orange.
-//
 // data: null while it is loading - no rows yet, and none can be added (an added row goes into the loaded list).
 //
 // The rows are searched, filtered, sorted and paged here (the grid gets one page): the free grid filters one column only,
@@ -314,14 +312,16 @@ const headerTitle = column => column.tooltip != null
 
 export default function SettingsGrid({title, tableKey, columns, data: loadedData, editable = {}, rowActions = NO_ACTIONS, toolbarActions = NO_ACTIONS,
                                          onRefresh, height, deleteText = 'Are you sure you want to delete this row?',
-                                         paging = true, searchable = true, filterable = true, onMoveRow, isWarning, blueEdit = false}) {
+                                         paging = true, searchable = true, filterable = true, onMoveRow, isWarning}) {
 
     // a list in a dialog: the actions in a column
     const inColumn = tableKey == null;
     const [selectedId, setSelectedId] = useState(null);
 
     const theme = useTheme();
-    // the selected row: the dark theme needs more of the colour to stand out
+    // Save and Cancel: the orange of the light theme is too pale on the blue row
+    const confirmStyle = theme.palette.mode === 'dark' ? undefined : {color: '#bf5000'};
+    // the selected and the edited row: the dark theme needs more of the colour to stand out
     const selectedTint = alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.28 : 0.2);
     const apiRef = useGridApiRef();
     const data = loadedData ?? NO_ROWS;
@@ -599,8 +599,8 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                                      onClick={event => action.onClick(row, event)}/>);
 
     const confirmButtons = <>
-        <ActionButton title="Save" icon={Check} color={blueEdit ? 'secondary' : undefined} disabled={working} onClick={confirm}/>
-        <ActionButton title="Cancel" icon={Close} color={blueEdit ? 'secondary' : undefined} disabled={working} onClick={close}/>
+        <ActionButton title="Save" icon={Check} color="secondary" sx={confirmStyle} disabled={working} onClick={confirm}/>
+        <ActionButton title="Cancel" icon={Close} color="secondary" sx={confirmStyle} disabled={working} onClick={close}/>
     </>;
 
     const actionsOf = (row, color) => <>
@@ -760,11 +760,8 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     '& .row-odd': {backgroundColor: rowColor(theme, 0.04)},
                     '& .row-even': {backgroundColor: rowColor(theme, 0.02)},
                     '& .row-odd:hover, & .row-even:hover': {backgroundColor: rowColor(theme, 0.08)},
-                    '& .row-active': {
-                        backgroundImage: `linear-gradient(${alpha(theme.palette.secondary.main, 0.08)}, ${alpha(theme.palette.secondary.main, 0.08)})`,
-                        boxShadow: `inset 3px 0 0 ${theme.palette.secondary.main}`
-                    },
-                    [blueEdit ? '& .row-selected, & .row-active' : '& .row-selected']: {
+                    // the edited (added, deleted) row keeps the colour of the selected one
+                    '& .row-selected, & .row-active': {
                         backgroundImage: `linear-gradient(${selectedTint}, ${selectedTint})`,
                         boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}`
                     },

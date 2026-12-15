@@ -121,7 +121,6 @@ export default function UsersTab() {
             <SettingsGrid
                 title='Users'
                 tableKey='management-users'
-                blueEdit
                 columns={tableColumns}
                 data={users}
                 height='calc(100vh - 48px)' // under the toolbar with the tabs
