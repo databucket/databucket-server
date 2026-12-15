@@ -205,16 +205,17 @@ const getIcon = (items, value) => {
         return null;
 }
 
+// the lists of the project may still be loading (null): nothing of them belongs to the bucket yet
 export const getBucketTags = (activeBucket, tags) => {
-    return tags.filter(tag => (tag.bucketsIds != null && tag.bucketsIds.includes(activeBucket.id)) || (tag.classesIds != null && tag.classesIds.includes(activeBucket.classId)));
+    return (tags ?? []).filter(tag => (tag.bucketsIds != null && tag.bucketsIds.includes(activeBucket.id)) || (tag.classesIds != null && tag.classesIds.includes(activeBucket.classId)));
 }
 
 export const getBucketTasks = (activeBucket, tasks) => {
-    return tasks.filter(task => (task.bucketsIds != null && task.bucketsIds.includes(activeBucket.id)) || (task.classesIds != null && task.classesIds.includes(activeBucket.classId)));
+    return (tasks ?? []).filter(task => (task.bucketsIds != null && task.bucketsIds.includes(activeBucket.id)) || (task.classesIds != null && task.classesIds.includes(activeBucket.classId)));
 }
 
 export const getBucketFilters = (activeBucket, filters) => {
-    return filters.filter(filterItem => (filterItem.classId != null && filterItem.classId === activeBucket.classId) || filterItem.classId == null);
+    return (filters ?? []).filter(filterItem => (filterItem.classId != null && filterItem.classId === activeBucket.classId) || filterItem.classId == null);
 }
 
 export const sleep = (ms) => {
