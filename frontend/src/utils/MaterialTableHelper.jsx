@@ -220,21 +220,17 @@ export const getUserIcon = (rowData) => {
     }
 }
 
-// A row edited or removed in a table whose rows are kept in a state: material-table 6 passes copies of the rows (with
-// tableData) and leaves the objects of the state as they are, so the row is found by its position (tableData.index)
-const withoutTableData = ({tableData, ...row}) => row;
+// A row of a list (ListGrid) edited or removed, by its position
+export const replaceRow = (rows, position, newData) => rows.map((row, index) => index === position ? newData : row);
 
-export const replaceRow = (rows, oldData, newData) =>
-    rows.map((row, index) => index === oldData.tableData.index ? withoutTableData(newData) : row);
-
-export const removeRow = (rows, oldData) => rows.filter((row, index) => index !== oldData.tableData.index);
+export const removeRow = (rows, position) => rows.filter((row, index) => index !== position);
 
 // Rows sorted for good by a text field: natural order ("item2" before "item10"), letters with diacritics in place, a
 // stable sort (rows with the same value keep their order)
 const naturalCollator = new Intl.Collator(undefined, {numeric: true, sensitivity: 'base'});
 
 export const sortedRows = (rows, field, descending = false) =>
-    rows.map(withoutTableData).sort((a, b) => {
+    [...rows].sort((a, b) => {
         const result = naturalCollator.compare(String(a[field] ?? ''), String(b[field] ?? ''));
         return descending ? -result : result;
     });
@@ -246,10 +242,6 @@ export const movedRow = (rows, from, to) => {
     newRows.splice(to, 0, row);
     return newRows;
 }
-
-// Columns of a table whose rows have an order of their own (dragging): the headers don't sort, because that would only
-// sort the view, while dragging moves the rows in the data (options.sorting is not enough in material-table 6)
-export const withoutHeaderSorting = columns => columns.map(column => ({...column, sorting: false}));
 
 export const getTableHeight = () => {
     // Total Height - Appbar (72) - Toolbar (64) - Footer (52)
@@ -283,6 +275,9 @@ export const getPropertiesTableHeight = (height, custom) => {
         - custom;
     return `${tableHeight}vh`;
 }
+
+// the whole table (with its toolbar, 64) in its parent
+export const getListHeight = parentRef => getTableBodyHeight(parentRef, 2);
 
 export const getTableBodyHeight = (parentRef, tableHeadHeight) => {
     let newHeight = 300;

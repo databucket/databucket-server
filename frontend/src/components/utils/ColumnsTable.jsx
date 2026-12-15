@@ -1,39 +1,19 @@
+import {getListHeight, movedRow, removeRow, replaceRow} from "../../utils/MaterialTableHelper";
 import {
-    getPageSizeOptionsOnDialog,
-    getTableBodyHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor,
-    movedRow,
-    withoutHeaderSorting,
-    removeRow,
-    replaceRow
-} from "../../utils/MaterialTableHelper";
-import {
-    getPropertyTitle,
     isItemChanged,
     validateItem
 } from "../../utils/JsonHelper";
-import MaterialTable from '@material-table/core';
-import DraggableBodyRow from "./DraggableBodyRow";
+import ListGrid from "./ListGrid";
 import React, {useEffect, useState} from "react";
-import {
-    getLastPageSizeOnDialog,
-    setLastPageSizeOnDialog
-} from "../../utils/ConfigurationStorage";
-import {useTheme} from "@mui/material";
 import {MessageBox} from "./MessageBox";
 import SelectSingleFieldLookup, {
     commonFields
 } from "../lookup/SelectSingleFieldLookup";
-import TableContainer from "./TableContainer";
 
 export default function ColumnsTable(props) {
 
-    const theme = useTheme();
-    const tableRef = React.createRef();
     const [messageBox, setMessageBox] = useState(
         {open: false, severity: 'error', title: '', message: ''});
-    const [pageSize, setPageSize] = useState(getLastPageSizeOnDialog);
     const columns = props.columns;
     const properties = props.properties;
     const changeableFields = ['uuid', 'enabled', 'hidden', 'editable',
@@ -48,47 +28,32 @@ export default function ColumnsTable(props) {
         setTimeout(() => setDelay(false), 1)
     }, []);
 
-    const getBodyHeight = () => {
-        return getTableBodyHeight(props.parentContentRef, 66);
-    }
-
     const setData = (newData) => {
         props.onChange(newData);
     }
 
-    const onChangeRowsPerPage = (pageSize) => {
-        setPageSize(pageSize);
-        setLastPageSizeOnDialog(pageSize);
-    }
+    const titles = Object.fromEntries(properties.concat(commonFields).map(property => [property.uuid, property.title]));
 
     return !delay && (
         <div>
-            <MaterialTable
+            <ListGrid
                 title={'Class origin or defined properties:'}
-                tableRef={tableRef}
-                columns={withoutHeaderSorting([
-                    {
-                        title: '#',
-                        cellStyle: {width: '1%'},
-                        render: (rowData) => rowData ? rowData.tableData.id + 1
-                            : ''
-                    },
+                height={getListHeight(props.parentContentRef)}
+                onMoveRow={(from, to) => setData(movedRow(columns, from, to))}
+                columns={[
                     {
                         title: 'Enabled',
                         field: 'enabled',
                         type: 'boolean',
-                        initialEditValue: true,
-                        cellStyle: {width: '1%'}
+                        initialEditValue: true
                     },
                     {
                         title: 'Title',
                         field: 'uuid',
-                        filtering: false,
-                        sorting: false,
                         type: 'string',
+                        minWidth: 180,
                         initialEditValue: "uuid_data_id",
-                        render: rowData => getPropertyTitle(
-                            properties.concat(commonFields), rowData.uuid),
+                        lookup: titles,
                         editComponent: props => <SelectSingleFieldLookup
                             selected={props.rowData.uuid}
                             properties={properties}
@@ -98,20 +63,8 @@ export default function ColumnsTable(props) {
                         title: 'Hidden',
                         field: 'hidden',
                         type: 'boolean',
-                        initialEditValue: false,
-                        cellStyle: {width: '1%'}
+                        initialEditValue: false
                     },
-                    // {
-                    //     title: 'Align', field: 'align', type: 'string', editable: 'always',
-                    //     lookup: {
-                    //         'center': 'Center',
-                    //         'inherit': 'Inherit',
-                    //         'justify': 'Justify',
-                    //         'left': 'Left',
-                    //         'right': 'Right'
-                    //     }, initialEditValue: 'center'
-                    // },
-                    // {title: 'Format', field: 'format', type: 'string', editable: 'always', emptyValue: ''},
                     {
                         title: 'Width',
                         field: 'width',
@@ -134,46 +87,16 @@ export default function ColumnsTable(props) {
                         title: 'Sorting',
                         field: 'sorting',
                         type: 'boolean',
-                        initialEditValue: true,
-                        cellStyle: {width: '1%'}
+                        initialEditValue: true
                     },
                     {
                         title: 'Filtering',
                         field: 'filtering',
                         type: 'boolean',
-                        initialEditValue: true,
-                        cellStyle: {width: '1%'}
+                        initialEditValue: true
                     }
-                ])}
+                ]}
                 data={columns}
-                onRowsPerPageChange={onChangeRowsPerPage}
-                options={{
-                    paging: false,
-                    pageSize: pageSize,
-                    paginationType: 'stepped',
-                    pageSizeOptions: getPageSizeOptionsOnDialog(),
-                    actionsColumnIndex: -1,
-                    selection: false,
-                    filtering: false,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    maxBodyHeight: getBodyHeight(),
-                    minBodyHeight: getBodyHeight(),
-                    rowStyle: rowData => ({
-                        backgroundColor: getTableRowBackgroundColor(rowData,
-                            theme)
-                    })
-                }}
-                components={{
-                    Container: TableContainer,
-                    Row: props => <DraggableBodyRow {...props}
-                                                    onMoveRow={(from, to) => setData(movedRow(columns, from, to))}/>
-                }}
                 editable={{
                     onRowAdd: newData =>
                         new Promise((resolve, reject) => {
@@ -193,7 +116,7 @@ export default function ColumnsTable(props) {
                             setData([...columns, newData]);
                             resolve();
                         }),
-                    onRowUpdate: (newData, oldData) =>
+                    onRowUpdate: (newData, oldData, index) =>
                         new Promise((resolve, reject) => {
                             if (!isItemChanged(oldData, newData,
                                 changeableFields)) {
@@ -220,12 +143,12 @@ export default function ColumnsTable(props) {
                                 return;
                             }
 
-                            setData(replaceRow(columns, oldData, newData));
+                            setData(replaceRow(columns, index, newData));
                             resolve();
                         }),
-                    onRowDelete: oldData =>
+                    onRowDelete: (oldData, index) =>
                         new Promise((resolve) => {
-                            setData(removeRow(columns, oldData));
+                            setData(removeRow(columns, index));
                             resolve();
                         }),
                 }}

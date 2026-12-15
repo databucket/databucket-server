@@ -1,4 +1,4 @@
-import React, {createRef, useState} from 'react';
+import React, {useState} from 'react';
 import {
     Button,
     Dialog,
@@ -10,31 +10,19 @@ import {
     MenuItem,
     styled,
     Tooltip,
-    Typography,
-    useTheme
+    Typography
 } from '@mui/material';
 import {
     Close as CloseIcon,
     MoreHoriz,
     UnfoldMore
 } from '@mui/icons-material';
-import {
-    getDialogTableHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor,
-    movedRow,
-    removeRow,
-    replaceRow,
-    sortedRows,
-    withoutHeaderSorting
-} from "../../utils/MaterialTableHelper";
-import MaterialTable from '@material-table/core';
+import {getDialogTableHeight, movedRow, removeRow, replaceRow, sortedRows} from "../../utils/MaterialTableHelper";
 import PropTypes from 'prop-types';
 import EditIconDialog from "./SelectIconDialog";
 import {MessageBox} from "../utils/MessageBox";
 import StyledIcon from "../utils/StyledIcon";
-import DraggableBodyRow from "../utils/DraggableBodyRow";
-import TableContainer from "../utils/TableContainer";
+import ListGrid from "../utils/ListGrid";
 
 const PREFIX = 'EditEnumDialog';
 
@@ -89,39 +77,28 @@ EditEnumDialog.propTypes = {
 
 export default function EditEnumDialog(props) {
 
-    const theme = useTheme();
-    const tableRef = createRef();
     const [messageBox, setMessageBox] = useState(
         {open: false, severity: 'error', title: '', message: ''});
     const [open, setOpen] = useState(false);
     const [data, setData] = useState(props.items != null ? props.items : []);
-    // the Sort menu: sorts the items for good (the order of the list in the data); opened at the position of the
-    // button, because material-table renders its actions again and the button element itself doesn't stay
-    const [sortMenuPosition, setSortMenuPosition] = useState(null);
-
-    const openSortMenu = event => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        setSortMenuPosition({top: rect.bottom, left: rect.left});
-    }
+    // the Sort menu: sorts the items for good (the order of the list in the data)
+    const [sortMenuAnchor, setSortMenuAnchor] = useState(null);
 
     const sortItems = (field, descending) => {
         setData(sortedRows(data, field, descending));
-        setSortMenuPosition(null);
+        setSortMenuAnchor(null);
     }
 
     const getColumns = () => {
         let columnsArray = [];
-        columnsArray.push({
-            title: '#',
-            cellStyle: {width: '1%'},
-            render: (rowData) => rowData ? rowData.tableData.id + 1 : ''
-        });
         columnsArray.push({title: 'Value', field: 'value'});
         columnsArray.push({title: 'Text', field: 'text'});
         if (props.iconsEnabled) {
             columnsArray.push({
                 title: 'Icon',
                 field: 'icon',
+                searchable: false,
+                width: 100,
                 initialEditValue: NO_ICON,
                 // an item added before the icons were turned on has none yet
                 render: rowData => rowData.icon != null &&
@@ -131,7 +108,7 @@ export default function EditEnumDialog(props) {
                 editComponent: EditComponent
             });
         }
-        return withoutHeaderSorting(columnsArray);
+        return columnsArray;
     }
 
     const handleClickOpen = () => {
@@ -190,34 +167,13 @@ export default function EditEnumDialog(props) {
                     classes={{
                         root: classes.root
                     }}>
-                    <MaterialTable
+                    <ListGrid
                         title={`Value list`}
-                        tableRef={tableRef}
+                        // the rows and the toolbar
+                        height={`calc(${getDialogTableHeight(30)} + 64px)`}
+                        onMoveRow={(from, to) => setData(movedRow(data, from, to))}
                         columns={getColumns()}
                         data={data}
-                        options={{
-                            // one list without pages, so that any item can be dragged anywhere
-                            paging: false,
-                            actionsColumnIndex: -1,
-                            selection: false,
-                            filtering: false,
-                            padding: 'dense',
-                            headerStyle: {
-                                backgroundColor: getTableHeaderBackgroundColor(
-                                    theme)
-                            },
-                            maxBodyHeight: getDialogTableHeight(30),
-                            minBodyHeight: getDialogTableHeight(30),
-                            rowStyle: rowData => ({
-                                backgroundColor: getTableRowBackgroundColor(
-                                    rowData, theme)
-                            })
-                        }}
-                        components={{
-                            Container: TableContainer,
-                            Row: props => <DraggableBodyRow {...props}
-                                                            onMoveRow={(from, to) => setData(movedRow(data, from, to))}/>
-                        }}
                         editable={{
                             onRowAdd: newData =>
                                 new Promise((resolve, reject) => {
@@ -228,36 +184,32 @@ export default function EditEnumDialog(props) {
                                         reject();
                                     }
                                 }),
-                            onRowUpdate: (newData, oldData) =>
+                            onRowUpdate: (newData, oldData, index) =>
                                 new Promise((resolve, reject) => {
                                     if (isValid(newData)) {
-                                        setData(replaceRow(data, oldData, newData));
+                                        setData(replaceRow(data, index, newData));
                                         resolve();
                                     } else {
                                         reject();
                                     }
                                 }),
-                            onRowDelete: oldData =>
+                            onRowDelete: (oldData, index) =>
                                 new Promise((resolve) => {
-                                    setData(removeRow(data, oldData));
+                                    setData(removeRow(data, index));
                                     resolve();
                                 }),
                         }}
-                        actions={[
-                            {
-                                icon: () => <UnfoldMore/>,
-                                tooltip: 'Sort items',
-                                isFreeAction: true,
-                                disabled: data.length < 2,
-                                onClick: openSortMenu
-                            }
-                        ]}
+                        toolbarActions={[{
+                            title: 'Sort items',
+                            icon: UnfoldMore,
+                            disabled: data.length < 2,
+                            onClick: event => setSortMenuAnchor(event.currentTarget)
+                        }]}
                     />
                     <Menu
-                        anchorReference='anchorPosition'
-                        anchorPosition={sortMenuPosition ?? undefined}
-                        open={sortMenuPosition != null}
-                        onClose={() => setSortMenuPosition(null)}
+                        anchorEl={sortMenuAnchor}
+                        open={sortMenuAnchor != null}
+                        onClose={() => setSortMenuAnchor(null)}
                     >
                         <MenuItem onClick={() => sortItems('value', false)}>Value: A → Z</MenuItem>
                         <MenuItem onClick={() => sortItems('value', true)}>Value: Z → A</MenuItem>

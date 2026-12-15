@@ -333,7 +333,6 @@ export default function EditJobRulesDialog(props) {
                             enums={props.enums || []}
                             onChange={setProperties}
                             title='Class origin and defined properties:'
-                            pageSize={null}
                             parentContentRef={dialogContentRef}
                         />}
                     {tab === JSON_TAB &&

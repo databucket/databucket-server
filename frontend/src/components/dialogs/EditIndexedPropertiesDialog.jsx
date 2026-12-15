@@ -1,6 +1,5 @@
 import React, {useContext, useEffect, useRef, useState} from 'react';
 import PropTypes from 'prop-types';
-import MaterialTable from '@material-table/core';
 import {
     Box,
     Button,
@@ -9,23 +8,17 @@ import {
     DialogContent,
     DialogTitle,
     MenuItem,
+    Select,
     Tab,
     Tabs,
-    TextField,
-    Tooltip,
-    useTheme
+    Tooltip
 } from '@mui/material';
 import {InfoOutlined, MoreHoriz, WarningAmber} from '@mui/icons-material';
-import {alpha} from '@mui/material/styles';
 import EnumsContext from "../../context/enums/EnumsContext";
+import ListGrid from "../utils/ListGrid";
 import PropertiesTable from "../utils/PropertiesTable";
 import {MessageBox} from "../utils/MessageBox";
-import {
-    getTableBodyHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor,
-    withoutHeaderSorting
-} from "../../utils/MaterialTableHelper";
+import {getListHeight, removeRow, replaceRow} from "../../utils/MaterialTableHelper";
 import {uuidV4} from "../../utils/JsonHelper";
 
 export const MAX_INDEXED_PROPERTIES = 5;
@@ -65,7 +58,6 @@ const PROPERTY_TYPES = {
  * defines more. Only the indexes are saved, a defined property stays as long as it is indexed.
  */
 export default function EditIndexedPropertiesDialog(props) {
-    const theme = useTheme();
     const [open, setOpen] = useState(false);
     const [activeTab, setActiveTab] = useState(0);
     const [indexes, setIndexes] = useState([]);
@@ -138,8 +130,6 @@ export default function EditIndexedPropertiesDialog(props) {
         return null;
     }
 
-    const bodyHeight = () => getTableBodyHeight(contentRef, 66);
-
     return (
         <div>
             <Tooltip title={'Edit indexed properties'}>
@@ -159,15 +149,18 @@ export default function EditIndexedPropertiesDialog(props) {
                 </DialogTitle>
                 <DialogContent dividers ref={contentRef} sx={{height: '42vh', p: 1, overflow: 'hidden'}}>
                     {open && activeTab === 0 &&
-                        <MaterialTable
+                        <ListGrid
                             title={`Indexes (${indexes.length} of ${MAX_INDEXED_PROPERTIES}):`}
-                            columns={withoutHeaderSorting([
-                                {title: '#', cellStyle: {width: '1%'}, editable: 'never',
-                                    render: rowData => rowData ? indexes.findIndex(index => index.path === rowData.path) + 1 || '' : ''},
+                            height={getListHeight(contentRef)}
+                            searchable={false}
+                            // the type of the index doesn't match its property
+                            isWarning={row => typeMismatch(row) != null}
+                            columns={[
                                 {
                                     title: 'Property', field: 'title',
                                     editComponent: editProps => (
-                                        <TextField select size='small' fullWidth variant='standard'
+                                        <Select fullWidth variant='standard' disableUnderline
+                                                   SelectDisplayProps={{'aria-label': 'Property'}} sx={{fontSize: 'inherit'}}
                                                    value={editProps.rowData.path || ''}
                                                    onChange={e => {
                                                        const path = e.target.value;
@@ -179,7 +172,7 @@ export default function EditIndexedPropertiesDialog(props) {
                                                 .map(p => (
                                                 <MenuItem key={p.path} value={p.path}>{p.title || p.path}</MenuItem>
                                             ))}
-                                        </TextField>
+                                        </Select>
                                     )
                                 },
                                 // set by the chosen property
@@ -195,28 +188,8 @@ export default function EditIndexedPropertiesDialog(props) {
                                             </Tooltip>
                                         );
                                     }}
-                            ])}
+                            ]}
                             data={indexes.map(index => ({...index, title: propertyTitle(index.path)}))}
-                            options={{
-                                paging: false,
-                                search: false,
-                                actionsColumnIndex: -1,
-                                padding: 'dense',
-                                headerStyle: {
-                                    position: 'sticky',
-                                    top: 0,
-                                    backgroundColor: getTableHeaderBackgroundColor(theme),
-                                    zIndex: 2
-                                },
-                                minBodyHeight: bodyHeight(),
-                                maxBodyHeight: bodyHeight(),
-                                rowStyle: rowData => ({
-                                    backgroundColor: typeMismatch(rowData) != null
-                                        ? alpha(theme.palette.warning.main, 0.15)
-                                        : getTableRowBackgroundColor(rowData, theme)
-                                })
-                            }}
-                            components={{Container: containerProps => <div {...containerProps}/>}}
                             editable={{
                                 onRowAdd: indexes.length >= MAX_INDEXED_PROPERTIES ? undefined : newData =>
                                     new Promise((resolve, reject) => {
@@ -229,21 +202,21 @@ export default function EditIndexedPropertiesDialog(props) {
                                         setIndexes([...indexes, {path: newData.path, type: expectedType(newData.path) || newData.type}]);
                                         resolve();
                                     }),
-                                onRowUpdate: (newData, oldData) =>
+                                onRowUpdate: (newData, oldData, position) =>
                                     new Promise((resolve, reject) => {
-                                        const error = validate(newData, indexes.filter(index => index.path !== oldData.path));
+                                        const error = validate(newData, removeRow(indexes, position));
                                         if (error != null) {
                                             showError('Index is not valid', error);
                                             reject();
                                             return;
                                         }
-                                        setIndexes(indexes.map(index => index.path === oldData.path
-                                            ? {path: newData.path, type: expectedType(newData.path) || newData.type} : index));
+                                        setIndexes(replaceRow(indexes, position,
+                                            {path: newData.path, type: expectedType(newData.path) || newData.type}));
                                         resolve();
                                     }),
-                                onRowDelete: oldData =>
+                                onRowDelete: (oldData, position) =>
                                     new Promise(resolve => {
-                                        setIndexes(indexes.filter(index => index.path !== oldData.path));
+                                        setIndexes(removeRow(indexes, position));
                                         resolve();
                                     })
                             }}
@@ -255,7 +228,6 @@ export default function EditIndexedPropertiesDialog(props) {
                             enums={enums != null ? enums : []}
                             onChange={setProperties}
                             title={'Class origin and defined properties:'}
-                            pageSize={null}
                             parentContentRef={contentRef}
                         />}
                 </DialogContent>

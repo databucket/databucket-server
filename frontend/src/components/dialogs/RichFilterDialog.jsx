@@ -405,7 +405,6 @@ export default function RichFilterDialog(props) {
                             enums={accessContext.enums}
                             onChange={setProperties}
                             title={'Class origin and defined properties:'}
-                            pageSize={null}
                             parentContentRef={dialogContentRef}
                         />}
 

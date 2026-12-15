@@ -42,7 +42,6 @@ TaskActions.propTypes = {
     properties: PropTypes.array,
     tags: PropTypes.array,
     onChange: PropTypes.func.isRequired,
-    pageSize: PropTypes.number,
     // remove, modify and clear history (false: only reserve, when the view has reservation but no tasks)
     taskTypes: PropTypes.bool,
     // reserve data: in the task execution of a view with reservation (not in saved tasks)
@@ -225,7 +224,6 @@ export default function TaskActions(props) {
                     data={props.actions.properties}
                     properties={props.properties}
                     onChange={onActionPropertiesChange}
-                    pageSize={props.pageSize}
                     parentContentRef={actionsPropertiesContentRef}
                 />
             </div>

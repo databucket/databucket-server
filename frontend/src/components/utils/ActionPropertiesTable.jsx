@@ -1,45 +1,31 @@
-import {
-    getTableBodyHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor,
-    movedRow,
-    withoutHeaderSorting,
-    removeRow,
-    replaceRow
-} from "../../utils/MaterialTableHelper";
+import {getListHeight, movedRow, removeRow, replaceRow} from "../../utils/MaterialTableHelper";
 import {
     convertPropertiesDates,
     getPropertyByUuid,
-    getPropertyTitle,
     isItemChanged,
     validateItem
 } from "../../utils/JsonHelper";
-import MaterialTable, {MTableEditField} from '@material-table/core';
-import DraggableBodyRow from "./DraggableBodyRow";
-import React, {useContext, useEffect, useState} from "react";
+import ListGrid from "./ListGrid";
+import ActionValueEditor from "./ActionValueEditor";
+import React, {useContext, useEffect, useMemo, useState} from "react";
 import EnumsContext from "../../context/enums/EnumsContext";
-import {useTheme} from "@mui/material";
 import {MessageBox} from "./MessageBox";
 import PropTypes from "prop-types";
 import moment from 'moment';
-import TableContainer from "./TableContainer";
 
 ActionPropertiesTable.propTypes = {
     data: PropTypes.array,
     properties: PropTypes.array,
     onChange: PropTypes.func.isRequired,
-    pageSize: PropTypes.number,
     parentContentRef: PropTypes.object.isRequired
 }
 
 export default function ActionPropertiesTable(props) {
 
-    const theme = useTheme();
-    const tableRef = React.createRef();
     const enumsContext = useContext(EnumsContext);
     const {enums, fetchEnums} = enumsContext;
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const data = convertPropertiesDates(props.data, props.properties);
+    const data = useMemo(() => convertPropertiesDates(props.data, props.properties), [props.data, props.properties]);
     const properties = props.properties;
     const changeableFields = ['uuid', 'action', 'title', 'value'];
     const fieldsSpecification = {
@@ -55,37 +41,11 @@ export default function ActionPropertiesTable(props) {
         props.onChange(newData);
     }
 
-    const getBodyHeight = () => {
-        return getTableBodyHeight(props.parentContentRef, 66);
-    }
-
     const getInitialProperty = () => {
         if (properties.length > 0) {
             return properties[0].uuid;
         } else
             return 'none';
-    }
-
-    const isEnumValue = (value, property) => {
-        const enumDef = getEnumDef(property);
-        const values = enumDef.items.map(item => item.value);
-        return values.includes(value);
-    }
-
-    const getInitialValue = (value, property) => {
-        if (['date', 'datetime', 'time'].includes(property.type) && !(value instanceof Date)) {
-            return new Date();
-        } else if (property.type === 'numeric' && !Number.isFinite(value)) {
-            return null;
-        } else if (property.type === 'boolean' && !(value === true || value === false)) {
-            return false;
-        } else if (property.type === 'string' && !(typeof value === 'string' || value instanceof String)) {
-            return '';
-        } else if (property.type === 'select' && (value == null || !isEnumValue(value, property))) {
-            const enumDef = getEnumDef(property);
-            return enumDef.items[0].value;
-        } else
-            return value;
     }
 
     const getPropertiesLookup = (properties) => {
@@ -98,14 +58,14 @@ export default function ActionPropertiesTable(props) {
     const getEnumLookup = (property) => {
         if (property.type === 'select') {
             const enumDef = getEnumDef(property);
-            return enumDef.items.reduce((obj, item) => ({...obj, [item['value']]: item.text}), {});
+            return (enumDef?.items ?? []).reduce((obj, item) => ({...obj, [item['value']]: item.text}), {});
         } else
             return null;
     }
 
     const getEnumDef = (property) => {
         const propDef = getPropertyByUuid(properties, property.uuid);
-        return enums.filter(e => e.id === propDef.enumId)[0];
+        return (enums ?? []).filter(e => e.id === propDef.enumId)[0];
     }
 
     const renderValue = (property, value) => {
@@ -116,7 +76,7 @@ export default function ActionPropertiesTable(props) {
         } else if (property.type === 'time') {
             return moment(value).format('HH:mm:ss');
         } else
-            return value.toString();
+            return value != null ? value.toString() : '';
     }
 
     const validateValue = (newData) => {
@@ -126,8 +86,9 @@ export default function ActionPropertiesTable(props) {
             return null;
     }
 
-    const validatePropertyDuplicates = (newData) => {
-        if (data.map(item => item.uuid).includes(newData.uuid)) {
+    // index: the position of the edited row, which isn't a duplicate of itself
+    const validatePropertyDuplicates = (newData, index) => {
+        if (data.some((item, position) => position !== index && item.uuid === newData.uuid)) {
             return `Property can not be duplicated! `;
         } else
             return null;
@@ -163,7 +124,7 @@ export default function ActionPropertiesTable(props) {
 
         editable = {
             ...editable,
-            onRowUpdate: (newData, oldData) =>
+            onRowUpdate: (newData, oldData, index) =>
                 new Promise((resolve, reject) => {
                     if (!isItemChanged(oldData, newData, changeableFields)) {
                         setMessageBox({
@@ -178,7 +139,7 @@ export default function ActionPropertiesTable(props) {
 
                     let message = validateItem(newData, fieldsSpecification);
                     let message2 = validateValue(newData);
-                    let message3 = validatePropertyDuplicates(newData);
+                    let message3 = validatePropertyDuplicates(newData, index);
                     if (message != null || message2 != null || message3) {
                         setMessageBox({
                             open: true,
@@ -190,16 +151,16 @@ export default function ActionPropertiesTable(props) {
                         return;
                     }
 
-                    setData(replaceRow(data, oldData, newData));
+                    setData(replaceRow(data, index, newData));
                     resolve();
                 })
         };
 
         editable = {
             ...editable,
-            onRowDelete: oldData =>
+            onRowDelete: (oldData, index) =>
                 new Promise((resolve) => {
-                    setData(removeRow(data, oldData));
+                    setData(removeRow(data, index));
                     resolve();
                 })
         };
@@ -209,22 +170,17 @@ export default function ActionPropertiesTable(props) {
 
     return (
         <div>
-            <MaterialTable
+            <ListGrid
                 title={'Modify properties:'}
-                tableRef={tableRef}
-                columns={withoutHeaderSorting([
-                    {
-                        title: '#',
-                        cellStyle: {width: '1%'},
-                        render: (rowData) => rowData ? rowData.tableData.id + 1 : ''
-                    },
+                height={getListHeight(props.parentContentRef)}
+                onMoveRow={(from, to) => setData(movedRow(data, from, to))}
+                columns={[
                     {
                         title: 'Property',
                         field: 'uuid',
                         type: 'string',
                         initialEditValue: getInitialProperty(properties),
-                        lookup: getPropertiesLookup(properties),
-                        render: rowData => getPropertyTitle(properties, rowData.uuid)
+                        lookup: getPropertiesLookup(properties)
                     },
                     {
                         title: 'Action',
@@ -243,44 +199,15 @@ export default function ActionPropertiesTable(props) {
                                 return '';
                         },
                         editComponent: props => {
-                            if (props.rowData.action === 'setValue') {
-                                const property = getPropertyByUuid(properties, props.rowData.uuid);
-                                props.rowData.value = getInitialValue(props.rowData.value, property);
-                                return (
-                                    <MTableEditField
-                                        value={props.rowData.value}
-                                        columnDef={{
-                                            type: property.type,
-                                            lookup: getEnumLookup(property),
-                                            editPlaceholder: property.type,
-                                            title: property.title
-                                        }}
-                                        onChange={props.onChange}
-                                    />
-                                )
-                            } else
-                                return (<div/>);
+                            const property = getPropertyByUuid(properties, props.rowData.uuid);
+                            return props.rowData.action === 'setValue' && property != null
+                                ? <ActionValueEditor key={property.uuid} property={property} lookup={getEnumLookup(property)}
+                                                     value={props.value} onChange={props.onChange}/>
+                                : <div/>;
                         }
                     }
-                ])}
+                ]}
                 data={data}
-                options={{
-                    paging: false,
-                    actionsColumnIndex: -1,
-                    selection: false,
-                    search: true,
-                    filtering: false,
-                    padding: 'dense',
-                    minBodyHeight: getBodyHeight(),
-                    maxBodyHeight: getBodyHeight(),
-                    headerStyle: {position: 'sticky', top: 0, backgroundColor: getTableHeaderBackgroundColor(theme), zIndex: 2},
-                    rowStyle: rowData => ({backgroundColor: getTableRowBackgroundColor(rowData, theme)})
-                }}
-                components={{
-                    Container: TableContainer,
-                    Row: props => <DraggableBodyRow {...props}
-                                                    onMoveRow={(from, to) => setData(movedRow(data, from, to))}/>
-                }}
                 editable={getEditable()}
             />
             <MessageBox

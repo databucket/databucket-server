@@ -40,6 +40,9 @@ import {selectCellText} from '../../utils/TableCellSelect';
 // the question of a deleted row. editPlaceholder and editHelp (shown while the field has the focus) are of a text field. One row at a time is added, edited or deleted (the question is in the row).
 // Search, filters, sort and page are kept as useTableState keeps them, under the same key (tableKey).
 //
+// A list edited in a dialog (ListGrid) uses it without tableKey (nothing is kept), paging and filters; onMoveRow(from id,
+// to id): its rows can be dragged onto another one; isWarning(row): a tinted row.
+//
 // The rows are searched, filtered, sorted and paged here (the grid gets one page): the free grid filters one column only,
 // and a new row has to stay at the top whatever the sort is.
 
@@ -286,12 +289,13 @@ const headerTitle = column => column.tooltip != null
     ? <Tooltip title={column.tooltip}><span>{column.title}</span></Tooltip> : column.title;
 
 export default function SettingsGrid({title, tableKey, columns, data, editable = {}, rowActions = NO_ACTIONS, toolbarActions = NO_ACTIONS,
-                                         onRefresh, height, deleteText = 'Are you sure you want to delete this row?'}) {
+                                         onRefresh, height, deleteText = 'Are you sure you want to delete this row?',
+                                         paging = true, searchable = true, filterable = true, onMoveRow, isWarning}) {
 
     const theme = useTheme();
     const apiRef = useGridApiRef();
-    const [saved] = useState(() => getTableState(tableKey));
-    const save = changes => setTableState(tableKey, changes);
+    const [saved] = useState(() => tableKey != null ? getTableState(tableKey) : {});
+    const save = changes => tableKey != null && setTableState(tableKey, changes);
 
     const [search, setSearch] = useState(saved.searchText ?? '');
     const [appliedSearch, setAppliedSearch] = useState(saved.searchText ?? '');
@@ -306,7 +310,8 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
     // {colId: index of the column, ord: 'asc' / 'desc'} or null, as material-table gives it
     const [order, setOrder] = useState(saved.order ?? null);
     const [page, setPage] = useState(saved.page ?? 0);
-    const [pageSize, setPageSize] = useState(() => getTablePageSize(tableKey));
+    // without pages: the most the free grid takes; it shows all the rows it gets (paginationMode server)
+    const [pageSize, setPageSize] = useState(() => paging ? getTablePageSize(tableKey) : 100);
 
     // the row being added, edited or deleted: {id, type: 'add' / 'edit' / 'delete'}
     const [active, setActive] = useState(null);
@@ -380,14 +385,15 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
     const sortField = order != null ? columns[order.colId]?.field : null;
     const sortModel = useMemo(() => sortField != null ? [{field: sortField, sort: order.ord}] : [],
         [sortField, order?.ord]);
-    const pageRows = matching.slice(shownPage * pageSize, (shownPage + 1) * pageSize);
+    const pageRows = paging ? matching.slice(shownPage * pageSize, (shownPage + 1) * pageSize) : [...matching];
     // the edited row stays shown also when the search, a filter or the sort would take it away
     if (active != null && active.type !== 'add' && !pageRows.some(row => row.id === active.id)) {
         const row = data.find(item => item.id === active.id);
         if (row != null)
             pageRows.unshift(row);
     }
-    const shownRows = newRow != null ? [newRow, ...pageRows] : pageRows;
+    // a list with an order of its own gets the new row at its end
+    const shownRows = newRow == null ? pageRows : paging ? [newRow, ...pageRows] : [...pageRows, newRow];
     const rows = otherValues != null && active != null
         ? shownRows.map(row => row.id === active.id ? {...row, ...otherValues} : row) : shownRows;
 
@@ -412,12 +418,67 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
         });
         setNewRow(row);
         open(NEW_ID, 'add', editableOnAdd);
-        apiRef.current?.scrollToIndexes({rowIndex: 0});
+        if (paging)
+            apiRef.current?.scrollToIndexes({rowIndex: 0});
+        else
+            // once the row is there
+            setTimeout(() => apiRef.current?.getRowElement(NEW_ID)?.scrollIntoView({block: 'nearest'}));
+    };
+
+    // --- dragging a row onto another one (native drag and drop; the free grid has no reordering). Not while a row is
+    // edited: its inputs need the mouse
+    const draggable = onMoveRow != null && active == null;
+    const dragged = useRef(null);
+    // the row under the mouse and the side where the dragged one would go: {id, side: 'top' / 'bottom'}
+    const [drop, setDrop] = useState(null);
+    const rowOfEvent = event => {
+        const element = event.target.closest?.('.MuiDataGrid-row');
+        return element != null && event.currentTarget.contains(element)
+            ? rows.find(row => String(row.id) === element.dataset.id) : null;
+    };
+    const endDrag = () => {
+        dragged.current = null;
+        setDrop(null);
+    };
+    const dragEvents = onMoveRow == null ? {} : {
+        onDragStart: event => {
+            const row = rowOfEvent(event);
+            if (row == null)
+                return;
+            dragged.current = row.id;
+            event.dataTransfer.effectAllowed = 'move';
+            // Firefox starts a drag only with some data set
+            event.dataTransfer.setData('text/plain', '');
+        },
+        onDragOver: event => {
+            const row = dragged.current != null ? rowOfEvent(event) : null;
+            if (row == null || row.id === dragged.current) {
+                setDrop(null);
+                return;
+            }
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            const side = rows.findIndex(item => item.id === dragged.current) > rows.indexOf(row) ? 'top' : 'bottom';
+            if (drop?.id !== row.id || drop.side !== side)
+                setDrop({id: row.id, side});
+        },
+        onDragLeave: event => !event.currentTarget.contains(event.relatedTarget) && setDrop(null),
+        onDrop: event => {
+            const row = dragged.current != null ? rowOfEvent(event) : null;
+            if (row != null) {
+                event.preventDefault();
+                if (row.id !== dragged.current)
+                    onMoveRow(dragged.current, row.id);
+            }
+            endDrag();
+        },
+        onDragEnd: endDrag
     };
 
     // an editor has changed more than its own value
     const changeRowData = (oldRow, newRow) => Object.keys(newRow).filter(key => newRow[key] !== oldRow[key]).forEach(key => {
-        if (columns.some(column => column.field === key))
+        // a column that isn't edited has no editor whose value could be set
+        if (columns.some(column => column.field === key && (active.type === 'add' ? editableOnAdd : editableOnUpdate)(column)))
             apiRef.current.setEditCellValue({id: active.id, field: key, value: newRow[key]});
         else
             setOtherValues(current => ({...current, [key]: newRow[key]}));
@@ -479,11 +540,14 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
             ? <FilterHeader column={column} title={headerTitle(column)} value={filters[column.field]}
                             onChange={value => changeFilter(column.field, value)}/>
             : <span className="MuiDataGrid-columnHeaderTitle">{headerTitle(column)}</span>,
-        renderCell: ({row}) => {
-            if (row.id === deleting)
+        renderCell: ({row: shownRow}) => {
+            if (shownRow.id === deleting)
                 return index === 0 ? deleteText : null;
-            if (row.id === NEW_ID)
+            // a value without an editor, set by the editor of another column
+            const isSet = shownRow.id === active?.id && otherValues?.[column.field] !== undefined;
+            if (shownRow.id === NEW_ID && !isSet)
                 return null;
+            const row = isSet ? {...shownRow, ...otherValues} : shownRow;
             if (column.render != null)
                 return column.render(row);
             return column.type === 'boolean' ? <BooleanCell value={row[column.field]}/> : cellText(column, row);
@@ -534,7 +598,7 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                 backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 <Typography variant="h6" noWrap>{title}</Typography>
                 <Box sx={{flexGrow: 1}}/>
-                <TextField size="small" variant="standard" placeholder="Search" value={search}
+                {searchable && <TextField size="small" variant="standard" placeholder="Search" value={search}
                            onChange={event => setSearch(event.target.value)} sx={{width: 250}}
                            inputProps={{'aria-label': 'Search'}}
                            InputProps={{
@@ -543,7 +607,7 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                                    <ActionButton title="Clear Search" icon={Close} disabled={search === ''}
                                                  onClick={() => setSearch('')}/>
                                </InputAdornment>
-                           }}/>
+                           }}/>}
                 {editable.onRowAdd != null &&
                     <Tooltip title="Add">
                         <span><IconButton aria-label="Add" disabled={active != null} onClick={add}><Add/></IconButton></span>
@@ -552,16 +616,18 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                     <Tooltip title="Refresh">
                         <IconButton aria-label="Refresh" onClick={onRefresh}><Refresh/></IconButton>
                     </Tooltip>}
-                {toolbarActions.map(({title, icon: Icon, onClick}) =>
+                {toolbarActions.map(({title, icon: Icon, onClick, disabled}) =>
                     <Tooltip key={title} title={title}>
-                        <IconButton aria-label={title} onClick={onClick}><Icon/></IconButton>
+                        {/* a list: its rows are known by their positions, which have to stay while one is edited */}
+                        <span><IconButton aria-label={title} disabled={disabled === true || (!paging && active != null)} onClick={onClick}><Icon/></IconButton></span>
                     </Tooltip>)}
-                <Tooltip title="Enable/disable filter">
+                {filterable && <Tooltip title="Enable/disable filter">
                     <IconButton aria-label="Enable/disable filter" onClick={toggleFiltering}>
                         <FilterList color={filtered ? 'secondary' : undefined}/>
                     </IconButton>
-                </Tooltip>
+                </Tooltip>}
             </Box>
+            <Box sx={{flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column'}} {...dragEvents}>
             <DataGrid
                 apiRef={apiRef}
                 rows={rows}
@@ -597,7 +663,11 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                         changePage(model.page);
                 }}
                 pageSizeOptions={pageSizes}
-                slotProps={{basePagination: {material: {showFirstButton: true, showLastButton: true}}}}
+                hideFooter={!paging}
+                slotProps={{
+                    basePagination: {material: {showFirstButton: true, showLastButton: true}},
+                    row: {draggable}
+                }}
                 sortingMode="server"
                 sortModel={sortModel}
                 onSortModelChange={([sorted]) => {
@@ -607,7 +677,7 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                     save({order: newOrder});
                     changePage(0);
                 }}
-                // a page has at most 100 rows; an edited row keeps its editors when the table is scrolled
+                // a page has at most 100 rows and a list is short; an edited row keeps its editors when the table is scrolled
                 disableVirtualization
                 disableColumnFilter
                 disableColumnMenu
@@ -615,7 +685,9 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                 localeText={{noRowsLabel: 'No records to display'}}
                 getRowClassName={params => [
                     params.indexRelativeToCurrentPage % 2 === 1 ? 'row-odd' : 'row-even',
-                    params.id === active?.id ? 'row-active' : ''
+                    params.id === active?.id ? 'row-active' : '',
+                    params.id === drop?.id ? `row-drop-${drop.side}` : '',
+                    isWarning?.(params.row) === true ? 'row-warning' : ''
                 ].join(' ')}
                 sx={{
                     flexGrow: 1,
@@ -633,6 +705,18 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                         backgroundImage: `linear-gradient(${alpha(theme.palette.secondary.main, 0.08)}, ${alpha(theme.palette.secondary.main, 0.08)})`,
                         boxShadow: `inset 3px 0 0 ${theme.palette.secondary.main}`
                     },
+                    '& .MuiDataGrid-row[draggable="true"]': {cursor: 'grab'},
+                    // a line where the dragged row would go, over its cells
+                    '& .row-drop-top, & .row-drop-bottom': {position: 'relative'},
+                    '& .row-drop-top::after, & .row-drop-bottom::after': {
+                        content: '""', position: 'absolute', left: 0, right: 0, height: '2px', zIndex: 2,
+                        backgroundColor: theme.palette.primary.main, pointerEvents: 'none'
+                    },
+                    '& .row-drop-top::after': {top: 0},
+                    '& .row-drop-bottom::after': {bottom: 0},
+                    '& .row-warning:not(.row-active)': {
+                        backgroundImage: `linear-gradient(${alpha(theme.palette.warning.main, 0.15)}, ${alpha(theme.palette.warning.main, 0.15)})`
+                    },
                     // the actions stay at the right edge when the columns don't fit (the free grid can't pin columns)
                     [`& [data-field="${ACTIONS}"]`]: {position: 'sticky', right: 0, zIndex: 1},
                     // the grid paints the cells of an edited row itself
@@ -644,6 +728,7 @@ export default function SettingsGrid({title, tableKey, columns, data, editable =
                     }
                 }}
             />
+            </Box>
         </Box>
     );
 }

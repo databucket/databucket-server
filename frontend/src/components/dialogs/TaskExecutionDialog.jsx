@@ -565,7 +565,6 @@ export default function TaskExecutionDialog(props) {
                             properties={state.properties}
                             tags={getBucketTags(props.bucket, accessContext.tags)}
                             onChange={setActions}
-                            pageSize={null}
                             taskTypes={tasksEnabled}
                             reserveType={reservationEnabled}
                             historyType={props.bucket.history === true}
@@ -591,7 +590,6 @@ export default function TaskExecutionDialog(props) {
                             enums={accessContext.enums}
                             onChange={setProperties}
                             title={'Class origin and defined properties:'}
-                            pageSize={null}
                             parentContentRef={dialogContentRef}
                         />}
 

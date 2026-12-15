@@ -215,7 +215,6 @@ export default function TaskEditConfigDialog(props) {
                             properties={properties}
                             tags={filteredTags}
                             onChange={setActions}
-                            pageSize={null}
                             customHeight={20}
                         />}
                     {open && activeTab === 1 &&
@@ -225,7 +224,6 @@ export default function TaskEditConfigDialog(props) {
                             enums={enums}
                             onChange={setProperties}
                             title={'Class origin and defined properties:'}
-                            pageSize={null}
                             parentContentRef={dialogContentRef}
                         />}
                 </DialogContent>
