@@ -1502,6 +1502,13 @@
             "filtering": true
           },
           {
+            "uuid": "74604381-9bfc-493d-acdc-e05e5fbfb0e6",
+            "enabled": true,
+            "sorting": true,
+            "editable": "always",
+            "filtering": true
+          },
+          {
             "uuid": "2a145d5f-4021-4826-aca3-2ae2aa80255d",
             "enabled": true,
             "sorting": true,
@@ -1566,13 +1573,6 @@
           },
           {
             "uuid": "a31ee0b0-efdd-474c-a827-534c2c74c031",
-            "enabled": false,
-            "sorting": true,
-            "editable": "always",
-            "filtering": true
-          },
-          {
-            "uuid": "74604381-9bfc-493d-acdc-e05e5fbfb0e6",
             "enabled": false,
             "sorting": true,
             "editable": "always",

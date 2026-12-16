@@ -209,7 +209,7 @@ const col = (uuidOrPath, editable = 'always', enabled = true) => ({
 // one set for all views of users: the most important columns shown, all other properties defined but hidden
 const SHOWN = [col('uuid_data_id', 'never'), col('uuid_tag_id'), col('uuid_reserved'), col('uuid_owner', 'never'),
     // a UID is useful only in full
-    {...col('$.uid'), fullValue: true}, col('$.address.country'), col('$.firstName'), col('$.lastName'), col('$.account.type'), col('$.auth.role'),
+    {...col('$.uid'), fullValue: true}, col('$.address.country'), col('$.firstName'), col('$.lastName'), col('$.birthDate'), col('$.account.type'), col('$.auth.role'),
     col('$.account.status'), col('$.auth.login'), col('$.payment.method'), col('uuid_modified_at', 'never'),
     col('uuid_modified_by', 'never'), col('uuid_created_at', 'never'), col('uuid_created_by', 'never')];
 const shownUuids = new Set(SHOWN.map(c => c.uuid));
