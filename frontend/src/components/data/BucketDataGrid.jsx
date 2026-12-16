@@ -1424,10 +1424,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 apiRef={apiRef}
                 rows={rows}
                 columns={orderedFields.map(field => sizedColumns.find(column => column.field === field)).filter(Boolean)}
-                // also the grid's own column menu (Hide column, Manage columns) keeps the choice
+                // the columns are chosen in the toolbar (Show columns) and sorted by their titles: no menu in the headers
+                disableColumnMenu
                 columnVisibilityModel={visibility}
-                onColumnVisibilityModelChange={model => saveLayout(orderedFields,
-                    Object.fromEntries(tableColumns.map(column => [column.field, model[column.field] !== false])))}
                 onColumnWidthChange={({colDef, width}) => tableColumns.some(column => column.field === colDef.field)
                     && saveLayout(orderedFields, visibility, {...layout?.widths, [colDef.field]: Math.round(width)})}
                 getRowId={row => row[ID]}
