@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Box, Button, Checkbox, ListItemIcon, ListItemText, MenuItem, Popover, Select, TextField} from '@mui/material';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
+import {useActionColor} from '../utils/SettingsGrid';
 import {getUsername} from '../../utils/ConfigurationStorage';
 
 // PROTOTYPE: the column filters of the data grid (BucketDataGrid), as the filter row of the classic table: the same
@@ -177,6 +178,7 @@ const BooleanFilter = ({value, onChange}) => (
 
 // tags, enums and users: any of the chosen values (the keys of the lookup, as text, as the classic table keeps them)
 const LookupFilter = ({column, value, onChange}) => {
+    const checkboxColor = useActionColor();
     const chosen = Array.isArray(value) ? value : [];
     const items = column.enumItems;
     const label = key => column.lookup[key] ?? key;
@@ -188,7 +190,7 @@ const LookupFilter = ({column, value, onChange}) => {
                     : selected.map(label).join(', ')}>
             {Object.keys(column.lookup).map(key =>
                 <MenuItem key={key} value={key} dense>
-                    <Checkbox size="small" checked={chosen.includes(key)} sx={{p: 0, mr: 1}}/>
+                    <Checkbox size="small" color={checkboxColor} checked={chosen.includes(key)} sx={{p: 0, mr: 1}}/>
                     {items != null &&
                         <ListItemIcon><TableDynamicIcon icon={items.find(item => item.value === key)?.icon}/></ListItemIcon>}
                     <ListItemText primary={label(key)}/>

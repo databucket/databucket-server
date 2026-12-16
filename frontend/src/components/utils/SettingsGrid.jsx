@@ -223,7 +223,7 @@ const useCellFocus = hasFocus => {
     return box;
 };
 
-// the icons of the actions and the checkbox of an edited field: orange is too pale in the light theme
+// the icons of the actions and the checkboxes (also of the bucket table): orange is too pale in the light theme
 export const useActionColor = () => useTheme().palette.mode === 'dark' ? 'secondary' : 'primary';
 
 // the keys of an editor are its own (Enter, Escape), except Tab pressed in the cell itself (not in its list or dialog)

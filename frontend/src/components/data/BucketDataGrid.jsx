@@ -63,6 +63,7 @@ import {copyToClipboard, toMarkdownTable} from '../../utils/MarkdownTable';
 import AccessContext from '../../context/access/AccessContext';
 import ViewMenuSelector from './ViewMenuSelector';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
+import {useActionColor} from '../utils/SettingsGrid';
 import {FilterHeader, filterLogic, hasFilter} from './GridColumnFilter';
 import MissingBucketTable from './MissingBucketTable';
 import MissingActiveView from './MissingActiveView';
@@ -375,6 +376,7 @@ const rowColor = (theme, amount) => theme.palette.mode === 'light'
 
 export default function BucketDataGrid({onSwitchToTable}) {
     const theme = useTheme();
+    const checkboxColor = useActionColor();
     const apiRef = useGridApiRef();
     const {buckets, activeBucket, views, columns, filters, tags, enums, users} = useContext(AccessContext);
 
@@ -1369,7 +1371,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                         const column = tableColumns.find(c => c.field === field);
                         return (
                             <MenuItem key={field} dense onClick={() => toggleColumn(field)} sx={{pr: 1}}>
-                                <Checkbox size="small" checked={visibility[field]} sx={{p: 0.5, mr: 1}}/>
+                                <Checkbox size="small" color={checkboxColor} checked={visibility[field]} sx={{p: 0.5, mr: 1}}/>
                                 <ListItemText primary={column.title} sx={{mr: 2}}/>
                                 <IconButton size="small" disabled={index === 0} title="Move up"
                                             onClick={event => {
@@ -1455,8 +1457,12 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     setPaginationModel(model);
                 })}
                 pageSizeOptions={PAGE_SIZES}
-                // first and last page, as in the classic table
-                slotProps={{basePagination: {material: {showFirstButton: true, showLastButton: true}}}}
+                slotProps={{
+                    // first and last page, as in the classic table
+                    basePagination: {material: {showFirstButton: true, showLastButton: true}},
+                    // the selection of rows and an edited yes / no, as in Settings
+                    baseCheckbox: {material: {color: checkboxColor}}
+                }}
                 sortModel={sortModel}
                 onSortModelChange={model => whenLeaving(() => {
                     setSortModel(model);
