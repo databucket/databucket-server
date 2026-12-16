@@ -99,7 +99,7 @@ const StyledDialog = styled(Dialog)(({theme}) => ({
 
 const StyledDialogTitle = styled(MuiDialogTitle)(({theme}) => ({
     margin: 0,
-    padding: theme.spacing(0.5, 2),
+    padding: theme.spacing(0, 2),
 }));
 
 const DialogTitleGrid = (props => {

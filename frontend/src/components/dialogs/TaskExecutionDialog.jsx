@@ -79,7 +79,7 @@ const StyledDialog = styled(Dialog)(({theme}) => ({
         position: 'relative',
         display: 'flex',
         alignItems: 'center',
-        height: 56,
+        height: 48,
         padding: theme.spacing(0, 2)
     },
 
@@ -110,17 +110,17 @@ const StyledDialog = styled(Dialog)(({theme}) => ({
     [`& .${classes.closeButton}`]: {
         position: 'absolute',
         right: theme.spacing(1),
-        top: theme.spacing(0.5)
+        top: 0
     },
     [`& .${classes.smallerButton}`]: {
         position: 'absolute',
         right: theme.spacing(15),
-        top: theme.spacing(0.5)
+        top: 0
     },
     [`& .${classes.largerButton}`]: {
         position: 'absolute',
         right: theme.spacing(10),
-        top: theme.spacing(0.5)
+        top: 0
     }
 }));
 

@@ -276,7 +276,7 @@ export default function EditJobRulesDialog(props) {
                 </Button>
             </Tooltip>
             <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth={size}>
-                <DialogTitle sx={{display: 'flex', alignItems: 'center', position: 'relative', py: 1}}>
+                <DialogTitle sx={{display: 'flex', alignItems: 'center', position: 'relative', py: 0.5}}>
                     <Box sx={{flex: 1}}>Job rules</Box>
                     <Tabs value={tab} onChange={changeTab} textColor='secondary' indicatorColor='secondary'
                           sx={{position: 'absolute', left: '50%', transform: 'translateX(-50%)'}}>

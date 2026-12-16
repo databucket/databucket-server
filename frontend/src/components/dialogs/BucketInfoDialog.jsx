@@ -100,7 +100,7 @@ export default function BucketInfoDialog({bucket, tags}) {
             </Tooltip>
             {/* without HTTPS the text is copied through a hidden field, which needs the focus the dialog would take back */}
             <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="md" disableEnforceFocus>
-                <DialogTitle sx={{display: 'flex', alignItems: 'center', gap: 1}}>
+                <DialogTitle sx={{display: 'flex', alignItems: 'center', gap: 1, py: 1}}>
                     <StyledIcon iconName={bucket.iconName} iconColor={bucket.iconColor} iconSvg={bucket.iconSvg}/>
                     <span>Bucket info</span>
                     <Tabs value={shownTab} onChange={(event, value) => setTab(value)} textColor="secondary" indicatorColor="secondary"
