@@ -39,7 +39,8 @@ import RowMenu, {useRowMenu} from './RowMenu';
 // leaves the row as it is being edited; rowActions: more buttons of a row [{title, icon, onClick(row, event), afterEdit}],
 // before Edit or between Edit and Delete; toolbarActions: the same for the toolbar; editable.isDeletable(row), deleteText:
 // the question of a deleted row. editPlaceholder and editHelp (shown while the field has the focus) are of a text field. One row at a time is added, edited or deleted (the question is in the row).
-// Search, filters, sort and page are kept until the browser tab is closed, rows per page permanently, under tableKey.
+// Search, filters, sort (by the name at first) and page are kept until the browser tab is closed, rows per page permanently,
+// under tableKey.
 //
 // A list edited in a dialog (ListGrid) uses it without tableKey (nothing is kept), paging and filters; onMoveRow(from id,
 // to id): its rows can be dragged onto another one; isWarning(row): a tinted row.
@@ -127,6 +128,12 @@ export const compareRows = (column, a, b) => {
     if (isDate(column))
         return (Date.parse(a[column.field]) || 0) - (Date.parse(b[column.field]) || 0);
     return collator.compare(cellText(column, a), cellText(column, b));
+};
+
+// a table starts sorted by the names (users: the user names)
+const orderByName = columns => {
+    const colId = columns.findIndex(column => column.field === 'name' || column.field === 'username');
+    return colId >= 0 ? {colId, ord: 'asc'} : null;
 };
 
 const validity = (column, row) => column.validate != null ? column.validate(row) : {isValid: true};
@@ -346,8 +353,9 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
         filtersRef.current = values;
         setFilterState(values);
     };
-    // {colId: index of the column, ord: 'asc' / 'desc'} or null
-    const [order, setOrder] = useState(saved.order ?? null);
+    // {colId: index of the column, ord: 'asc' / 'desc'} or null: the order of data - by id, or the user's own in a dialog's list
+    // (also the third click of a header: a saved null isn't the start)
+    const [order, setOrder] = useState(() => saved.order !== undefined ? saved.order : inColumn ? null : orderByName(columns));
     const [page, setPage] = useState(saved.page ?? 0);
     // without pages: the most the free grid takes; it shows all the rows it gets (paginationMode server)
     const [pageSize, setPageSize] = useState(() => paging ? getTablePageSize(tableKey) : 100);
