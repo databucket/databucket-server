@@ -114,7 +114,7 @@ export default function BucketInfoDialog({bucket, tags}) {
                         <IconButton onClick={() => setOpen(false)} size="small"><Close/></IconButton>
                     </Tooltip>
                 </DialogTitle>
-                {/* the same height for every tab */}
+                {/* the same height for every tab; a longer table scrolls itself, so that its header stays */}
                 <DialogContent dividers sx={{height: '42vh', p: 0}}>
                     {shownTab === 'bucket' &&
                         <Table size="small" aria-label="Bucket" sx={{my: 2, '& td, & th': {border: 0, py: 0.5}}}>
@@ -126,10 +126,10 @@ export default function BucketInfoDialog({bucket, tags}) {
                                     </TableRow>)}
                             </TableBody>
                         </Table>}
-                    {shownTab === 'tags' && (tags.length > 0 ? <ViewGrid columns={TAG_COLUMNS} data={tags}/>
+                    {shownTab === 'tags' && (tags.length > 0 ? <ViewGrid columns={TAG_COLUMNS} data={tags} maxHeight="100%"/>
                         : <Nothing>No tags for this bucket.</Nothing>)}
                     {shownTab === 'properties' && (properties.length > 0
-                        ? <ViewGrid columns={propertyColumns} data={properties} rowId="key" sorting={false}/>
+                        ? <ViewGrid columns={propertyColumns} data={properties} rowId="key" sorting={false} maxHeight="100%"/>
                         : <Nothing>{dataClass == null ? 'The bucket has no class, which would describe its data.'
                             : `The class ${dataClass.name} has no properties.`}</Nothing>)}
                 </DialogContent>
