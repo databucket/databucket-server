@@ -63,7 +63,7 @@ import {copyToClipboard, toMarkdownTable} from '../../utils/MarkdownTable';
 import AccessContext from '../../context/access/AccessContext';
 import ViewMenuSelector from './ViewMenuSelector';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
-import {useActionColor} from '../utils/SettingsGrid';
+import {ActionButton, useActionColor} from '../utils/SettingsGrid';
 import {FilterHeader, filterLogic, hasFilter} from './GridColumnFilter';
 import MissingBucketTable from './MissingBucketTable';
 import MissingActiveView from './MissingActiveView';
@@ -96,7 +96,6 @@ import {handleErrors} from '../../utils/FetchHelper';
 import {setUnsavedChangesGuard, whenLeaving} from '../../utils/UnsavedChanges';
 import {
     FEATURE_AVAILABLE_TAGS,
-    FEATURE_COMPACT_ROW_ACTIONS,
     FEATURE_CREATION,
     FEATURE_EXPORT,
     FEATURE_GENERATE,
@@ -376,7 +375,9 @@ const rowColor = (theme, amount) => theme.palette.mode === 'light'
 
 export default function BucketDataGrid({onSwitchToTable}) {
     const theme = useTheme();
-    const checkboxColor = useActionColor();
+    // the checkboxes and the actions of the selected rows
+    const actionColor = useActionColor();
+    const clickedTint = alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.28 : 0.2);
     const apiRef = useGridApiRef();
     const {buckets, activeBucket, views, columns, filters, tags, enums, users} = useContext(AccessContext);
 
@@ -425,6 +426,8 @@ export default function BucketDataGrid({onSwitchToTable}) {
     // the selected rows of the page (the checkboxes, as in the classic table) and the dialog of an action on them
     const [selection, setSelection] = useState(NO_SELECTION);
     const [selectionDialog, setSelectionDialog] = useState(null);
+    // the clicked row: its actions are next to the view selector, as in Settings
+    const [clickedRowId, setClickedRowId] = useState(null);
     // the Import / Export / Generate menu and its dialogs
     const [importExportAnchor, setImportExportAnchor] = useState(null);
     const [importOpen, setImportOpen] = useState(false);
@@ -487,6 +490,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
             setRows([]);
             setRowCount(0);
             setSelection(NO_SELECTION);
+            setClickedRowId(null);
         }
         // the page and the page size the bucket was left with (a new view starts on its first page)
         setPaginationModel({page: savedState.page ?? 0, pageSize: getBucketPageSize(activeBucket.id)});
@@ -875,6 +879,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const selectedRows = () => selection.ids.size === 0 ? []
         : (apiRef.current?.getSortedRows?.() ?? rows).filter(row => selection.ids.has(row[ID]));
     const selectedCount = selectedRows().length;
+    // the clicked row while it is on the page; the checkboxes come first: their actions take its place
+    const clickedRow = clickedRowId == null || selectedCount > 0 ? undefined
+        : (apiRef.current?.getSortedRows?.() ?? rows).find(row => row[ID] === clickedRowId);
 
     // the visible data columns in the order of the grid, as {field, title}
     const shownColumns = () => apiRef.current.getVisibleColumns()
@@ -1010,6 +1017,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
         pendingRef.current = next;
         setPending(next);
         setRows([row, ...apiRef.current.getSortedRows()]);
+        setClickedRowId(row[ID]);
         // the first cell to fill
         const first = gridColumns.find(column => column.editOnAdd && visibility[column.field] !== false);
         if (first != null)
@@ -1024,7 +1032,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
         apiRef.current.updateRows([{[ID]: row[ID], _action: 'delete'}]);
     };
 
-    // --- the actions of a row, as in the classic table (details, history, duplicate, delete)
+    // --- the actions of the clicked row (details, history, duplicate, delete)
 
     // the dialog gives back all the properties of the row: unsaved cells are saved or discarded before it opens
     const openDetails = row => whenLeaving(() => fetch(getDataByIdUrl(activeBucket, row[ID]), getGetOptions())
@@ -1076,7 +1084,6 @@ export default function BucketDataGrid({onSwitchToTable}) {
         })
         .catch(showError));
 
-    const compactRowActions = isFeatureEnabled(FEATURE_COMPACT_ROW_ACTIONS, activeView);
     const rowActions = [
         isFeatureEnabled(FEATURE_DETAILS, activeView) &&
         {key: 'details', label: 'Data details', icon: RateReviewOutlined, onClick: openDetails},
@@ -1121,24 +1128,13 @@ export default function BucketDataGrid({onSwitchToTable}) {
                                    onClick={() => modifying && unlockRow(row[ID], row[OWNER])}/>;
     };
 
-    // compact: the row actions in a menu (⋮), as the Compact row actions feature of the classic table
-    const inlineActions = compactRowActions ? 0 : rowActions.length;
+    // the padlock stays in the row: it shows who has the row reserved
     const actionsColumn = {
         field: '__actions',
         type: 'actions',
         headerName: '',
-        width: 16 + 32 * ((reservation ? 1 : 0) + inlineActions + (compactRowActions && rowActions.length > 0 ? 1 : 0)),
-        getActions: ({row}) => isNew(row) ? [
-            <GridActionsCellItem key="remove" icon={<Close fontSize="small"/>} title="Remove the new row"
-                                 label="Remove the new row" disabled={saving} onClick={() => removeNewRow(row)}/>
-        ] : [
-            lockAction(row),
-            ...rowActions.map(action => compactRowActions
-                ? <GridActionsCellItem key={action.key} icon={<action.icon fontSize="small"/>} label={action.label}
-                                       showInMenu onClick={() => action.onClick(row)}/>
-                : <GridActionsCellItem key={action.key} icon={<action.icon fontSize="small"/>} label={action.label}
-                                       title={action.label} onClick={() => action.onClick(row)}/>)
-        ].filter(Boolean)
+        width: 48,
+        getActions: ({row}) => isNew(row) ? [] : [lockAction(row)].filter(Boolean)
     };
 
     // the conditions of the column filters; the data is loaded again only when they change (not when an empty filter
@@ -1294,32 +1290,37 @@ export default function BucketDataGrid({onSwitchToTable}) {
                         startView(view);
                     })}/>
                 </Box>
+                {clickedRow != null && (isNew(clickedRow)
+                    ? <ActionButton title="Remove the new row" icon={Close} color={actionColor} disabled={saving}
+                                    onClick={() => removeNewRow(clickedRow)}/>
+                    : rowActions.map(action => <ActionButton key={action.key} title={action.label} icon={action.icon}
+                                                             color={actionColor} onClick={() => action.onClick(clickedRow)}/>))}
                 {selectedCount > 0 &&
                     <>
                         <Chip size="small" color="secondary"
                               label={`${selectedCount} ${selectedCount === 1 ? 'row' : 'rows'} selected`}
                               onDelete={() => setSelection(NO_SELECTION)}/>
                         <Tooltip title="Copy as Markdown table">
-                            <IconButton size="small" onClick={copySelectedAsMarkdown}><ContentCopy fontSize="small"/></IconButton>
+                            <IconButton size="small" color={actionColor} onClick={copySelectedAsMarkdown}><ContentCopy fontSize="small"/></IconButton>
                         </Tooltip>
                         {modifying && bucketTags.length > 0 &&
                             <Tooltip title="Set tag">
-                                <IconButton size="small" onClick={() => askAboutRows('tag', selectedRows())}>
+                                <IconButton size="small" color={actionColor} onClick={() => askAboutRows('tag', selectedRows())}>
                                     <LocalOffer fontSize="small"/>
                                 </IconButton>
                             </Tooltip>}
                         {reservation &&
                             <>
                                 <Tooltip title="Reserve">
-                                    <IconButton size="small" onClick={reserveSelected}><Lock fontSize="small"/></IconButton>
+                                    <IconButton size="small" color={actionColor} onClick={reserveSelected}><Lock fontSize="small"/></IconButton>
                                 </Tooltip>
                                 <Tooltip title="Release">
-                                    <IconButton size="small" onClick={() => askAboutRows('release', selectedRows())}><LockOpen fontSize="small"/></IconButton>
+                                    <IconButton size="small" color={actionColor} onClick={() => askAboutRows('release', selectedRows())}><LockOpen fontSize="small"/></IconButton>
                                 </Tooltip>
                             </>}
                         {isFeatureEnabled(FEATURE_REMOVAL, activeView) &&
                             <Tooltip title="Delete">
-                                <IconButton size="small" onClick={() => askAboutRows('delete', selectedRows())}>
+                                <IconButton size="small" color={actionColor} onClick={() => askAboutRows('delete', selectedRows())}>
                                     <Delete fontSize="small"/>
                                 </IconButton>
                             </Tooltip>}
@@ -1368,7 +1369,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                         const column = tableColumns.find(c => c.field === field);
                         return (
                             <MenuItem key={field} dense onClick={() => toggleColumn(field)} sx={{pr: 1}}>
-                                <Checkbox size="small" color={checkboxColor} checked={visibility[field]} sx={{p: 0.5, mr: 1}}/>
+                                <Checkbox size="small" color={actionColor} checked={visibility[field]} sx={{p: 0.5, mr: 1}}/>
                                 <ListItemText primary={column.title} sx={{mr: 2}}/>
                                 <IconButton size="small" disabled={index === 0} title="Move up"
                                             onClick={event => {
@@ -1430,7 +1431,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 key={`${activeBucket.id}-${activeView.id}`}
                 apiRef={apiRef}
                 rows={rows}
-                columns={[actionsColumn, ...orderedFields.map(field => sizedColumns.find(column => column.field === field))
+                columns={[...(reservation ? [actionsColumn] : []), ...orderedFields.map(field => sizedColumns.find(column => column.field === field))
                     .filter(Boolean)]}
                 // also the grid's own column menu (Hide column, Manage columns) keeps the choice
                 columnVisibilityModel={visibility}
@@ -1458,7 +1459,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     // first and last page, as in the classic table
                     basePagination: {material: {showFirstButton: true, showLastButton: true}},
                     // the selection of rows and an edited yes / no, as in Settings
-                    baseCheckbox: {material: {color: checkboxColor}}
+                    baseCheckbox: {material: {color: actionColor}}
                 }}
                 sortModel={sortModel}
                 onSortModelChange={model => whenLeaving(() => {
@@ -1487,13 +1488,24 @@ export default function BucketDataGrid({onSwitchToTable}) {
                         setTimeout(() => apiRef.current?.getCellElement(params.id, params.field)
                             ?.querySelector('input[type="text"], input[type="number"]')?.select());
                 }}
-                onCellKeyDown={askToEditCell}
+                onRowClick={({id}) => setClickedRowId(id)}
+                onCellKeyDown={(params, event) => {
+                    askToEditCell(params, event);
+                    // Space and Escape in a cell select the row and clear it, as in Settings; not the keys of an editor,
+                    // a button or a checkbox
+                    if (event.target !== event.currentTarget || params.field === '__check__' || params.field === '__actions'
+                        || event.shiftKey || (event.key !== ' ' && event.key !== 'Escape'))
+                        return;
+                    event.preventDefault();
+                    setClickedRowId(event.key === ' ' ? params.id : null);
+                }}
                 processRowUpdate={processRowUpdate}
                 onProcessRowUpdateError={showError}
                 getRowClassName={params => [
                     params.indexRelativeToCurrentPage % 2 === 1 ? 'row-odd' : 'row-even',
                     isMine(params.row) ? 'row-mine' : '',
-                    isNew(params.row) ? 'row-new' : ''
+                    isNew(params.row) ? 'row-new' : '',
+                    params.id === clickedRow?.[ID] ? 'row-clicked' : ''
                 ].join(' ')}
                 getCellClassName={params => [
                     params.isEditable ? 'cell-editable' : '',
@@ -1520,6 +1532,13 @@ export default function BucketDataGrid({onSwitchToTable}) {
                         boxShadow: `inset 3px 0 0 ${theme.palette.secondary.main}`
                     },
                     '& .row-new': {boxShadow: `inset 3px 0 0 ${theme.palette.success.main}`},
+                    // the colours of the selected row in Settings
+                    '& .row-clicked': {
+                        backgroundImage: `linear-gradient(${clickedTint}, ${clickedTint})`,
+                        boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}`
+                    },
+                    // the row is marked, so a clicked cell needs no frame; the keyboard still shows where it is
+                    '& .MuiDataGrid-cell:not(.MuiDataGrid-cell--editing):focus:not(:focus-visible)': {outline: 'none'},
                     '& .cell-editable': {cursor: 'text'},
                     '& .cell-editable:hover': {
                         outline: `1px dashed ${alpha(theme.palette.secondary.main, 0.7)}`,
