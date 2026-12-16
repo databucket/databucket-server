@@ -1,5 +1,5 @@
 import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
-import {DataGrid, GridEditSingleSelectCell, useGridApiContext, useGridApiRef} from '@mui/x-data-grid';
+import {DataGrid, GRID_CHECKBOX_SELECTION_COL_DEF, GridEditSingleSelectCell, useGridApiContext, useGridApiRef} from '@mui/x-data-grid';
 import {
     Alert,
     Box,
@@ -238,6 +238,20 @@ const MAX_CONTENT_WIDTH = 400;
 const definedWidth = column => {
     const width = Number(/^(\d+(\.\d+)?)(px)?$/.exec(`${column.width ?? ''}`.trim())?.[1]);
     return width > 1 ? width : null;
+};
+
+// A few columns fill the table: those with texts and dates share the spare width in proportion to their own, unless the
+// user set it; the id, yes / no and icons stay as they are (all grow when there is nothing else).
+const filledColumns = (columns, spare, userWidths) => {
+    const free = columns.filter(column => userWidths?.[column.field] == null);
+    const wide = free.filter(column => column.source !== 'id' && column.type !== 'boolean'
+        && !(column.type === 'singleSelect' && column.renderCell != null));
+    const growing = wide.length > 0 ? wide : free;
+    const total = growing.reduce((sum, column) => sum + column.width, 0);
+    if (spare <= 0 || total === 0)
+        return columns;
+    return columns.map(column => growing.includes(column)
+        ? {...column, width: column.width + Math.floor(spare * column.width / total)} : column);
 };
 
 // the text of a cell as the grid shows it; null = an icon
@@ -627,6 +641,26 @@ export default function BucketDataGrid() {
         return tableColumns.map((column, index) => ({field: column.field, position: position(column.field, index)}))
             .sort((a, b) => a.position - b.position).map(entry => entry.field);
     }, [tableColumns, layout]);
+
+    const viewOfBucket = activeView != null && startedBucketId === activeBucket?.id
+        && bucketViews.some(view => view.id === activeView.id);
+
+    // the room for the columns (without the scrollbar), as the grid measures it
+    const [gridWidth, setGridWidth] = useState(0);
+    useEffect(() => {
+        if (!viewOfBucket || apiRef.current?.subscribeEvent == null)
+            return undefined;
+        setGridWidth(apiRef.current.getRootDimensions().viewportInnerSize.width);
+        return apiRef.current.subscribeEvent('viewportInnerSizeChange', size => setGridWidth(size.width));
+    }, [apiRef, viewOfBucket, activeBucket?.id, activeView?.id]);
+    const shownGridColumns = useMemo(() => {
+        const ordered = orderedFields.map(field => sizedColumns.find(column => column.field === field)).filter(Boolean);
+        const shown = ordered.filter(column => visibility[column.field] !== false);
+        const taken = shown.reduce((sum, column) => sum + column.width, 0)
+            + (isFeatureEnabled(FEATURE_SELECTION, activeView) ? GRID_CHECKBOX_SELECTION_COL_DEF.width : 0);
+        const filled = filledColumns(shown, Math.floor(gridWidth) - taken, layout?.widths);
+        return ordered.map(column => filled.find(item => item.field === column.field) ?? column);
+    }, [orderedFields, sizedColumns, visibility, gridWidth, layout, activeView]);
 
     const saveLayout = (order, shown, widths = layout?.widths) => {
         const next = {order, hidden: Object.fromEntries(tableColumns.map(column => [column.field, shown[column.field] === false])), widths};
@@ -1178,8 +1212,6 @@ export default function BucketDataGrid() {
         [filtering, tableColumns, filterValues]);
     const columnFiltersKey = JSON.stringify(columnFilters);
 
-    const viewOfBucket = activeView != null && startedBucketId === activeBucket?.id
-        && bucketViews.some(view => view.id === activeView.id);
 
     // the data request of the view, its search, filters and sort: a page of the given size
     const dataRequest = (limit, page, count = true) => {
@@ -1436,7 +1468,7 @@ export default function BucketDataGrid() {
                 key={`${activeBucket.id}-${activeView.id}`}
                 apiRef={apiRef}
                 rows={rows}
-                columns={orderedFields.map(field => sizedColumns.find(column => column.field === field)).filter(Boolean)}
+                columns={shownGridColumns}
                 // the columns are chosen in the toolbar (Show columns) and sorted by their titles: no menu in the headers
                 disableColumnMenu
                 columnVisibilityModel={visibility}
