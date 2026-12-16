@@ -2,7 +2,6 @@ import React, {useState} from 'react';
 import PropTypes from 'prop-types';
 import {Box, ButtonBase, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip, Typography} from '@mui/material';
 import Check from '@mui/icons-material/Check';
-import HelpOutline from '@mui/icons-material/HelpOutline';
 import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
 
 ViewMenuSelector.propTypes = {
@@ -13,8 +12,8 @@ ViewMenuSelector.propTypes = {
 
 const MAX_WIDTH = 420;
 
-// The name of the view in the toolbar of the data: with more views it is the button of their menu. The description of the
-// view, if it has one, is under the icon after the name.
+// The name of the view in the toolbar of the data: with more views it is the button of their menu. The description of a
+// view shows up next to the menu when the pointer (or the keyboard) is on it.
 export default function ViewMenuSelector({views, activeView, onChange}) {
     const [anchorEl, setAnchorEl] = useState(null);
     const open = anchorEl != null;
@@ -43,21 +42,17 @@ export default function ViewMenuSelector({views, activeView, onChange}) {
                     <KeyboardArrowDown fontSize="small" sx={{color: 'text.secondary'}}/>
                 </ButtonBase>
                 : <Box sx={{display: 'flex', pl: 1, pr: 0.5, maxWidth: MAX_WIDTH}}>{name}</Box>}
-            {activeView.description &&
-                <Tooltip title={activeView.description} enterTouchDelay={0}>
-                    <Box component="span" role="img" tabIndex={0} sx={{display: 'inline-flex', mr: 1, color: 'text.secondary', cursor: 'help'}}>
-                        <HelpOutline sx={{fontSize: 18}}/>
-                    </Box>
-                </Tooltip>}
             <Menu anchorEl={anchorEl} open={open} onClose={() => setAnchorEl(null)}
                   PaperProps={{sx: {minWidth: 180, maxWidth: MAX_WIDTH}}}>
                 {views.map(view => {
                     const active = view.id === activeView.id;
                     return (
-                        <MenuItem key={view.id} dense selected={active} onClick={() => select(view)}>
-                            <ListItemIcon>{active && <Check fontSize="small"/>}</ListItemIcon>
-                            <ListItemText primary={view.name} primaryTypographyProps={{noWrap: true, title: view.name}}/>
-                        </MenuItem>
+                        <Tooltip key={view.id} title={view.description ?? ''} placement="right" describeChild disableInteractive>
+                            <MenuItem dense selected={active} onClick={() => select(view)} sx={{whiteSpace: 'normal'}}>
+                                <ListItemIcon>{active && <Check fontSize="small"/>}</ListItemIcon>
+                                <ListItemText primary={view.name}/>
+                            </MenuItem>
+                        </Tooltip>
                     );
                 })}
             </Menu>
