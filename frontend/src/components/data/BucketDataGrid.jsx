@@ -375,8 +375,7 @@ const rowColor = (theme, amount) => theme.palette.mode === 'light'
 
 export default function BucketDataGrid({onSwitchToTable}) {
     const theme = useTheme();
-    // the checkboxes and the actions of the selected rows
-    const actionColor = useActionColor();
+    const checkboxColor = useActionColor();
     const clickedTint = alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.28 : 0.2);
     const apiRef = useGridApiRef();
     const {buckets, activeBucket, views, columns, filters, tags, enums, users} = useContext(AccessContext);
@@ -1291,44 +1290,44 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     })}/>
                 </Box>
                 {clickedRow != null && (isNew(clickedRow)
-                    ? <ActionButton title="Remove the new row" icon={Close} color={actionColor} disabled={saving}
+                    ? <ActionButton title="Remove the new row" icon={Close} disabled={saving}
                                     onClick={() => removeNewRow(clickedRow)}/>
                     : rowActions.map(action => <ActionButton key={action.key} title={action.label} icon={action.icon}
-                                                             color={actionColor} onClick={() => action.onClick(clickedRow)}/>))}
+                                                             onClick={() => action.onClick(clickedRow)}/>))}
                 {selectedCount > 0 &&
                     <>
                         <Chip size="small" color="secondary"
                               label={`${selectedCount} ${selectedCount === 1 ? 'row' : 'rows'} selected`}
                               onDelete={() => setSelection(NO_SELECTION)}/>
                         <Tooltip title="Copy as Markdown table">
-                            <IconButton size="small" color={actionColor} onClick={copySelectedAsMarkdown}><ContentCopy fontSize="small"/></IconButton>
+                            <IconButton size="small" onClick={copySelectedAsMarkdown}><ContentCopy fontSize="small"/></IconButton>
                         </Tooltip>
                         {modifying && bucketTags.length > 0 &&
                             <Tooltip title="Set tag">
-                                <IconButton size="small" color={actionColor} onClick={() => askAboutRows('tag', selectedRows())}>
+                                <IconButton size="small" onClick={() => askAboutRows('tag', selectedRows())}>
                                     <LocalOffer fontSize="small"/>
                                 </IconButton>
                             </Tooltip>}
                         {reservation &&
                             <>
                                 <Tooltip title="Reserve">
-                                    <IconButton size="small" color={actionColor} onClick={reserveSelected}><Lock fontSize="small"/></IconButton>
+                                    <IconButton size="small" onClick={reserveSelected}><Lock fontSize="small"/></IconButton>
                                 </Tooltip>
                                 <Tooltip title="Release">
-                                    <IconButton size="small" color={actionColor} onClick={() => askAboutRows('release', selectedRows())}><LockOpen fontSize="small"/></IconButton>
+                                    <IconButton size="small" onClick={() => askAboutRows('release', selectedRows())}><LockOpen fontSize="small"/></IconButton>
                                 </Tooltip>
                             </>}
                         {isFeatureEnabled(FEATURE_REMOVAL, activeView) &&
                             <Tooltip title="Delete">
-                                <IconButton size="small" color={actionColor} onClick={() => askAboutRows('delete', selectedRows())}>
+                                <IconButton size="small" onClick={() => askAboutRows('delete', selectedRows())}>
                                     <Delete fontSize="small"/>
                                 </IconButton>
                             </Tooltip>}
                     </>}
                 {changedRows > 0 &&
                     <>
-                        <Chip size="small" color="warning"
-                              label={unsavedText}/>
+                        {/* black text in both themes, as on "rows selected" (the theme would make it white in the light one) */}
+                        <Chip size="small" color="warning" sx={{color: 'secondary.contrastText'}} label={unsavedText}/>
                         <Button size="small" variant="contained" color="secondary" disabled={saving} onClick={save}
                                 startIcon={<Save/>}>Save</Button>
                         <Button size="small" color="inherit" disabled={saving} onClick={discard}
@@ -1369,7 +1368,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                         const column = tableColumns.find(c => c.field === field);
                         return (
                             <MenuItem key={field} dense onClick={() => toggleColumn(field)} sx={{pr: 1}}>
-                                <Checkbox size="small" color={actionColor} checked={visibility[field]} sx={{p: 0.5, mr: 1}}/>
+                                <Checkbox size="small" color={checkboxColor} checked={visibility[field]} sx={{p: 0.5, mr: 1}}/>
                                 <ListItemText primary={column.title} sx={{mr: 2}}/>
                                 <IconButton size="small" disabled={index === 0} title="Move up"
                                             onClick={event => {
@@ -1459,7 +1458,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     // first and last page, as in the classic table
                     basePagination: {material: {showFirstButton: true, showLastButton: true}},
                     // the selection of rows and an edited yes / no, as in Settings
-                    baseCheckbox: {material: {color: actionColor}}
+                    baseCheckbox: {material: {color: checkboxColor}}
                 }}
                 sortModel={sortModel}
                 onSortModelChange={model => whenLeaving(() => {
