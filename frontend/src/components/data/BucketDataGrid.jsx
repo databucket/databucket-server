@@ -1,5 +1,5 @@
 import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
-import {DataGrid, GridActionsCellItem, GridEditSingleSelectCell, useGridApiContext, useGridApiRef} from '@mui/x-data-grid';
+import {DataGrid, GridEditSingleSelectCell, useGridApiContext, useGridApiRef} from '@mui/x-data-grid';
 import {
     Alert,
     Box,
@@ -878,6 +878,10 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const selectedRows = () => selection.ids.size === 0 ? []
         : (apiRef.current?.getSortedRows?.() ?? rows).filter(row => selection.ids.has(row[ID]));
     const selectedCount = selectedRows().length;
+    // the grid takes the loaded rows after this component is rendered: once more then, so that the toolbar shows the
+    // actions of the rows as they are now (Release just after Reserve)
+    const [, setRowsTaken] = useState(null);
+    useEffect(() => setRowsTaken(rows), [rows]);
     // the clicked row while it is on the page; the checkboxes come first: their actions take its place
     const clickedRow = clickedRowId == null || selectedCount > 0 ? undefined
         : (apiRef.current?.getSortedRows?.() ?? rows).find(row => row[ID] === clickedRowId);
@@ -1031,7 +1035,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
         apiRef.current.updateRows([{[ID]: row[ID], _action: 'delete'}]);
     };
 
-    // --- the actions of the clicked row (details, history, duplicate, delete)
+    // --- the actions of the clicked row (reservation, details, history, duplicate, delete)
 
     // the dialog gives back all the properties of the row: unsaved cells are saved or discarded before it opens
     const openDetails = row => whenLeaving(() => fetch(getDataByIdUrl(activeBucket, row[ID]), getGetOptions())
@@ -1107,33 +1111,19 @@ export default function BucketDataGrid({onSwitchToTable}) {
         request.then?.();
     };
 
-    const lockAction = row => {
+    // Reserve or Release; a row reserved by someone else: says by whom, with modifying a click unlocks it for editing
+    // (after a question, as a double click on its cell)
+    const reservationAction = row => {
         if (!reservation)
             return null;
         if (isMine(row))
-            return <GridActionsCellItem key="release" icon={<LockOpen fontSize="small"/>} title="Release"
-                                       label="Release" onClick={() => reserve(row, false)}/>;
+            return <ActionButton title="Release" icon={LockOpen} onClick={() => reserve(row, false)}/>;
         if (row[RESERVED] !== true)
-            return <GridActionsCellItem key="reserve" icon={<Lock fontSize="small" color="disabled"/>} title="Reserve"
-                                       label="Reserve" onClick={() => reserve(row, true)}/>;
-        // reserved by someone else: says by whom; with modifying, a click unlocks it for editing (after a question)
+            return <ActionButton title="Reserve" icon={Lock} onClick={() => reserve(row, true)}/>;
         if (unlocked[row[ID]])
-            return <GridActionsCellItem key="other" icon={<LockOpen fontSize="small" color="warning"/>}
-                                       title={`Reserved by ${row[OWNER]}, unlocked for editing`}
-                                       label={`Reserved by ${row[OWNER]}, unlocked for editing`} onClick={() => undefined}/>;
-        return <GridActionsCellItem key="other" icon={<Lock fontSize="small" color="warning"/>}
-                                   title={modifying ? `Reserved by ${row[OWNER]} - click to edit anyway` : `Reserved by ${row[OWNER]}`}
-                                   label={`Reserved by ${row[OWNER]}`}
-                                   onClick={() => modifying && unlockRow(row[ID], row[OWNER])}/>;
-    };
-
-    // the padlock stays in the row: it shows who has the row reserved
-    const actionsColumn = {
-        field: '__actions',
-        type: 'actions',
-        headerName: '',
-        width: 48,
-        getActions: ({row}) => isNew(row) ? [] : [lockAction(row)].filter(Boolean)
+            return <ActionButton title={`Reserved by ${row[OWNER]}, unlocked for editing`} icon={LockOpen} color="warning"/>;
+        return <ActionButton title={modifying ? `Reserved by ${row[OWNER]} - click to edit anyway` : `Reserved by ${row[OWNER]}`}
+                             icon={Lock} color="warning" onClick={() => modifying && unlockRow(row[ID], row[OWNER])}/>;
     };
 
     // the conditions of the column filters; the data is loaded again only when they change (not when an empty filter
@@ -1292,8 +1282,11 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 {clickedRow != null && (isNew(clickedRow)
                     ? <ActionButton title="Remove the new row" icon={Close} disabled={saving}
                                     onClick={() => removeNewRow(clickedRow)}/>
-                    : rowActions.map(action => <ActionButton key={action.key} title={action.label} icon={action.icon}
-                                                             onClick={() => action.onClick(clickedRow)}/>))}
+                    : <>
+                        {reservationAction(clickedRow)}
+                        {rowActions.map(action => <ActionButton key={action.key} title={action.label} icon={action.icon}
+                                                                onClick={() => action.onClick(clickedRow)}/>)}
+                    </>)}
                 {selectedCount > 0 &&
                     <>
                         <Chip size="small" color="secondary"
@@ -1430,8 +1423,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 key={`${activeBucket.id}-${activeView.id}`}
                 apiRef={apiRef}
                 rows={rows}
-                columns={[...(reservation ? [actionsColumn] : []), ...orderedFields.map(field => sizedColumns.find(column => column.field === field))
-                    .filter(Boolean)]}
+                columns={orderedFields.map(field => sizedColumns.find(column => column.field === field)).filter(Boolean)}
                 // also the grid's own column menu (Hide column, Manage columns) keeps the choice
                 columnVisibilityModel={visibility}
                 onColumnVisibilityModelChange={model => saveLayout(orderedFields,
@@ -1479,8 +1471,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 onCellDoubleClick={(params, event) => {
                     askToEditCell(params, event);
                     // a cell that isn't edited: its whole text gets selected, ready to copy (as in the classic table)
-                    if (!event.defaultMuiPrevented && !params.isEditable && params.field !== '__actions'
-                        && params.field !== '__check__')
+                    if (!event.defaultMuiPrevented && !params.isEditable && params.field !== '__check__')
                         selectCellText(event);
                     // an edited one: the text in its editor, once it is there
                     else if (params.isEditable)
@@ -1492,7 +1483,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     askToEditCell(params, event);
                     // Space and Escape in a cell select the row and clear it, as in Settings; not the keys of an editor,
                     // a button or a checkbox
-                    if (event.target !== event.currentTarget || params.field === '__check__' || params.field === '__actions'
+                    if (event.target !== event.currentTarget || params.field === '__check__'
                         || event.shiftKey || (event.key !== ' ' && event.key !== 'Escape'))
                         return;
                     event.preventDefault();
