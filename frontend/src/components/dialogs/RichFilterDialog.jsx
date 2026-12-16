@@ -1,4 +1,4 @@
-import React, {useCallback, useContext, useEffect, useState} from 'react';
+import React, {useCallback, useContext, useEffect, useRef, useState} from 'react';
 import {
     Box,
     Button,
@@ -172,6 +172,8 @@ export default function RichFilterDialog(props) {
     const [activeTab, setActiveTab] = useState(0);
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
     const [appliesCount, setAppliesCount] = useState(0);
+    // the number of the last change of the rules: an answer for earlier ones may come later and is ignored
+    const countVersion = useRef(0);
     const [state, setState] = useState({properties: [], logic: {}, tree: {}, config: {}});
     const [dialogSize, setDialogSize] = useState('md');
     const dialogContentRef = React.useRef(null);
@@ -265,30 +267,24 @@ export default function RichFilterDialog(props) {
     }
 
     useEffect(() => {
-        refreshAppliesCount({open: props.open, bucket: props.bucket, logic: state.logic});
+        countVersion.current += 1;
+        refreshAppliesCount({open: props.open, bucket: props.bucket, logic: state.logic, version: countVersion.current});
     }, [props.open, state.logic]);
 
     const refreshAppliesCount = useCallback(
-        debounce(({open, bucket, logic}) => {
+        debounce(({open, bucket, logic, version}) => {
             if (open) {
-                let resultOk = true;
+                const isCurrent = () => version === countVersion.current;
                 fetch(getDataUrl(bucket) + '/get?limit=0',
                     getPostOptions({logic}))
                     .then(handleErrors)
-                    .catch(error => {
-                        setMessageBox({
-                            open: true,
-                            severity: 'error',
-                            title: 'Error',
-                            message: error
-                        });
-                        resultOk = false;
-                    })
-                    .then(result => {
-                        if (resultOk) {
-                            setAppliesCount(result.total);
-                        }
-                    });
+                    .then(result => isCurrent() && setAppliesCount(result.total))
+                    .catch(error => isCurrent() && setMessageBox({
+                        open: true,
+                        severity: 'error',
+                        title: 'Error',
+                        message: error
+                    }));
             }
         }, 1000),
         []
