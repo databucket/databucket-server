@@ -78,8 +78,13 @@ export const renderResult = ({tree, config}) => {
 // The theme here is the one of the builder's own MUI provider: config.settings.theme.mui (createConfig), so every
 // createConfig call needs the current theme, or the rules get the light default inside a dark dialog.
 const StyledBuilder = styled('div')(({theme}) => ({
+    // a light frame, lighter than the one of a group
     "& .rule": {
-        backgroundColor: theme.palette.background.paper
+        backgroundColor: theme.palette.background.paper,
+        borderColor: alpha(theme.palette.text.primary, 0.2)
+    },
+    "& .rule-with-error .rule": {
+        borderColor: theme.palette.error.main
     },
     // Add rule, Add group (primary in the library)
     "& .group--actions .MuiButton-textPrimary:not(.Mui-disabled)": {
