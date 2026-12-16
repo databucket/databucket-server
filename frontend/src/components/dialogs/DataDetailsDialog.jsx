@@ -71,7 +71,7 @@ const DialogTitle = (props) => {
     } = props;
 
     return (
-        <MuiDialogTitle disableTypography className={classes.root}>
+        <MuiDialogTitle disableTypography className={classes.root} sx={{py: 0.5}}>
             <Box display="flex" alignItems="center" justifyContent="space-between" width="100%">
                 <Typography variant="h6">{children}</Typography>
                 <Box>

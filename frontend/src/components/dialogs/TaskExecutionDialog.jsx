@@ -79,7 +79,8 @@ const StyledDialog = styled(Dialog)(({theme}) => ({
         position: 'relative',
         display: 'flex',
         alignItems: 'center',
-        padding: theme.spacing(2)
+        height: 56,
+        padding: theme.spacing(0, 2)
     },
 
     // the tabs in the middle of the title bar, whatever is left (title, task / filter menu) and right (size, close) of them
@@ -109,17 +110,17 @@ const StyledDialog = styled(Dialog)(({theme}) => ({
     [`& .${classes.closeButton}`]: {
         position: 'absolute',
         right: theme.spacing(1),
-        top: theme.spacing(1)
+        top: theme.spacing(0.5)
     },
     [`& .${classes.smallerButton}`]: {
         position: 'absolute',
         right: theme.spacing(15),
-        top: theme.spacing(1)
+        top: theme.spacing(0.5)
     },
     [`& .${classes.largerButton}`]: {
         position: 'absolute',
         right: theme.spacing(10),
-        top: theme.spacing(1)
+        top: theme.spacing(0.5)
     }
 }));
 

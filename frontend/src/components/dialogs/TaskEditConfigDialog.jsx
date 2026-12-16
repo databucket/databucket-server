@@ -59,12 +59,12 @@ const Root = styled('div')(({theme}) => ({
 const StyledDialogTitle = styled(MuiDialogTitle)(({ theme }) => ({
     margin: 0,
     marginLeft: 0,
-    padding: theme.spacing(2),
+    padding: theme.spacing(0.5, 2),
     position: 'relative',
     [`& .${classes.closeButton}`]: {
         position: 'absolute',
         right: theme.spacing(2),
-        top: theme.spacing(2),
+        top: theme.spacing(0.5),
         color: theme.palette.grey[500],
     },
     [`& .${classes.oneLine}`]: {

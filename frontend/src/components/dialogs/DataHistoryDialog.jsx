@@ -43,13 +43,13 @@ const StyledDialog = styled(Dialog)(({theme}) => ({
     [`& .${classes.clearHistoryButton}`]: {
         position: 'absolute',
         right: theme.spacing(6),
-        top: theme.spacing(1)
+        top: theme.spacing(0.5)
     },
 
     [`& .${classes.closeButton}`]: {
         position: 'absolute',
         right: theme.spacing(1),
-        top: theme.spacing(1)
+        top: theme.spacing(0.5)
     }
 }));
 

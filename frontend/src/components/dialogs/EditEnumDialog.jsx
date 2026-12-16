@@ -46,7 +46,7 @@ const DialogTitle = ((props) => {
                     sx={{
                         position: 'absolute',
                         right: 8,
-                        top: 8,
+                        top: 4,
                         color: (theme) => theme.palette.grey[500],
                     }}
                     onClick={onClose}

@@ -138,7 +138,7 @@ export default function EditIndexedPropertiesDialog(props) {
                 </Button>
             </Tooltip>
             <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth='md'>
-                <DialogTitle sx={{display: 'flex', alignItems: 'center'}}>
+                <DialogTitle sx={{display: 'flex', alignItems: 'center', py: 0.5}}>
                     <Box sx={{flex: 1}}>Indexed properties</Box>
                     <Tabs value={activeTab} onChange={(e, tab) => setActiveTab(tab)}
                           textColor="secondary" indicatorColor="secondary">

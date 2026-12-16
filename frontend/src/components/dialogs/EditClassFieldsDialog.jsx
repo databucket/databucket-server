@@ -49,7 +49,7 @@ const StyledDialogContent = styled(MuiDialogContent)(({ theme }) => ({
 const DialogTitle = ((props) => {
     const { children, onClose, ...other } = props;
     return (
-        <MuiDialogTitle disableTypography className={classes.root} {...other}>
+        <MuiDialogTitle disableTypography className={classes.root} sx={{py: 0.5}} {...other}>
             <Box display="flex" justifyContent="space-between" alignItems="center">
                 <Typography variant="h6">{children}</Typography>
                 {onClose && (

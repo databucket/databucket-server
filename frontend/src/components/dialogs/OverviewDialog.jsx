@@ -227,7 +227,7 @@ export default function OverviewDialog({button}) {
                     </ListItemButton>
                 </ListItem>}
             <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="lg">
-                <DialogTitle sx={{display: 'flex', alignItems: 'center', gap: 1, cursor: 'move'}}>
+                <DialogTitle sx={{display: 'flex', alignItems: 'center', gap: 1}}>
                     <Inventory2 color="action"/>
                     <span>Overview</span>
                     {project != null &&

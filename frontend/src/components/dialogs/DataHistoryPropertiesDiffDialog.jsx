@@ -27,12 +27,12 @@ const classes = {
 
 const StyledDialogTitle = styled(MuiDialogTitle)(({theme}) => ({
     margin: 0,
-    padding: theme.spacing(2),
+    padding: theme.spacing(1.5, 2),
 
     [`& .${classes.closeButton}`]: {
         position: 'absolute',
         right: theme.spacing(1),
-        top: theme.spacing(1)
+        top: theme.spacing(0.5)
     }
 }));
 
