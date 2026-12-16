@@ -105,7 +105,8 @@ const StyledBuilder = styled('div')(({theme}) => ({
             borderColor: alpha(theme.palette.text.primary, 0.15)
         },
         "&.query-builder-container .group-or-rule-container > .group-or-rule::before, &.query-builder-container .group-or-rule-container > .group-or-rule::after, &.query-builder-container .group--header::before": {
-            borderColor: alpha(theme.palette.text.primary, 0.5)
+            // not transparent: the parts of a line overlap (see query-builder-styles.css)
+            borderColor: `color-mix(in srgb, ${theme.palette.text.primary} 55%, ${theme.palette.background.paper})`
         }
     })
 }));
