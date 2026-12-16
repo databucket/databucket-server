@@ -37,6 +37,7 @@ import ColumnsContext from "../../context/columns/ColumnsContext";
 import FiltersContext from "../../context/filters/FiltersContext";
 import TeamsContext from "../../context/teams/TeamsContext";
 import {getBaseUrl} from "../../utils/UrlBuilder";
+import {knownFeatures} from "../utils/ViewFeatures";
 import SelectMultiViewFeaturesLookup
     from "../lookup/SelectMultiViewFeaturesLookup";
 import CloneIcon from "@mui/icons-material/ViewStream";
@@ -168,7 +169,7 @@ export default function ViewsTab() {
         getColumnTeams(teams, 'Access via team'),
         {
             title: 'Enabled features', field: 'featuresIds', filtering: false, searchable: false, sorting: false,// initialEditValue: [],
-            render: rowData => rowData.featuresIds != null ? `[${rowData.featuresIds.length}]` : '[0]',
+            render: rowData => `[${knownFeatures(rowData.featuresIds).length}]`,
             editComponent: props => <SelectMultiViewFeaturesLookup rowData={props.rowData}
                                                                    onChange={props.onChange}/>
         },

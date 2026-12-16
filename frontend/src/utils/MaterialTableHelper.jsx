@@ -127,7 +127,7 @@ export const getTableToolbarBackgroundColor = (theme) => {
     }
 }
 
-// The icon buttons of the new tables in the colours of the classic one (the default is white in the dark theme):
+// The icon buttons of the tables in the colours of the text (the default is white in the dark theme):
 // those of the toolbar a little lighter than the text, those in the rows and headers as the text
 const PLAIN_ICON_BUTTON = '.MuiIconButton-root:not(.Mui-disabled):not([class*="MuiIconButton-color"])';
 export const TOOLBAR_ICONS = {[`& > ${PLAIN_ICON_BUTTON}, & > span > ${PLAIN_ICON_BUTTON}`]: {color: 'text.secondary'}};
@@ -142,28 +142,6 @@ export const NO_CLICK_FRAME = {
     '& .MuiDataGrid-cell:not(.MuiDataGrid-cell--editing):focus-within:not(:focus-visible):not(:has(:focus-visible))': {outline: 'none'}
 };
 
-export const getTableRowBackgroundColor = (rowData, theme) => {
-    if (theme.palette.mode === 'light') {
-        return rowData.tableData.id % 2 === 1 ? darken(
-            theme.palette.background.default, 0.04) : darken(
-            theme.palette.background.default, 0.02);
-    } else {
-        return rowData.tableData.id % 2 === 1 ? lighten(
-            theme.palette.background.default, 0.04) : lighten(
-            theme.palette.background.default, 0.02);
-    }
-}
-
-export const getTableRowForegroundColor = (rowData, theme, editable) => {
-    if (theme.palette.mode === 'light') {
-        return editable ? theme.palette.foreground.default
-            : theme.palette.color.red;
-    } else {
-        return editable ? theme.palette.foreground.default
-            : theme.palette.color.red;
-    }
-}
-
 export const getSettingsTabsColor = (theme) => {
     if (theme.palette.mode === 'light') {
         return theme.palette.text;
@@ -177,30 +155,6 @@ export const getSettingsTabsBackgroundColor = (theme) => {
         return darken(theme.palette.background.paper, 0.1);
     } else {
         return theme.palette.background.paper;
-    }
-}
-
-export const getSettingsTabHooverBackgroundColor = (theme) => {
-    if (theme.palette.mode === 'light') {
-        return darken(theme.palette.background.paper, 0.03);
-    } else {
-        return lighten(theme.palette.background.paper, 0.1);
-    }
-}
-
-export const getSettingsTabSelectedBackgroundColor = (theme) => {
-    if (theme.palette.mode === 'light') {
-        return darken(theme.palette.background.paper, 0.05);
-    } else {
-        return lighten(theme.palette.background.paper, 0.05);
-    }
-}
-
-export const getSettingsTabSelectedColor = (theme) => {
-    if (theme.palette.mode === 'light') {
-        return darken(theme.palette.secondary.main, 0.2);
-    } else {
-        return theme.palette.secondary.main;
     }
 }
 
@@ -258,37 +212,15 @@ export const movedRow = (rows, from, to) => {
     return newRows;
 }
 
-export const getTableHeight = () => {
-    // Total Height - Appbar (72) - Toolbar (64) - Footer (52)
-    const staticElements = 72 + 64 + 52 + 2;
-    // const staticElements = 72 + 64 + 52 + 2;
-    return `calc(100vh - ${staticElements}px)`;
-}
-
-export const getManagementTableHeight = () => {
-    const staticElements = 64 + 64 + 40;
-    return `calc(100vh - ${staticElements}px)`;
-}
-
 export const getSettingsTableHeight = () => {
     // Header (64) + footer (52)
     const staticElements = 64 + 52;
     return `calc(100vh - ${staticElements}px)`;
 }
 
-export const getTemplateTableHeight = () => {
-    return `calc(100vh - 250px)`;
-}
-
 export const getDialogTableHeight = (custom) => {
     const staticElements = 64 + 64 + 52 + 2;
     return `calc(100vh - ${staticElements}px - ${custom}vh)`;
-}
-
-export const getPropertiesTableHeight = (height, custom) => {
-    const tableHeight = ((height - 64 - 64 - 150) / height * 100).toFixed(2)
-        - custom;
-    return `${tableHeight}vh`;
 }
 
 // the whole table (with its toolbar, 64) in its parent

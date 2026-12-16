@@ -4,19 +4,18 @@ import TableDynamicIcon from '../utils/TableDynamicIcon';
 import {useCheckColor} from '../utils/SettingsGrid';
 import {getUsername} from '../../utils/ConfigurationStorage';
 
-// PROTOTYPE: the column filters of the data grid (BucketDataGrid), as the filter row of the classic table: the same
-// values ({field: value}, saved with the table state, so both tables share them) and the same rules
-// (BucketDataTable.consolidateAllConditions). The free DataGrid filters one column at a time only, so this is its own.
+// The column filters of BucketDataGrid: a filter row with the values {field: value}, saved with the table state. The free
+// DataGrid filters one column at a time only, so this is its own.
 
-// the classic table waits as long after typing
+// how long to wait after typing
 const TYPING_DELAY = 700;
 
-// a column of the view (prepared for the classic table) has a filter unless its definition turns it off
+// a column of the view has a filter unless its definition turns it off
 export const hasFilter = column => column.filtering !== false && column.type !== 'time';
 
 export const isDateColumn = column => column.type === 'datetime' || column.type === 'date';
 
-// a number with an operator, kept as text so that the classic table shares it: "5" (=), "!=5", ">5", ">=5", "<5", "<=5"
+// a number with an operator, kept as text: "5" (=), "!=5", ">5", ">=5", "<5", "<=5"
 export const NUMBER_OPERATORS = ['=', '!=', '>', '>=', '<', '<='];
 const NUMBER_LABELS = {'=': '=', '!=': '≠', '>': '>', '>=': '≥', '<': '<', '<=': '≤'};
 export const parseNumberFilter = value => {
@@ -36,7 +35,7 @@ const nextDay = day => {
 const isEmpty = value => value == null || value === '' || (Array.isArray(value) && value.length === 0)
     || (typeof value === 'object' && !Array.isArray(value) && !value.from && !value.to);
 
-// the conditions of the filters as JsonLogic, the rules of the classic table
+// the conditions of the filters as JsonLogic
 export const filterLogic = (tableColumns, values) => {
     const parts = [];
     tableColumns.filter(hasFilter).forEach(column => {
@@ -176,7 +175,7 @@ const BooleanFilter = ({value, onChange}) => (
     </Select>
 );
 
-// tags, enums and users: any of the chosen values (the keys of the lookup, as text, as the classic table keeps them)
+// tags, enums and users: any of the chosen values (the keys of the lookup, as text)
 const LookupFilter = ({column, value, onChange}) => {
     const checkboxColor = useCheckColor();
     const chosen = Array.isArray(value) ? value : [];

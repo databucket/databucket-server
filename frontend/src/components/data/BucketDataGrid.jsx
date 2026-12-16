@@ -28,7 +28,6 @@ import {alpha, darken, lighten} from '@mui/material/styles';
 import Refresh from '@mui/icons-material/Refresh';
 import Lock from '@mui/icons-material/Lock';
 import LockOpen from '@mui/icons-material/LockOpen';
-import TableRows from '@mui/icons-material/TableRows';
 import Save from '@mui/icons-material/Save';
 import Undo from '@mui/icons-material/Undo';
 import FilterList from '@mui/icons-material/FilterList';
@@ -132,10 +131,10 @@ const EXTRA_COLUMNS = [{field: 'id', title: ID}, {field: 'reserved', title: RESE
 // fields the server sets itself
 const READ_ONLY_SOURCES = ['id', 'owner', 'reserved', 'createdAt', 'createdBy', 'modifiedAt', 'modifiedBy'];
 
-// the sizes of the classic table; the free version of the grid shows at most 100 rows on a page
+// the free version of the grid shows at most 100 rows on a page
 const PAGE_SIZES = [...getPageSizeOptions(), 100];
 
-// the most rows of "Export CSV - all matching rows" (as in the classic table)
+// the most rows of "Export CSV - all matching rows"
 const EXPORT_LIMIT = 10000;
 
 // DataGrid v8 keeps the selection as {type, ids}
@@ -195,7 +194,7 @@ const lookupOptions = (lookup, numeric) => Object.entries(lookup).map(([value, l
 
 const enumIcon = (items, value) => items.find(item => item.value === value)?.icon;
 
-// an enum with icons shows the icon of the value, as the classic table; its name in the tooltip
+// an enum with icons shows the icon of the value; its name in the tooltip
 const IconCell = ({items, value}) => {
     const item = items.find(i => i.value === value);
     return item != null
@@ -234,9 +233,9 @@ const NARROWEST = 50;
 const MIN_WIDTH = 80;
 const MAX_CONTENT_WIDTH = 400;
 
-// the width set in the columns definition, in pixels; null = none ("1px" / "1%", see prepareTableColumns)
+// the width set in the columns definition, in pixels (a number or "120px"); null = none
 const definedWidth = column => {
-    const width = Number(/^(\d+(\.\d+)?)px$/.exec(column.width ?? '')?.[1]);
+    const width = Number(/^(\d+(\.\d+)?)(px)?$/.exec(`${column.width ?? ''}`.trim())?.[1]);
     return width > 1 ? width : null;
 };
 
@@ -274,13 +273,13 @@ const contentWidth = (column, rows, theme) => {
     return Math.ceil(Math.min(column.fullValue ? Infinity : MAX_CONTENT_WIDTH, Math.max(title, values)));
 };
 
-// a column of the view (as prepared for the classic table) as a column of the grid
+// a column of the view (prepareTableColumns) as a column of the grid
 const toGridColumn = column => {
     const base = {
         field: column.field,
         headerName: column.title,
         source: column.source,
-        // the columns definition says it as material-table does: always, onUpdate, onAdd or never
+        // the columns definition says: always, onUpdate, onAdd or never
         editOnUpdate: (column.editable === 'always' || column.editable === 'onUpdate') && !READ_ONLY_SOURCES.includes(column.source),
         editOnAdd: (column.editable === 'always' || column.editable === 'onAdd') && !READ_ONLY_SOURCES.includes(column.source),
         sortable: true,
@@ -371,13 +370,13 @@ const toPatch = (columns, newRow, oldRow) => {
     return payload;
 }
 
-// a row of the classic table: the background a bit darker (light theme) or lighter (dark theme)
+// a row: the background a bit darker (light theme) or lighter (dark theme)
 const rowColor = (theme, amount) => theme.palette.mode === 'light'
     ? darken(theme.palette.background.default, amount)
     : lighten(theme.palette.background.default, amount);
 
 
-export default function BucketDataGrid({onSwitchToTable}) {
+export default function BucketDataGrid() {
     const theme = useTheme();
     const checkboxColor = useCheckColor();
     const clickedTint = alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.28 : 0.2);
@@ -397,7 +396,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const [appliedSearch, setAppliedSearch] = useState('');
     const [reloadKey, setReloadKey] = useState(0);
     // the API doesn't count the matching rows by default (slow for many): the first page of the rules asks for the
-    // total, the next pages use it (as in the classic table); any reload counts again
+    // total, the next pages use it; any reload counts again
     const knownTotal = useRef(null);
     // {severity, message}
     // the message at the bottom; its number makes each one a new Snackbar: the next message would take over the time
@@ -423,7 +422,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const savingRef = useRef(false);
     // an action waiting for the answer to "save the changes?": {proceed, cancel}
     const [leaveRequest, setLeaveRequest] = useState(null);
-    // the filter row (Enable/disable filter) and the column filters {field: value}, as the classic table keeps them
+    // the filter row (Enable/disable filter) and the column filters {field: value}
     const [filtering, setFiltering] = useState(false);
     const [filterValues, setFilterValues] = useState({});
     // the values now: two filters may apply before the next render, the second one must not drop the first
@@ -434,7 +433,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
     };
     // a new version puts the applied values back into the filter inputs (after Cancel in the unsaved changes dialog)
     const [filterInputs, setFilterInputs] = useState(0);
-    // the selected rows of the page (the checkboxes, as in the classic table) and the dialog of an action on them
+    // the selected rows of the page (the checkboxes) and the dialog of an action on them
     const [selection, setSelection] = useState(NO_SELECTION);
     const [selectionDialog, setSelectionDialog] = useState(null);
     // the clicked row: its actions are next to the view selector, as in Settings
@@ -443,17 +442,17 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const [importExportAnchor, setImportExportAnchor] = useState(null);
     const [importOpen, setImportOpen] = useState(false);
     const [generateOpen, setGenerateOpen] = useState(false);
-    // the columns as the user arranged them, shared with the classic table (per bucket and view):
+    // the columns as the user arranged them (per bucket and view):
     // {order: [field], hidden: {field: true/false}, widths: {field: pixels, set by dragging}}, null = as the view defines them
     const [layout, setLayout] = useState(null);
     const [columnsAnchor, setColumnsAnchor] = useState(null);
     // the Rich filter dialog; a new version reads the filter saved for the bucket again
     const [richFilterOpen, setRichFilterOpen] = useState(false);
-    // the Task execution dialog (tasks and reservation share it, as in the classic table)
+    // the Task execution dialog (tasks and reservation share it)
     const [tasksOpen, setTasksOpen] = useState(false);
     const [logicVersion, setLogicVersion] = useState(0);
     // the row of the Data details dialog (as the API gives it) and the history of the Data history dialog
-    // (the dialogs keep their row when closed: they still render it while closing, as in the classic table)
+    // (the dialogs keep their row when closed: they still render it while closing)
     const [details, setDetails] = useState({open: false, dataRow: null});
     const [history, setHistory] = useState({open: false, dataRowId: 0, history: []});
 
@@ -461,13 +460,13 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const bucketTags = useMemo(() => activeBucket != null && tags != null ? getBucketTags(activeBucket, tags) : [],
         [activeBucket, tags]);
 
-    // the sort a view starts with, as in the classic table: the user's own sort saved for the bucket and view (also no
+    // the sort a view starts with: the user's own sort saved for the bucket and view (also no
     // sort), otherwise the view's default sort (getStartOrder: colId = index among the enabled columns)
     const viewSavedState = view => {
         const savedState = getBucketTableState(activeBucket.id);
         if (savedState.viewId === view.id)
             return savedState;
-        // the saved state belongs to one view; another view starts clean (as in the classic table)
+        // the saved state belongs to one view; another view starts clean
         clearBucketTableState(activeBucket.id);
         setBucketTableState(activeBucket.id, {viewId: view.id});
         return {viewId: view.id};
@@ -478,11 +477,11 @@ export default function BucketDataGrid({onSwitchToTable}) {
         const order = getStartOrder(savedState, view, columnsDef);
         if (order == null || enums == null)
             return [];
-        const column = prepareTableColumns(columnsDef, bucketTags, enums, users, null, null, null)[order.colId];
+        const column = prepareTableColumns(columnsDef, bucketTags, enums, users)[order.colId];
         return column != null ? [{field: column.field, sort: order.ord}] : [];
     };
 
-    // the user's sort, kept as the classic table keeps it: {colId, ord}, null = no sort
+    // the user's sort: {colId, ord}, null = no sort
     const saveSort = model => {
         const sorted = model[0];
         const colId = sorted != null ? tableColumns.findIndex(column => column.field === sorted.field) : -1;
@@ -549,7 +548,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
         if (activeView == null || columns == null || enums == null)
             return [];
         const columnsDef = columns.find(c => c.id === activeView.columnsId);
-        return prepareTableColumns(columnsDef, bucketTags, enums, users, null, null, null);
+        return prepareTableColumns(columnsDef, bucketTags, enums, users);
     }, [activeView, columns, bucketTags, enums, users]);
 
     const modifying = isFeatureEnabled(FEATURE_MODIFYING, activeView);
@@ -569,7 +568,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
     }, [activeView, activeBucket, logicVersion]);
     const activeLogic = ownLogic !== undefined ? ownLogic : viewLogic;
 
-    // the rich filter replaces the view's filter for the bucket and view (as in the classic table), from page 1
+    // the rich filter replaces the view's filter for the bucket and view, from page 1
     const setActiveLogic = logic => whenLeaving(() => {
         setBucketTableState(activeBucket.id, {logic});
         setLogicVersion(version => version + 1);
@@ -620,7 +619,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
     const visibility = useMemo(() => Object.fromEntries(tableColumns.map(column =>
         [column.field, !(layout?.hidden?.[column.field] ?? column.hidden === true)])), [tableColumns, layout]);
 
-    // the columns in the user's order (columns added to the view since go at the end, as in the classic table)
+    // the columns in the user's order (columns added to the view since go at the end)
     const orderedFields = useMemo(() => {
         const order = layout?.order ?? [];
         const position = (field, index) => order.indexOf(field) >= 0 ? order.indexOf(field) : order.length + index;
@@ -722,7 +721,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
             if (isNew(entry.row)) {
                 try {
                     await fetch(getDataUrl(activeBucket), getPostOptions(toNewData(gridColumns, entry.row))).then(handleErrors);
-                    // the saved new row leaves; the page is loaded again below (as the classic table does)
+                    // the saved new row leaves; the page is loaded again below
                     apiRef.current.updateRows([{[ID]: entry.row[ID], _action: 'delete'}]);
                     added++;
                 } catch (error) {
@@ -883,7 +882,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
         })
         .catch(showError));
 
-    // --- actions on the selected rows, as in the classic table (BucketDataTable.getSelectionActions)
+    // --- actions on the selected rows
 
     const selectable = isFeatureEnabled(FEATURE_SELECTION, activeView);
     // as the grid has them: with the edits, and read back after Save
@@ -932,7 +931,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
             .catch(showError);
     };
 
-    // --- Import / Export / Generate, as in the classic table
+    // --- Import / Export / Generate
 
     const exportFileName = () => `${activeBucket.name}-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}`;
 
@@ -1019,7 +1018,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
             tagId, !withOthers);
     };
 
-    // --- new rows (Add, as in the classic table): filled in the cells, saved with the other changes
+    // --- new rows (Add): filled in the cells, saved with the other changes
 
     const creation = isFeatureEnabled(FEATURE_CREATION, activeView);
 
@@ -1230,7 +1229,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 // the loaded rows replace the edited ones (the user was asked before)
                 setPending({});
                 setUnlocked({});
-                // the selection is of the page shown (as in the classic table)
+                // the selection is of the page shown
                 setSelection(NO_SELECTION);
                 setRows(result.customData || []);
                 setRowCount(total);
@@ -1252,7 +1251,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
             if (search !== appliedSearch)
                 whenLeaving(() => {
                     setAppliedSearch(search);
-                    // kept for the bucket and view, shared with the classic table
+                    // kept for the bucket and view
                     setBucketTableState(activeBucket.id, {searchText: search});
                     setPaginationModel(model => ({...model, page: 0}));
                 }, () => setSearch(appliedSearch));
@@ -1428,9 +1427,6 @@ export default function BucketDataGrid({onSwitchToTable}) {
                             <FilterList color={filtering && filtersSet ? 'secondary' : undefined}/>
                         </IconButton>
                     </Tooltip>}
-                <Tooltip title="Back to the classic table">
-                    <IconButton onClick={() => whenLeaving(onSwitchToTable)}><TableRows/></IconButton>
-                </Tooltip>
                 <BucketInfoDialog bucket={activeBucket}
                                   tags={isFeatureEnabled(FEATURE_AVAILABLE_TAGS, activeView) ? bucketTags : null}/>
             </Box>
@@ -1454,7 +1450,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 sortingMode="server"
                 paginationModel={paginationModel}
                 onPaginationModelChange={model => whenLeaving(() => {
-                    // the page size is kept for the bucket, shared with the classic table
+                    // the page size is kept for the bucket
                     if (model.pageSize !== paginationModel.pageSize)
                         setBucketPageSize(activeBucket.id, model.pageSize);
                     setPaginationModel(model);
@@ -1463,7 +1459,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 slots={GRID_ICONS}
                 slotProps={{
                     row: rowMenu.rowProps,
-                    // first and last page, as in the classic table
+                    // first and last page
                     basePagination: {material: {showFirstButton: true, showLastButton: true}},
                     // the selection of rows and an edited yes / no, as in Settings
                     baseCheckbox: {material: {color: checkboxColor}}
@@ -1472,7 +1468,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 onSortModelChange={model => whenLeaving(() => {
                     setSortModel(model);
                     saveSort(model);
-                    // another order starts on its first page (as in the classic table)
+                    // another order starts on its first page
                     setPaginationModel(current => ({...current, page: 0}));
                 })}
                 disableColumnFilter
@@ -1486,7 +1482,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 isCellEditable={isCellEditable}
                 onCellDoubleClick={(params, event) => {
                     askToEditCell(params, event);
-                    // a cell that isn't edited: its whole text gets selected, ready to copy (as in the classic table)
+                    // a cell that isn't edited: its whole text gets selected, ready to copy
                     if (!event.defaultMuiPrevented && !params.isEditable && params.field !== '__check__')
                         selectCellText(event);
                     // an edited one: the text in its editor, once it is there
@@ -1524,7 +1520,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     borderRadius: 0,
                     // scrollbars in the theme's mode (a light one in the dark theme otherwise)
                     colorScheme: theme.palette.mode,
-                    // the header and the rows in the colours of the classic table (MaterialTableHelper)
+                    // the header and the rows in our colours (MaterialTableHelper)
                     '--DataGrid-containerBackground': getTableHeaderBackgroundColor(theme),
                     '& .MuiDataGrid-columnHeader': {backgroundColor: getTableHeaderBackgroundColor(theme)},
                     // the title and the filter of a column take the width of the header

@@ -11,7 +11,6 @@ import ReactLogo from "../../images/react-js-logo.png";
 import ViteLogoLight from "../../images/vite-logo.svg";
 import ViteLogoDark from "../../images/vite-logo-white.svg";
 import MaterialLogo from "../../images/material-ui-logo.png";
-import MaterialTableLogo from "../../images/material-table-logo.png";
 import ReactDiffViewerLogo from "../../images/react-diff-viewer-logo.png";
 import DockerLogo from "../../images/docker-logo.png";
 import {getButtonColor} from "../../utils/MaterialTableHelper";
@@ -35,7 +34,6 @@ const builtWith = dark => [
     // a wide logo (brackets around the bolt): lower, so it doesn't look bigger than the others
     {name: 'Vite', href: 'https://vite.dev/', logo: dark ? ViteLogoDark : ViteLogoLight, height: 22},
     {name: 'MUI', href: 'https://mui.com/material-ui/', logo: MaterialLogo},
-    {name: 'material-table', href: 'https://material-table-core.github.io/', logo: MaterialTableLogo},
     // no logo of its own
     {name: 'React Awesome Query Builder', href: 'https://github.com/ukrbublik/react-awesome-query-builder', icon: AccountTreeOutlinedIcon},
     {name: 'React Diff Viewer', href: 'https://github.com/Aeolun/react-diff-viewer-continued', logo: ReactDiffViewerLogo},

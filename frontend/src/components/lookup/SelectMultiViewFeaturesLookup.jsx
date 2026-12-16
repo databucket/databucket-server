@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
 import {Checkbox, Input, ListItemText, MenuItem, Select} from '@mui/material';
-import {features} from "../utils/ViewFeatures";
+import {features, knownFeatures} from "../utils/ViewFeatures";
 import {useCheckColor} from "../utils/SettingsGrid";
 
 const MenuProps = {
@@ -13,9 +13,7 @@ const MenuProps = {
 
 export default function SelectMultiViewFeaturesLookup(props) {
     const color = useCheckColor();
-    const [selectedFeatures, setSelectedFeatures] = useState(
-        props.rowData['featuresIds'] != null ? props.rowData['featuresIds']
-            : []);
+    const [selectedFeatures, setSelectedFeatures] = useState(knownFeatures(props.rowData['featuresIds']));
 
     const handleChange = (event) => {
         setSelectedFeatures(event.target.value);

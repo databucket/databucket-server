@@ -33,7 +33,7 @@ import {
 import {selectCellText} from '../../utils/TableCellSelect';
 import RowMenu, {useRowMenu} from './RowMenu';
 
-// PROTOTYPE: a table of Settings and Management (all its rows are in the browser) in MUI X DataGrid instead of material-table. It takes
+// A table of Settings and Management (all its rows are in the browser) in MUI X DataGrid. It takes
 // the same definitions: columns (StandardColumns: title, field, type, editable, lookup, render, editComponent, filtering,
 // searchable, sorting, validate, also minWidth / width and tooltip of the header) and editable {onRowAdd, onRowUpdate, onRowDelete}, functions returning a promise; a rejected one
 // leaves the row as it is being edited; rowActions: more buttons of a row [{title, icon, onClick(row, event), afterEdit}],
@@ -346,7 +346,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
         filtersRef.current = values;
         setFilterState(values);
     };
-    // {colId: index of the column, ord: 'asc' / 'desc'} or null, as material-table gives it
+    // {colId: index of the column, ord: 'asc' / 'desc'} or null
     const [order, setOrder] = useState(saved.order ?? null);
     const [page, setPage] = useState(saved.page ?? 0);
     // without pages: the most the free grid takes; it shows all the rows it gets (paginationMode server)

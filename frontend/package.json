@@ -7,7 +7,6 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@fontsource/roboto": "^5.2.10",
-    "@material-table/core": "6.4.4",
     "@mui/icons-material": "^5.18.0",
     "@mui/lab": "^5.0.0-alpha.176",
     "@mui/material": "^5.18.0",
@@ -56,7 +55,6 @@
     "vite": "^8.0.3"
   },
   "overrides": {
-    "uuid": "^11.1.1",
     "i18next": "^26.3.4"
   }
 }

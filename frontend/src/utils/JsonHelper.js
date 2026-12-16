@@ -187,19 +187,6 @@ export const getItemName = (objectCollection, id) => {
         return '';
 }
 
-export const setSelectionItemById = (inputItems, itemId) => {
-    let items = JSON.parse(JSON.stringify(inputItems));
-
-    if (itemId > 0)
-        for (let item of items)
-            if (item.id === itemId) {
-                item['tableData'] = {};
-                item['tableData']['checked'] = true;
-            }
-
-    return items;
-}
-
 export const getRoleName = (roles, roleId) => {
     if (roles != null && roleId != null && roleId > 0) {
         return roles.find(r => r.id === parseInt(roleId)).name;

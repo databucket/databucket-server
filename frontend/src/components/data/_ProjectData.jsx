@@ -32,11 +32,7 @@ import {
 import {openProject, signOut} from "../utils/AuthHelper";
 import {whenLeaving} from "../../utils/UnsavedChanges";
 import {Link, Navigate} from 'react-router-dom';
-import BucketDataTable from "./BucketDataTable";
 import BucketDataGrid from "./BucketDataGrid";
-
-// the data is shown in BucketDataGrid; 'true' = the user went back to the classic table (switch in the table toolbar)
-const CLASSIC_TABLE = 'databucket.classicTable';
 import {getProjectSettingsPath} from "../../route/AppRouter";
 import GroupMenuSelector from "./GroupMenuSelector";
 import BucketListSelector from "./BucketListSelector";
@@ -125,11 +121,6 @@ export default function ProjectData() {
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
     const theme = useTheme();
     const [open, setOpen] = useState(isLeftPanelOpen());
-    const [classicTable, setClassicTable] = useState(localStorage.getItem(CLASSIC_TABLE) === 'true');
-    const switchTable = (classic) => {
-        localStorage.setItem(CLASSIC_TABLE, `${classic}`);
-        setClassicTable(classic);
-    }
     const [logged, setLogged] = useState(hasToken() && hasProject());
     const accessContext = useContext(AccessContext);
     const {
@@ -320,9 +311,7 @@ export default function ProjectData() {
                 </Drawer>
                 <Main open={open}>
                     <DrawerHeader/>
-                    {classicTable
-                        ? <BucketDataTable onSwitchToGrid={() => switchTable(false)}/>
-                        : <BucketDataGrid onSwitchToTable={() => switchTable(true)}/>}
+                    <BucketDataGrid/>
                 </Main>
             </Box>
             <MessageBox
