@@ -7,9 +7,12 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import AccessContext from "../../context/access/AccessContext";
 import StyledIcon from "../utils/StyledIcon";
+import {useTheme} from "@mui/material";
+import {getButtonColor} from "../../utils/TableHelper";
 
 export default function BucketListSelector(props) {
 
+    const theme = useTheme();
     const accessContext = useContext(AccessContext);
     const {groups, buckets, activeGroup, activeBucket, addTab} = accessContext;
     const [filteredBuckets, setFilteredBuckets] = useState([]);
@@ -66,7 +69,8 @@ export default function BucketListSelector(props) {
                                     key={bucket.name}
                                     onClick={() => onClick(bucket)}
                                 >
-                                    <ListItemIcon>
+                                    {/* as the other icons of the panel (the default is white in the dark theme) */}
+                                    <ListItemIcon sx={{color: getButtonColor(theme)}}>
                                         <StyledIcon
                                             iconName={bucket.iconName}
                                             iconColor={bucket.iconColor}

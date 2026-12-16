@@ -239,8 +239,12 @@ export default function GenerateDataDialog({open, bucket, columns, tags, onClose
                         </span>
                     </Tooltip>
                 </Stack>
-                <TableContainer>
-                    <Table size="small">
+                {/* the dialog scrolls, not the container: the header stays */}
+                <TableContainer sx={{overflow: 'visible'}}>
+                    {/* up to the edge of the dialog's content, over its padding */}
+                    <Table size="small" stickyHeader sx={{
+                        '& .MuiTableCell-stickyHeader': {top: theme => theme.spacing(-2), backgroundColor: 'background.paper'}
+                    }}>
                         <TableHead>
                             <TableRow>
                                 <TableCell sx={{...cellSx, width: 140}}>Property name</TableCell>

@@ -245,7 +245,8 @@ export default function OverviewDialog({button}) {
                 <DialogContent dividers sx={{p: 0}}>
                     {overview == null
                         ? <Box sx={{display: 'flex', justifyContent: 'center', p: 4}}><CircularProgress/></Box>
-                        : <TableContainer>
+                        // the dialog scrolls, not the container: the header stays
+                        : <TableContainer sx={{overflow: 'visible'}}>
                             <Table size="small" stickyHeader>
                                 <TableHead>
                                     <TableRow>

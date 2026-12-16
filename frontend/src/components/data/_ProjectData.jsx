@@ -40,7 +40,7 @@ import InfoDialog from "../dialogs/InfoDialog";
 import OverviewDialog from "../dialogs/OverviewDialog";
 import BucketTabSelector from "./BucketTabSelector";
 import {MessageBox} from "../utils/MessageBox";
-import {getButtonColor} from "../../utils/TableHelper";
+import {getButtonColor, getTableToolbarBackgroundColor} from "../../utils/TableHelper";
 import {getSwaggerDocPath} from "../../utils/UrlBuilder";
 import AccessContext from "../../context/access/AccessContext";
 import {
@@ -230,6 +230,9 @@ export default function ProjectData() {
                 <Drawer
                     variant="permanent"
                     open={open}
+                    // in the light theme as the bar over the table
+                    PaperProps={{sx: theme.palette.mode === 'light'
+                        ? {backgroundColor: getTableToolbarBackgroundColor(theme)} : undefined}}
                 >
                     <DrawerHeader>
                         <IconButton onClick={handleDrawerClose} size="large">

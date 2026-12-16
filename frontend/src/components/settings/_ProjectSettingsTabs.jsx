@@ -61,7 +61,13 @@ const Container = styled('div')(({theme}) => ({
         color: getSettingsTabsColor(theme),
         backgroundColor: getSettingsTabsBackgroundColor(theme),
         borderRight: `1px solid ${theme.palette.divider}`,
-        width: '8%'
+        width: '8%',
+        // in a low window the tabs scroll, not the page: it would take the header of the table away
+        height: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        '& > .MuiIconButton-root': {alignSelf: 'flex-start'},
+        '& > .MuiTabs-root': {flex: 1, minHeight: 0}
     },
 
     [`& .${classes.panel}`]: {
