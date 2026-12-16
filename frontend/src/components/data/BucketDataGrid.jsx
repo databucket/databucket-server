@@ -1340,8 +1340,9 @@ export default function BucketDataGrid() {
         return <MissingBucketTable/>;
     if (activeBucket == null)
         return <div/>;
+    // with views, one becomes active just after this render (the effect above): no message for that moment
     if (activeView == null)
-        return <MissingActiveView/>;
+        return bucketViews.length === 0 ? <MissingActiveView/> : <div/>;
 
     return (
         <Box sx={{height: `calc(100vh - ${appBarHeight}px)`, display: 'flex', flexDirection: 'column'}} onKeyDownCapture={onKeyDown}>
