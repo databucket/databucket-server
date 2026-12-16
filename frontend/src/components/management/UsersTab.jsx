@@ -39,6 +39,7 @@ import {
 } from "../utils/StandardColumns";
 import {getManageUserMapper} from "../../utils/NullValueMappers";
 import {getBaseUrl} from "../../utils/UrlBuilder";
+import {appBarHeight} from '../common/CustomAppBar';
 import SettingsGrid from "../utils/SettingsGrid";
 
 const editRolesComponent = (roles) => props =>
@@ -123,7 +124,7 @@ export default function UsersTab() {
                 tableKey='management-users'
                 columns={tableColumns}
                 data={users}
-                height='calc(100vh - 48px)' // under the toolbar with the tabs
+                height={`calc(100vh - ${appBarHeight}px)`} // under the toolbar with the tabs
                 onRefresh={() => fetchUsers()}
                 rowActions={[
                     {

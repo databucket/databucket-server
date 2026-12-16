@@ -35,6 +35,7 @@ import {getManageProjectMapper} from "../../utils/NullValueMappers";
 import ProjectContentDialog from "./ProjectContentDialog";
 import DatasetImportDialog from "./DatasetImportDialog";
 import {getBaseUrl} from "../../utils/UrlBuilder";
+import {appBarHeight} from '../common/CustomAppBar';
 import SettingsGrid from "../utils/SettingsGrid";
 
 export default function ProjectsTab() {
@@ -150,7 +151,7 @@ export default function ProjectsTab() {
                 tableKey='management-projects'
                 columns={tableColumns}
                 data={projects}
-                height='calc(100vh - 48px)' // under the toolbar with the tabs
+                height={`calc(100vh - ${appBarHeight}px)`} // under the toolbar with the tabs
                 onRefresh={() => fetchProjects()}
                 rowActions={[
                     {

@@ -213,7 +213,7 @@ export default function ProjectData() {
         <>
             <Box sx={{display: 'flex'}}>
                 <CustomAppBar open={open} position="fixed">
-                    <Toolbar variant="dense">
+                    <Toolbar variant="dense" sx={{minHeight: appBarHeight}}>
                         <IconButton
                             color="inherit"
                             aria-label="open drawer"

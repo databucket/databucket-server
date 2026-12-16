@@ -25,7 +25,7 @@ import ProjectsProvider from "../../context/projects/ProjectsProvider";
 import ManageUsersProvider from "../../context/users/ManageUsersProvider";
 import RolesProvider from "../../context/roles/RolesProvider";
 import UserProfile from "../data/UserProfile";
-import {CustomAppBar, CustomTabManagement} from "../common/CustomAppBar";
+import {appBarHeight, CustomAppBar, CustomTabManagement} from "../common/CustomAppBar";
 
 const ProjectsTab = lazy(() => import("./ProjectsTab"));
 const UsersTab = lazy(() => import("./UsersTab"));
@@ -84,7 +84,7 @@ export default function _ManagementTabs() {
     return (
         <Stack>
             <CustomAppBar position={"sticky"} sx={{flex: 1}}>
-                <Toolbar variant={'dense'}>
+                <Toolbar variant={'dense'} sx={{minHeight: appBarHeight}}>
                     {hasProject() ? (
                         <IconButton
                             color="inherit"
