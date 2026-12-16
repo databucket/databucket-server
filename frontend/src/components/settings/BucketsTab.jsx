@@ -5,7 +5,7 @@ import {
     getDeleteOptions,
     getPostOptions,
     getPutOptions
-} from "../../utils/MaterialTableHelper";
+} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {
     arraysEquals,

@@ -1,4 +1,4 @@
-import {getListHeight, movedRow, removeRow, replaceRow} from "../../utils/MaterialTableHelper";
+import {getListHeight, movedRow, removeRow, replaceRow} from "../../utils/TableHelper";
 import SelectEnumDialog from "../dialogs/SelectEnumDialog";
 import {isItemChanged, uuidV4, validateItem} from "../../utils/JsonHelper";
 import ListGrid from "./ListGrid";

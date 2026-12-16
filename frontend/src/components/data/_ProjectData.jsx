@@ -40,7 +40,7 @@ import InfoDialog from "../dialogs/InfoDialog";
 import OverviewDialog from "../dialogs/OverviewDialog";
 import BucketTabSelector from "./BucketTabSelector";
 import {MessageBox} from "../utils/MessageBox";
-import {getButtonColor} from "../../utils/MaterialTableHelper";
+import {getButtonColor} from "../../utils/TableHelper";
 import {getSwaggerDocPath} from "../../utils/UrlBuilder";
 import AccessContext from "../../context/access/AccessContext";
 import {

@@ -18,7 +18,7 @@ import {
     getPageSizeOptionsOnDialog,
     getTableHeaderBackgroundColor,
     getTableToolbarBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS
-} from '../../utils/MaterialTableHelper';
+} from '../../utils/TableHelper';
 import {getLastPageSizeOnDialog, setLastPageSizeOnDialog} from '../../utils/ConfigurationStorage';
 
 // The table of the select dialogs (SelectMultiDialog, SelectSingleDialog) in MUI X DataGrid: the rows are only chosen.

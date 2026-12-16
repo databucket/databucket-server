@@ -4,7 +4,7 @@ import {
     getPostOptions,
     getPutOptions,
     getUserIcon
-} from "../../utils/MaterialTableHelper";
+} from "../../utils/TableHelper";
 import {
     arraysEquals,
     convertNullValuesInObject,

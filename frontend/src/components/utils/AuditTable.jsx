@@ -32,7 +32,7 @@ import {
     getGetOptions,
     getSettingsTableHeight,
     getTableHeaderBackgroundColor
-} from "../../utils/MaterialTableHelper";
+} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {MessageBox} from "./MessageBox";
 

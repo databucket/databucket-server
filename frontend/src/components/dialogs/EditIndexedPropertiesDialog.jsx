@@ -18,7 +18,7 @@ import EnumsContext from "../../context/enums/EnumsContext";
 import ListGrid from "../utils/ListGrid";
 import PropertiesTable from "../utils/PropertiesTable";
 import {MessageBox} from "../utils/MessageBox";
-import {getListHeight, removeRow, replaceRow} from "../../utils/MaterialTableHelper";
+import {getListHeight, removeRow, replaceRow} from "../../utils/TableHelper";
 import {uuidV4} from "../../utils/JsonHelper";
 
 export const MAX_INDEXED_PROPERTIES = 5;

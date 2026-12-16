@@ -17,7 +17,7 @@ import {
 } from "../../utils/ConfigurationStorage";
 import {openProject, signOut} from "../utils/AuthHelper";
 import {MessageBox} from "../utils/MessageBox";
-import {getGetOptions} from "../../utils/MaterialTableHelper";
+import {getGetOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {getSessionUrl} from "../../utils/UrlBuilder";
 import NotFoundPage from "../NotFoundPage";

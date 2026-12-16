@@ -13,7 +13,7 @@ import ViteLogoDark from "../../images/vite-logo-white.svg";
 import MaterialLogo from "../../images/material-ui-logo.png";
 import ReactDiffViewerLogo from "../../images/react-diff-viewer-logo.png";
 import DockerLogo from "../../images/docker-logo.png";
-import {getButtonColor} from "../../utils/MaterialTableHelper";
+import {getButtonColor} from "../../utils/TableHelper";
 import {version} from "../../../package.json";
 
 

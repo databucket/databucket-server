@@ -16,7 +16,7 @@ import {
     Typography
 } from '@mui/material';
 import {getBaseUrl} from "../../utils/UrlBuilder";
-import {getDeleteOptions, getGetOptions, getPostOptions} from "../../utils/MaterialTableHelper";
+import {getDeleteOptions, getGetOptions, getPostOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 
 // Clearing a project (mode 'clear': everything but the project and its users), showing what will be removed, or

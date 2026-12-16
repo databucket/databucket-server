@@ -17,7 +17,7 @@ import {
 } from '@mui/material';
 import {CheckCircleOutline, ErrorOutline} from '@mui/icons-material';
 import {getBaseUrl} from "../../utils/UrlBuilder";
-import {getGetOptions} from "../../utils/MaterialTableHelper";
+import {getGetOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 
 ScheduleRunsDialog.propTypes = {

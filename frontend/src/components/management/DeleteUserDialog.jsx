@@ -10,7 +10,7 @@ import {
     OutlinedInput,
     Typography
 } from '@mui/material';
-import {getDeleteOptions} from "../../utils/MaterialTableHelper";
+import {getDeleteOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {getBaseUrl} from "../../utils/UrlBuilder";
 

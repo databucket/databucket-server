@@ -11,7 +11,7 @@ import {
 } from "../../utils/ConfigurationStorage";
 import {getBaseUrl, getContextPath} from "../../utils/UrlBuilder";
 import {handleErrors} from "../../utils/FetchHelper";
-import {getPostOptions} from "../../utils/MaterialTableHelper";
+import {getPostOptions} from "../../utils/TableHelper";
 import {getGivenProjectDataPath} from "../../route/AppRouter";
 
 export const handleSuccessfulLogin = (data, state) => {

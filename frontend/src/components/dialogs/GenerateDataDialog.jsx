@@ -26,7 +26,7 @@ import {
 } from '@mui/material';
 import {AddBox, DeleteOutline, SettingsBackupRestore} from '@mui/icons-material';
 import {getDataUrl} from "../../utils/UrlBuilder";
-import {getPostOptions} from "../../utils/MaterialTableHelper";
+import {getPostOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {
     emptyRow,

@@ -13,7 +13,7 @@ import {
     YoutubeSearchedFor as CompareIcon
 } from '@mui/icons-material';
 import {getDataHistoryPropertiesUrl} from "../../utils/UrlBuilder";
-import {getGetOptions} from "../../utils/MaterialTableHelper";
+import {getGetOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {MessageBox} from "../utils/MessageBox";
 import ReactDiffViewer, {DiffMethod} from "react-diff-viewer-continued";

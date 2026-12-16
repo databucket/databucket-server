@@ -4,7 +4,7 @@ import {MessageBox} from "../utils/MessageBox";
 import {
     getPutOptions,
     getUserIcon
-} from "../../utils/MaterialTableHelper";
+} from "../../utils/TableHelper";
 import {
     arraysEquals,
     convertNullValuesInObject,

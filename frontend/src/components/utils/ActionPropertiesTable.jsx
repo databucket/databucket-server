@@ -1,4 +1,4 @@
-import {getListHeight, movedRow, removeRow, replaceRow} from "../../utils/MaterialTableHelper";
+import {getListHeight, movedRow, removeRow, replaceRow} from "../../utils/TableHelper";
 import {
     convertPropertiesDates,
     getPropertyByUuid,

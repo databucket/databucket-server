@@ -7,7 +7,7 @@ import {
     getGetOptions,
     getPostOptions,
     getPutOptions
-} from "../../utils/MaterialTableHelper";
+} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {isItemChanged, validateItem} from "../../utils/JsonHelper";
 import {MessageBox} from "../utils/MessageBox";

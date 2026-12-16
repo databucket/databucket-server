@@ -29,7 +29,7 @@ import {
     getPageSizeOptions,
     getTableHeaderBackgroundColor,
     getTableToolbarBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS, TOOLBAR_ICONS
-} from '../../utils/MaterialTableHelper';
+} from '../../utils/TableHelper';
 import {selectCellText} from '../../utils/TableCellSelect';
 import RowMenu, {useRowMenu} from './RowMenu';
 

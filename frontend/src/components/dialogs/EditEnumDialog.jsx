@@ -17,7 +17,7 @@ import {
     MoreHoriz,
     UnfoldMore
 } from '@mui/icons-material';
-import {getDialogTableHeight, movedRow, removeRow, replaceRow, sortedRows} from "../../utils/MaterialTableHelper";
+import {getDialogTableHeight, movedRow, removeRow, replaceRow, sortedRows} from "../../utils/TableHelper";
 import PropTypes from 'prop-types';
 import EditIconDialog from "./SelectIconDialog";
 import {MessageBox} from "../utils/MessageBox";

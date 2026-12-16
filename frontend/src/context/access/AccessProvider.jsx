@@ -2,7 +2,7 @@ import React, {useReducer} from 'react';
 import {whenLeaving} from "../../utils/UnsavedChanges";
 import AccessContext from "./AccessContext";
 import AccessReducer from "./AccessReducer";
-import {getGetOptions} from "../../utils/MaterialTableHelper";
+import {getGetOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {getBaseUrl, getSessionUrl, getSessionUrlWithIds} from "../../utils/UrlBuilder";
 

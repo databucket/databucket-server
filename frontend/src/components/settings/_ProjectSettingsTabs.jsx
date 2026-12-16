@@ -26,7 +26,7 @@ import ActivityTab from "./ActivityTab";
 import {
     getSettingsTabsBackgroundColor,
     getSettingsTabsColor
-} from "../../utils/MaterialTableHelper";
+} from "../../utils/TableHelper";
 import SvgTab from "./SvgTab";
 import RolesProvider from "../../context/roles/RolesProvider";
 import GroupsProvider from "../../context/groups/GroupsProvider";

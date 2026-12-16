@@ -91,7 +91,7 @@ import {
     getPostOptions,
     getTableHeaderBackgroundColor,
     getTableToolbarBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS, TOOLBAR_ICONS
-} from '../../utils/MaterialTableHelper';
+} from '../../utils/TableHelper';
 import {getDataByIdUrl, getDataHistoryUrl, getDataUrl} from '../../utils/UrlBuilder';
 import {handleErrors} from '../../utils/FetchHelper';
 import {setUnsavedChangesGuard, whenLeaving} from '../../utils/UnsavedChanges';
@@ -1521,7 +1521,7 @@ export default function BucketDataGrid() {
                     borderRadius: 0,
                     // scrollbars in the theme's mode (a light one in the dark theme otherwise)
                     colorScheme: theme.palette.mode,
-                    // the header and the rows in our colours (MaterialTableHelper)
+                    // the header and the rows in our colours (TableHelper)
                     '--DataGrid-containerBackground': getTableHeaderBackgroundColor(theme),
                     '& .MuiDataGrid-columnHeader': {backgroundColor: getTableHeaderBackgroundColor(theme)},
                     // the title and the filter of a column take the width of the header

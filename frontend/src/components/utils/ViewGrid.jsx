@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {DataGrid} from '@mui/x-data-grid';
 import {Box, useTheme} from '@mui/material';
 import {BooleanCell, cellText, columnWidth, compareRows, rowColor} from './SettingsGrid';
-import {getTableHeaderBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS} from '../../utils/MaterialTableHelper';
+import {getTableHeaderBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS} from '../../utils/TableHelper';
 import {selectCellText} from '../../utils/TableCellSelect';
 
 // A table that only shows its rows (the details and the history of a data row) in MUI X DataGrid: as high as its rows,

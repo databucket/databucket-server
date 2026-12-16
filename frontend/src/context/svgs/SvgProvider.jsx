@@ -1,5 +1,5 @@
 import React, {useReducer} from 'react';
-import {getGetOptions} from "../../utils/MaterialTableHelper";
+import {getGetOptions} from "../../utils/TableHelper";
 import SvgContext from "./SvgContext";
 import SvgReducer from "./SvgReducer";
 import {handleErrors} from "../../utils/FetchHelper";

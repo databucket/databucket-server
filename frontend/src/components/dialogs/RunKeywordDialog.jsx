@@ -18,7 +18,7 @@ import {
     Typography
 } from '@mui/material';
 import {getBaseUrl} from "../../utils/UrlBuilder";
-import {getPostOptions} from "../../utils/MaterialTableHelper";
+import {getPostOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {StatusIcon} from "./ScheduleRunsDialog";
 

@@ -14,7 +14,7 @@ import {
 } from '@mui/material';
 import {parseCsv, toImportRows} from "../../utils/CsvImport";
 import {getDataUrl} from "../../utils/UrlBuilder";
-import {getPostOptions} from "../../utils/MaterialTableHelper";
+import {getPostOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 
 // errors listed in the dialog

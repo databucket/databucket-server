@@ -20,7 +20,7 @@ import {
 } from '@mui/material';
 import {iconsNames} from "../utils/AvailableIcons";
 import StyledIconButton from "../utils/StyledIconButton";
-import {getButtonColor} from "../../utils/MaterialTableHelper";
+import {getButtonColor} from "../../utils/TableHelper";
 import SvgContext from "../../context/svgs/SvgContext";
 import {MessageBox} from "../utils/MessageBox";
 import {parseCustomSvg} from "../utils/SvgHelper";

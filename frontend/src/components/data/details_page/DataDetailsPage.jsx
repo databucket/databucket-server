@@ -3,7 +3,7 @@ import {
     getBodyHeight,
     getGetOptions,
     getPatchOptions
-} from "../../../utils/MaterialTableHelper";
+} from "../../../utils/TableHelper";
 import TagsContext from "../../../context/tags/TagsContext";
 import {
     Button,

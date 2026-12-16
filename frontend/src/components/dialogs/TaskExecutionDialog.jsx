@@ -21,7 +21,7 @@ import {
     getDeleteOptions,
     getPostOptions,
     getPatchOptions
-} from "../../utils/MaterialTableHelper";
+} from "../../utils/TableHelper";
 import {MessageBox} from "../utils/MessageBox";
 import TaskActions, {isReserveValid, reserveActions} from "../utils/TaskActions";
 import PropertiesTable from "../utils/PropertiesTable";

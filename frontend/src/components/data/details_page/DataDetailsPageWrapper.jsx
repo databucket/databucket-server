@@ -5,7 +5,7 @@ import AccessProvider from "../../../context/access/AccessProvider";
 import DataDetailsPage from "./DataDetailsPage";
 import TagsProvider from "../../../context/tags/TagsProvider";
 import {getActiveProjectId, setActiveProjectId, setPathname, setToken} from "../../../utils/ConfigurationStorage";
-import {getPostOptions} from "../../../utils/MaterialTableHelper";
+import {getPostOptions} from "../../../utils/TableHelper";
 import {handleErrors} from "../../../utils/FetchHelper";
 import {getBaseUrl} from "../../../utils/UrlBuilder";
 import {getProjectDataPath} from "../../../route/AppRouter";

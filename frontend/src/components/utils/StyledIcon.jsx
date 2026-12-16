@@ -1,7 +1,7 @@
 import React from 'react';
 import {parseCustomSvg} from "./SvgHelper";
 import {Icon, styled, SvgIcon, useTheme} from "@mui/material";
-import {getIconColor} from "../../utils/MaterialTableHelper";
+import {getIconColor} from "../../utils/TableHelper";
 
 // in the middle of the line: on the baseline a 24px icon makes a line of text (e.g. a table cell) taller,
 // so rows with an icon were higher than the others

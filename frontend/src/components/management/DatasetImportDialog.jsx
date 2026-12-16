@@ -14,7 +14,7 @@ import {
     Typography
 } from '@mui/material';
 import {getBaseUrl} from "../../utils/UrlBuilder";
-import {getGetOptions, getPostOptions} from "../../utils/MaterialTableHelper";
+import {getGetOptions, getPostOptions} from "../../utils/TableHelper";
 import {fetchHelper, handleErrors} from "../../utils/FetchHelper";
 import {useCheckColor} from "../utils/SettingsGrid";
 import {getToken} from "../../utils/ConfigurationStorage";

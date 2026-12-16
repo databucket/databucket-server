@@ -2,7 +2,7 @@ import React, {useContext, useState} from 'react';
 import {IconButton, styled, Tabs, Tooltip} from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import AccessContext from "../../context/access/AccessContext";
-import {getIconColor} from "../../utils/MaterialTableHelper";
+import {getIconColor} from "../../utils/TableHelper";
 import StyledIcon from "../utils/StyledIcon";
 import {CustomTab} from "../common/CustomAppBar";
 

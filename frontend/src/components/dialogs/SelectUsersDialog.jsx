@@ -4,7 +4,7 @@ import SelectMultiDialog from "../utils/SelectMultiDialog";
 import {getColumnModifiedAt, getColumnModifiedBy} from "../utils/StandardColumns";
 import {getRolesNames} from "../../utils/JsonHelper";
 import SelectRoleLookup from "../lookup/SelectRoleLookup";
-import {getUserIcon} from "../../utils/MaterialTableHelper";
+import {getUserIcon} from "../../utils/TableHelper";
 
 SelectUsersDialog.propTypes = {
     users: PropTypes.array.isRequired,

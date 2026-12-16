@@ -11,7 +11,7 @@ import {
     OutlinedInput,
     Typography
 } from '@mui/material';
-import {getPostOptions} from "../../utils/MaterialTableHelper";
+import {getPostOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {MessageBox} from "../utils/MessageBox";
 import {FileCopy as CopyIcon} from "@mui/icons-material";

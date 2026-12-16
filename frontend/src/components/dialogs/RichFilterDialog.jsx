@@ -16,7 +16,7 @@ import {
 } from '@mui/material';
 import {Close as CloseIcon} from '@mui/icons-material';
 import PropTypes from "prop-types";
-import {getPostOptions} from "../../utils/MaterialTableHelper";
+import {getPostOptions} from "../../utils/TableHelper";
 import {MessageBox} from "../utils/MessageBox";
 import PropertiesTable from "../utils/PropertiesTable";
 import {getBucketFilters, getBucketTags} from "../data/BucketDataTableHelper";

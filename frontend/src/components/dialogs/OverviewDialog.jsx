@@ -29,8 +29,8 @@ import {Close, DeleteSweep, Inventory2, Lock, Refresh, WarningAmber} from "@mui/
 import AccessContext from "../../context/access/AccessContext";
 import StyledIcon from "../utils/StyledIcon";
 import {getBaseUrl} from "../../utils/UrlBuilder";
-import {getButtonColor, getDeleteOptions, getGetOptions, getPostOptions} from "../../utils/MaterialTableHelper";
-// rejects with the server's message as text (the MaterialTableHelper one rejects with an object, which can't be shown)
+import {getButtonColor, getDeleteOptions, getGetOptions, getPostOptions} from "../../utils/TableHelper";
+// rejects with the server's message as text (the TableHelper one rejects with an object, which can't be shown)
 import {handleErrors} from "../../utils/FetchHelper";
 import {getActiveProjectId, hasAdminRole} from "../../utils/ConfigurationStorage";
 import {MessageBox} from "../utils/MessageBox";

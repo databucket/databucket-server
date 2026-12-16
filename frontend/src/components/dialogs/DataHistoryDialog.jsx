@@ -17,7 +17,7 @@ import {
 import DataHistoryPropertiesDiffDialog from './DataHistoryPropertiesDiffDialog';
 import PropTypes from "prop-types";
 import {createTagLookup} from "../../utils/JsonHelper";
-import {getDeleteOptions} from "../../utils/MaterialTableHelper";
+import {getDeleteOptions} from "../../utils/TableHelper";
 import {getClearDataHistoryByIdUrl} from "../../utils/UrlBuilder";
 import {handleErrors} from "../../utils/FetchHelper";
 import {MessageBox} from "../utils/MessageBox";
