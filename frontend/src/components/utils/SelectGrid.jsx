@@ -9,6 +9,7 @@ import {
     cellText,
     columnWidth,
     compareRows,
+    isNameColumn,
     matchesSearch,
     rowColor,
     SEARCH_DELAY,
@@ -35,7 +36,11 @@ export default function SelectGrid({title, columns, data, selectedIds, multiple 
     const color = useCheckColor();
     const [search, setSearch] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
-    const [order, setOrder] = useState(null);
+    // {field, sort: 'asc' / 'desc'}: by the name at first; null (the third click of a header): the order of data
+    const [order, setOrder] = useState(() => {
+        const name = columns.find(isNameColumn);
+        return name != null ? {field: name.field, sort: 'asc'} : null;
+    });
     const [page, setPage] = useState(0);
     const [pageSize, setPageSize] = useState(getLastPageSizeOnDialog);
 

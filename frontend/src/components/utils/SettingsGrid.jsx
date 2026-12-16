@@ -130,9 +130,11 @@ export const compareRows = (column, a, b) => {
     return collator.compare(cellText(column, a), cellText(column, b));
 };
 
-// a table starts sorted by the names (users: the user names)
+// a table starts sorted by the names (users: the user names), also in the select dialogs
+export const isNameColumn = column => column.field === 'name' || column.field === 'username';
+
 const orderByName = columns => {
-    const colId = columns.findIndex(column => column.field === 'name' || column.field === 'username');
+    const colId = columns.findIndex(isNameColumn);
     return colId >= 0 ? {colId, ord: 'asc'} : null;
 };
 
