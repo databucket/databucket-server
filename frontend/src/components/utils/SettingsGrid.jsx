@@ -39,7 +39,7 @@ import RowMenu, {useRowMenu} from './RowMenu';
 // leaves the row as it is being edited; rowActions: more buttons of a row [{title, icon, onClick(row, event), afterEdit}],
 // before Edit or between Edit and Delete; toolbarActions: the same for the toolbar; editable.isDeletable(row), deleteText:
 // the question of a deleted row. editPlaceholder and editHelp (shown while the field has the focus) are of a text field. One row at a time is added, edited or deleted (the question is in the row).
-// Search, filters, sort and page are kept as useTableState keeps them, under the same key (tableKey).
+// Search, filters, sort and page are kept until the browser tab is closed, rows per page permanently, under tableKey.
 //
 // A list edited in a dialog (ListGrid) uses it without tableKey (nothing is kept), paging and filters; onMoveRow(from id,
 // to id): its rows can be dragged onto another one; isWarning(row): a tinted row.
