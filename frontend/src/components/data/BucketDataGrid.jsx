@@ -396,7 +396,15 @@ export default function BucketDataGrid({onSwitchToTable}) {
     // total, the next pages use it (as in the classic table); any reload counts again
     const knownTotal = useRef(null);
     // {severity, message}
-    const [toast, setToast] = useState(null);
+    // the message at the bottom; its number makes each one a new Snackbar: the next message would take over the time
+    // left of the one before and could be gone at once
+    const [toast, setShownToast] = useState(null);
+    const toastNumber = useRef(0);
+    const setToast = useCallback(message => {
+        if (message != null)
+            toastNumber.current += 1;
+        setShownToast(message);
+    }, []);
     // the edited rows not saved yet: id -> {original: the row as loaded, row: as edited}
     const [pending, setPending] = useState({});
     // rows reserved by someone else the user chose to edit anyway: {id: true}, until saved, discarded or loaded again
@@ -1631,7 +1639,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                 onClose={() => setHistory(state => ({...state, open: false}))}
             />
 
-            <Snackbar open={toast != null} autoHideDuration={toast?.severity === 'error' ? null : 3000}
+            <Snackbar key={toastNumber.current} open={toast != null} autoHideDuration={toast?.severity === 'error' ? null : 3000}
                       onClose={(event, reason) => reason !== 'clickaway' && setToast(null)}
                       anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}>
                 {toast != null ?
