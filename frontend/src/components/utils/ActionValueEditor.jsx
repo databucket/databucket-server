@@ -1,7 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {Checkbox, InputBase, MenuItem, Select} from '@mui/material';
 import moment from 'moment';
-import {useActionColor} from './SettingsGrid';
+import {useCheckColor} from './SettingsGrid';
 
 const DATE_TYPES = ['date', 'datetime', 'time'];
 const INPUT_TYPES = {date: 'date', datetime: 'datetime-local', time: 'time', numeric: 'number', string: 'text'};
@@ -45,7 +45,7 @@ const fromText = (type, text) => {
 export default function ActionValueEditor({property, lookup, value, onChange}) {
 
     const {type, title} = property;
-    const color = useActionColor();
+    const color = useCheckColor();
     const [initial] = useState(() => fittingValue(type, value, lookup));
     // what is typed: a date not complete yet is no value, and giving it back would clear the field
     const [text, setText] = useState(() => toText(type, initial));

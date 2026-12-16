@@ -223,8 +223,8 @@ const useCellFocus = hasFocus => {
     return box;
 };
 
-// the icons of the actions and the checkboxes (also of the bucket table): orange is too pale in the light theme
-export const useActionColor = () => useTheme().palette.mode === 'dark' ? 'secondary' : 'primary';
+// the checkboxes and radio buttons (also of the bucket table): orange is too pale in the light theme
+export const useCheckColor = () => useTheme().palette.mode === 'dark' ? 'secondary' : 'primary';
 
 // the keys of an editor are its own (Enter, Escape), except Tab pressed in the cell itself (not in its list or dialog)
 const keepKeys = event => {
@@ -235,7 +235,7 @@ const keepKeys = event => {
 const BooleanEditCell = ({id, field, value, hasFocus, title}) => {
     const apiRef = useGridApiContext();
     const box = useCellFocus(hasFocus);
-    const color = useActionColor();
+    const color = useCheckColor();
     return <Checkbox ref={box} size="small" color={color} checked={value === true} inputProps={{'aria-label': title}}
                      onChange={event => apiRef.current.setEditCellValue({id, field, value: event.target.checked})}/>;
 };
@@ -323,7 +323,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
     const [selectedId, setSelectedId] = useState(null);
 
     const theme = useTheme();
-    const actionColor = useActionColor();
+    const filterColor = useCheckColor();
     // the selected and the edited row: the dark theme needs more of the colour to stand out
     const selectedTint = alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.28 : 0.2);
     const apiRef = useGridApiRef();
@@ -598,22 +598,22 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
     }));
 
     const rowButtons = (row, afterEdit) => rowActions.filter(action => (action.afterEdit === true) === afterEdit)
-        .map(action => <ActionButton key={action.title} title={action.title} icon={action.icon} disabled={active != null} color={actionColor}
+        .map(action => <ActionButton key={action.title} title={action.title} icon={action.icon} disabled={active != null}
                                      onClick={event => action.onClick(row, event)}/>);
 
     const confirmButtons = <>
-        <ActionButton title="Save" icon={Check} color={actionColor} disabled={working} onClick={confirm}/>
-        <ActionButton title="Cancel" icon={Close} color={actionColor} disabled={working} onClick={close}/>
+        <ActionButton title="Save" icon={Check} disabled={working} onClick={confirm}/>
+        <ActionButton title="Cancel" icon={Close} disabled={working} onClick={close}/>
     </>;
 
     const actionsOf = row => <>
         {rowButtons(row, false)}
         {editable.onRowUpdate != null &&
-            <ActionButton title="Edit" icon={Edit} disabled={active != null} color={actionColor}
+            <ActionButton title="Edit" icon={Edit} disabled={active != null}
                           onClick={() => open(row.id, 'edit', editableOnUpdate)}/>}
         {rowButtons(row, true)}
         {editable.onRowDelete != null &&
-            <ActionButton title="Delete" icon={DeleteOutline} color={actionColor}
+            <ActionButton title="Delete" icon={DeleteOutline}
                           disabled={active != null || editable.isDeletable?.(row) === false}
                           onClick={() => open(row.id, 'delete')}/>}
     </>;
@@ -670,7 +670,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     </Tooltip>)}
                 {filterable && <Tooltip title="Enable/disable filter">
                     <IconButton aria-label="Enable/disable filter" onClick={toggleFiltering}>
-                        <FilterList color={filtered ? actionColor : undefined}/>
+                        <FilterList color={filtered ? filterColor : undefined}/>
                     </IconButton>
                 </Tooltip>}
             </Box>

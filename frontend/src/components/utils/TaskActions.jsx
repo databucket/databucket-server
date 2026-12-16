@@ -13,7 +13,7 @@ import {
 } from '@mui/material';
 import PropTypes from "prop-types";
 import ActionPropertiesTable from "./ActionPropertiesTable";
-import {useActionColor} from "./SettingsGrid";
+import {useCheckColor} from "./SettingsGrid";
 import {getUsername} from "../../utils/ConfigurationStorage";
 
 // the given fields of an object that are set
@@ -63,7 +63,7 @@ export const isReserveValid = (actions) => Number.isInteger(actions.number) && a
     && actions.number <= MAX_RESERVATION;
 
 export default function TaskActions(props) {
-    const color = useActionColor();
+    const color = useCheckColor();
 
 
     const actionsPropertiesContentRef = React.useRef(null);

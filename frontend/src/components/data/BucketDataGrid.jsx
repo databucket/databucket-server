@@ -63,7 +63,7 @@ import {copyToClipboard, toMarkdownTable} from '../../utils/MarkdownTable';
 import AccessContext from '../../context/access/AccessContext';
 import ViewMenuSelector from './ViewMenuSelector';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
-import {ActionButton, useActionColor} from '../utils/SettingsGrid';
+import {ActionButton, useCheckColor} from '../utils/SettingsGrid';
 import {FilterHeader, filterLogic, hasFilter} from './GridColumnFilter';
 import MissingBucketTable from './MissingBucketTable';
 import MissingActiveView from './MissingActiveView';
@@ -375,7 +375,7 @@ const rowColor = (theme, amount) => theme.palette.mode === 'light'
 
 export default function BucketDataGrid({onSwitchToTable}) {
     const theme = useTheme();
-    const checkboxColor = useActionColor();
+    const checkboxColor = useCheckColor();
     const clickedTint = alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.28 : 0.2);
     const apiRef = useGridApiRef();
     const {buckets, activeBucket, views, columns, filters, tags, enums, users} = useContext(AccessContext);

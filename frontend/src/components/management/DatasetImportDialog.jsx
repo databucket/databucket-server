@@ -16,7 +16,7 @@ import {
 import {getBaseUrl} from "../../utils/UrlBuilder";
 import {getGetOptions, getPostOptions} from "../../utils/MaterialTableHelper";
 import {fetchHelper, handleErrors} from "../../utils/FetchHelper";
-import {useActionColor} from "../utils/SettingsGrid";
+import {useCheckColor} from "../utils/SettingsGrid";
 import {getToken} from "../../utils/ConfigurationStorage";
 
 // how often the dialog asks for the state of the import, and how many failed questions in a row it tolerates
@@ -55,7 +55,7 @@ const describeFile = (file, text) => {
 
 // Import of a dataset into an empty project: a built-in one (e.g. DEMO), one from the server's folder or a file
 export default function DatasetImportDialog({project, onClose, onDone}) {
-    const color = useActionColor();
+    const color = useCheckColor();
 
     const [datasets, setDatasets] = useState(null);
     const [selected, setSelected] = useState(null);

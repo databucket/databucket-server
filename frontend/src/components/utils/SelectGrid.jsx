@@ -12,7 +12,7 @@ import {
     matchesSearch,
     rowColor,
     SEARCH_DELAY,
-    useActionColor
+    useCheckColor
 } from './SettingsGrid';
 import {
     getPageSizeOptionsOnDialog,
@@ -32,7 +32,7 @@ const SELECTION = '__selection';
 export default function SelectGrid({title, columns, data, selectedIds, multiple = false, onSelect}) {
 
     const theme = useTheme();
-    const color = useActionColor();
+    const color = useCheckColor();
     const [search, setSearch] = useState('');
     const [appliedSearch, setAppliedSearch] = useState('');
     const [order, setOrder] = useState(null);
