@@ -112,7 +112,8 @@ export default function BucketTabSelector() {
                                    <span>
                                        {getBucketVisibleName(bucket.name)}
                                        <IconButton color="inherit"
-                                                   onClick={(event) => handleRemovedTab(event, bucket)} size="large">
+                                                   sx={{ml: 0.5, p: "5px"}}
+                                                   onClick={(event) => handleRemovedTab(event, bucket)} size="small">
                                            <CloseIcon sx={{fontSize: 18}}/>
                                        </IconButton>
                                    </span>

@@ -47,6 +47,7 @@ import {
     CenteredWaitingCircularProgress
 } from "../utils/CenteredWaitingCircularProgress";
 import {
+    appBarHeight,
     CustomAppBar,
     drawerClosedWidth,
     drawerWidth
@@ -110,10 +111,10 @@ const Drawer = styled(MuiDrawer, {shouldForwardProp: (prop) => prop !== 'open'})
 const DrawerHeader = styled('div')(({theme}) => ({
     display: 'flex',
     alignItems: 'center',
-    margin: theme.spacing(0.5, 0),
     padding: theme.spacing(0, 1),
-    // necessary for content to be below app bar
-    ...theme.mixins.toolbar,
+    // the content starts below the app bar
+    height: appBarHeight,
+    flexShrink: 0,
     justifyContent: 'flex-end',
 }));
 export default function ProjectData() {
@@ -212,7 +213,7 @@ export default function ProjectData() {
         <>
             <Box sx={{display: 'flex'}}>
                 <CustomAppBar open={open} position="fixed">
-                    <Toolbar>
+                    <Toolbar variant="dense">
                         <IconButton
                             color="inherit"
                             aria-label="open drawer"

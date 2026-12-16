@@ -62,6 +62,7 @@ import DataHistoryDialog from '../dialogs/DataHistoryDialog';
 import {copyToClipboard, toMarkdownTable} from '../../utils/MarkdownTable';
 import AccessContext from '../../context/access/AccessContext';
 import ViewMenuSelector from './ViewMenuSelector';
+import {appBarHeight} from '../common/CustomAppBar';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
 import {actionButtons, useCheckColor} from '../utils/SettingsGrid';
 import RowMenu, {useRowMenu} from '../utils/RowMenu';
@@ -1312,7 +1313,7 @@ export default function BucketDataGrid() {
         return <MissingActiveView/>;
 
     return (
-        <Box sx={{height: 'calc(100vh - 74px)', display: 'flex', flexDirection: 'column'}} onKeyDownCapture={onKeyDown}>
+        <Box sx={{height: `calc(100vh - ${appBarHeight}px)`, display: 'flex', flexDirection: 'column'}} onKeyDownCapture={onKeyDown}>
             <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: 64, flexShrink: 0, pr: 1, ...TOOLBAR_ICONS,
                 backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 <Box sx={{flexGrow: 0}}>

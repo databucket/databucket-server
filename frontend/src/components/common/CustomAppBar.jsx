@@ -1,5 +1,7 @@
 import {AppBar, lighten, alpha, styled, Tab} from "@mui/material";
 
+// as the dense toolbar of Management
+export const appBarHeight = 48;
 export const drawerClosedWidth = 73;
 export const drawerWidth = 260;
 
@@ -23,6 +25,12 @@ export const CustomAppBar = styled(AppBar, {
 }));
 
 export const CustomTab = styled(Tab)(({theme}) => ({
+
+    // the height of the bar, whatever is in the tab
+    minHeight: appBarHeight,
+    height: appBarHeight,
+    paddingTop: 0,
+    paddingBottom: 0,
 
     "&:hover": {
         opacity: 0.9,
