@@ -1314,7 +1314,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
 
     return (
         <Box sx={{height: 'calc(100vh - 74px)', display: 'flex', flexDirection: 'column'}} onKeyDownCapture={onKeyDown}>
-            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, pr: 1, ...TOOLBAR_ICONS,
+            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: 64, flexShrink: 0, pr: 1, ...TOOLBAR_ICONS,
                 backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 <Box sx={{flexGrow: 0}}>
                     <ViewMenuSelector views={bucketViews} activeView={activeView} onChange={view => whenLeaving(() => {

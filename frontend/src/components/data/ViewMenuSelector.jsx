@@ -1,43 +1,8 @@
 import React, {useState} from 'react';
-import PropTypes from "prop-types";
-import {
-    Grid,
-    IconButton,
-    Menu,
-    MenuItem,
-    styled,
-    Tooltip,
-    Typography
-} from "@mui/material";
-
-const PREFIX = 'ViewMenuSelector';
-
-const classes = {
-    view: `${PREFIX}-view`,
-    select: `${PREFIX}-select`,
-    description: `${PREFIX}-description`
-};
-
-const Root = styled('div')(({theme}) => ({
-    flexGrow: 1,
-
-    [`& .${classes.view}`]: {
-        paddingLeft: theme.spacing(2),
-        padding: theme.spacing(1)
-    },
-
-    [`& .${classes.select}`]: {
-        marginLeft: '10px',
-        padding: theme.spacing(1)
-    },
-
-    [`& .${classes.description}`]: {
-        padding: theme.spacing(2),
-        whiteSpace: "nowrap",
-        overflow: "hidden",
-        textOverflow: "ellipsis"
-    }
-}));
+import PropTypes from 'prop-types';
+import {Box, ButtonBase, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip, Typography} from '@mui/material';
+import Check from '@mui/icons-material/Check';
+import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
 
 ViewMenuSelector.propTypes = {
     views: PropTypes.array.isRequired,
@@ -45,84 +10,59 @@ ViewMenuSelector.propTypes = {
     onChange: PropTypes.func.isRequired
 }
 
-export default function ViewMenuSelector(props) {
+const MAX_WIDTH = 420;
 
-
+// The name of the view in the toolbar of the data: with more views it is the button of their menu (names with
+// descriptions). The description of the shown one is in the tooltip.
+export default function ViewMenuSelector({views, activeView, onChange}) {
     const [anchorEl, setAnchorEl] = useState(null);
-    const open = Boolean(anchorEl);
+    const open = anchorEl != null;
 
-    const handleClick = (event) => {
-        setAnchorEl(event.currentTarget);
+    const select = view => {
+        setAnchorEl(null);
+        onChange(view);
     };
 
-    const handleClose = () => {
-        setAnchorEl(null);
-    };
+    const name = <Typography variant="h6" component="span" noWrap>{activeView.name}</Typography>;
 
-    const handleSelected = (view) => {
-        setAnchorEl(null);
-        props.onChange(view);
-    }
-
-    const getViewName = (view) => {
-        if (view.name.length > 17)
-            return view.name.substring(0, 15) + "...";
-        else
-            return view.name;
-    }
-
-    const getSelectedDescription = () => {
-        if (props.activeView.description != null && props.activeView.description.length > 0)
-            return props.activeView.description;
-        else
-            return props.activeView.name;
-    }
+    if (views.length <= 1)
+        return (
+            <Tooltip title={activeView.description ?? ''} describeChild>
+                <Box sx={{display: 'flex', px: 2, maxWidth: MAX_WIDTH}}>{name}</Box>
+            </Tooltip>
+        );
 
     return (
-        <Root>
-            <Grid container direction="row" alignItems="center" wrap={'nowrap'}>
-                {props.views.length > 1 &&
-                    <Tooltip title={'Select view'}>
-                        <IconButton
-                            className={classes.select}
-                            aria-controls="long-menu"
-                            onClick={handleClick}
-                            color={'inherit'}
-                            size="large">
-                            <span className="material-icons">double_arrow</span>
-                        </IconButton>
-                    </Tooltip>
-                }
-                <Typography
-                    variant="h6"
-                    className={classes.description}
+        <>
+            <Tooltip title={open ? '' : activeView.description || 'Select view'} describeChild>
+                <ButtonBase
+                    onClick={event => setAnchorEl(event.currentTarget)}
+                    aria-haspopup="menu"
+                    aria-expanded={open}
+                    sx={{
+                        ml: 1, pl: 1, pr: 0.5, py: 0.5, gap: 0.5, borderRadius: 1, maxWidth: MAX_WIDTH,
+                        backgroundColor: open ? 'action.selected' : undefined,
+                        '&:hover, &.Mui-focusVisible': {backgroundColor: 'action.hover'}
+                    }}
                 >
-                    {getSelectedDescription()}
-                </Typography>
-            </Grid>
-            <Menu
-                id="long-menu"
-                anchorEl={anchorEl}
-                keepMounted
-                open={open}
-                onClose={handleClose}
-                PaperProps={{
-                    style: {
-                        // maxHeight: 48 * 4.5,
-                        minWidth: '15ch'
-                    },
-                }}
-            >
-                {props.views.map((view) => (
-                    <MenuItem
-                        key={view.id}
-                        selected={view.id === props.activeView.id}
-                        onClick={() => handleSelected(view)}
-                    >
-                        {getViewName(view)}
-                    </MenuItem>
-                ))}
+                    {name}
+                    <KeyboardArrowDown fontSize="small" sx={{color: 'text.secondary'}}/>
+                </ButtonBase>
+            </Tooltip>
+            <Menu anchorEl={anchorEl} open={open} onClose={() => setAnchorEl(null)}
+                  PaperProps={{sx: {minWidth: 220, maxWidth: MAX_WIDTH}}}>
+                {views.map(view => {
+                    const active = view.id === activeView.id;
+                    return (
+                        <MenuItem key={view.id} dense selected={active} onClick={() => select(view)}>
+                            <ListItemIcon>{active && <Check fontSize="small"/>}</ListItemIcon>
+                            <ListItemText primary={view.name} secondary={view.description || null}
+                                          primaryTypographyProps={{noWrap: true, title: view.name}}
+                                          secondaryTypographyProps={{noWrap: true, title: view.description}}/>
+                        </MenuItem>
+                    );
+                })}
             </Menu>
-        </Root>
+        </>
     );
 }
