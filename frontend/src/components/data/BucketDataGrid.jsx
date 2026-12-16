@@ -1324,10 +1324,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                                 </IconButton>
                             </Tooltip>}
                     </>}
-                {changedRows === 0 ?
-                    selectedCount === 0 && modifying &&
-                    <Chip size="small" color="secondary" variant="outlined" label="Edit cells in free rows and rows reserved by you"/>
-                    :
+                {changedRows > 0 &&
                     <>
                         <Chip size="small" color="warning"
                               label={unsavedText}/>
