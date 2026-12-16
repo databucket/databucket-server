@@ -33,7 +33,8 @@ export default function ViewMenuSelector({views, activeView, onChange}) {
                     aria-haspopup="menu"
                     aria-expanded={open}
                     sx={{
-                        pl: 1, pr: 0.5, py: 0.5, gap: 0.5, borderRadius: 1, maxWidth: MAX_WIDTH,
+                        pl: 2, pr: 1, py: 0.25, gap: 0.5, maxWidth: MAX_WIDTH,
+                        border: 1, borderColor: 'text.disabled', borderRadius: 5,
                         backgroundColor: open ? 'action.selected' : undefined,
                         '&:hover, &.Mui-focusVisible': {backgroundColor: 'action.hover'}
                     }}
