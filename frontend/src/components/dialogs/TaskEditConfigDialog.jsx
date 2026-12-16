@@ -124,12 +124,12 @@ export default function TaskEditConfigDialog(props) {
     useEffect(() => {
         if (tags == null)
             fetchTags();
-    }, [tags, fetchTags]);
+    }, [tags]);
 
     useEffect(() => {
         if (enums == null)
             fetchEnums();
-    }, [enums, fetchEnums]);
+    }, [enums]);
 
     useEffect(() => {
         const fTags = (tags ?? []).filter(tag =>
@@ -142,7 +142,7 @@ export default function TaskEditConfigDialog(props) {
     useEffect(() => {
         if (tags == null)
             fetchTags();
-    }, [tags, fetchTags]);
+    }, [tags]);
 
     useEffect(() => {
         setProperties(mergeProperties(props.configuration.properties, props.dataClass));

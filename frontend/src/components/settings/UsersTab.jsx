@@ -47,17 +47,17 @@ export default function UsersTab() {
     useEffect(() => {
         if (users == null)
             fetchUsers();
-    }, [users, fetchUsers]);
+    }, [users]);
 
     useEffect(() => {
         if (roles == null)
             fetchRoles();
-    }, [roles, fetchRoles]);
+    }, [roles]);
 
     useEffect(() => {
         if (teams == null)
             fetchTeams();
-    }, [teams, fetchTeams]);
+    }, [teams]);
 
     const tableColumns = useMemo(() => [
         {

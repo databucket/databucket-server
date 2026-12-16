@@ -47,7 +47,7 @@ function SimpleDialog(props) {
     useEffect(() => {
         if (svgs == null)
             fetchSvgs();
-    }, [svgs, fetchSvgs]);
+    }, [svgs]);
 
     function handleClose() {
         onClose(currentIcon);

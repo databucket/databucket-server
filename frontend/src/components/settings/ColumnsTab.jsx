@@ -56,13 +56,13 @@ export default function ColumnsTab() {
         if (classes == null) {
             fetchClasses();
         }
-    }, [classes, fetchClasses]);
+    }, [classes]);
 
     useEffect(() => {
         if (columns == null) {
             fetchColumns();
         }
-    }, [columns, fetchColumns]);
+    }, [columns]);
     const cloneItem = (rowData) => {
         fetch(getBaseUrl('columns'), getPostOptions(rowData))
         .then(handleErrors)

@@ -49,17 +49,17 @@ export default function TagsTab() {
     useEffect(() => {
         if (tags == null)
             fetchTags();
-    }, [tags, fetchTags]);
+    }, [tags]);
 
     useEffect(() => {
         if (classes == null)
             fetchClasses();
-    }, [classes, fetchClasses]);
+    }, [classes]);
 
     useEffect(() => {
         if (buckets == null)
             fetchBuckets();
-    }, [buckets, fetchBuckets]);
+    }, [buckets]);
 
     const columns = useMemo(() => [
         getColumnId(),

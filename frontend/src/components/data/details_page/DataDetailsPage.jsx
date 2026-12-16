@@ -95,7 +95,7 @@ export default function DataDetailsPage() {
     useEffect(() => {
         if (tags == null)
             fetchTags();
-    }, [tags, fetchTags]);
+    }, [tags]);
 
     const handleChange = json => {
         const initial = JSON.stringify(data.properties);

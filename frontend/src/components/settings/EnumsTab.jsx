@@ -51,7 +51,7 @@ export default function EnumsTab() {
     useEffect(() => {
         if (enums == null)
             fetchEnums();
-    }, [enums, fetchEnums]);
+    }, [enums]);
 
     const columns = useMemo(() => [
         getColumnName(),

@@ -56,17 +56,17 @@ export default function TeamsTab() {
     useEffect(() => {
         if (roles == null)
             fetchRoles();
-    }, [roles, fetchRoles]);
+    }, [roles]);
 
     useEffect(() => {
         if (teams == null)
             fetchTeams();
-    }, [teams, fetchTeams]);
+    }, [teams]);
 
     useEffect(() => {
         if (users == null)
             fetchUsers();
-    }, [users, fetchUsers]);
+    }, [users]);
 
     const columns = useMemo(() => [
         getColumnName("20%"),

@@ -56,27 +56,27 @@ export default function FiltersTab() {
     useEffect(() => {
         if (filters == null)
             fetchFilters();
-    }, [filters, fetchFilters]);
+    }, [filters]);
 
     useEffect(() => {
         if (classes == null)
             fetchClasses();
-    }, [classes, fetchClasses]);
+    }, [classes]);
 
     useEffect(() => {
         if (tags == null)
             fetchTags();
-    }, [tags, fetchTags]);
+    }, [tags]);
 
     useEffect(() => {
         if (enums == null)
             fetchEnums();
-    }, [enums, fetchEnums]);
+    }, [enums]);
 
     useEffect(() => {
         if (users == null)
             fetchUsers();
-    }, [users, fetchUsers]);
+    }, [users]);
     const cloneItem = (rowData) => {
         fetch(getBaseUrl('filters'), getPostOptions(rowData))
             .then(handleErrors)

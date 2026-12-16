@@ -59,27 +59,27 @@ export default function TasksTab() {
     useEffect(() => {
         if (tags == null)
             fetchTags();
-    }, [tags, fetchTags]);
+    }, [tags]);
 
     useEffect(() => {
         if (classes == null)
             fetchClasses();
-    }, [classes, fetchClasses]);
+    }, [classes]);
 
     useEffect(() => {
         if (buckets == null)
             fetchBuckets();
-    }, [buckets, fetchBuckets]);
+    }, [buckets]);
 
     useEffect(() => {
         if (tasks == null)
             fetchTasks();
-    }, [tasks, fetchTasks]);
+    }, [tasks]);
 
     useEffect(() => {
         if (filters == null)
             fetchFilters();
-    }, [filters, fetchFilters]);
+    }, [filters]);
     const cloneItem = (rowData) => {
         fetch(getBaseUrl('tasks'), getPostOptions(rowData))
             .then(handleErrors)

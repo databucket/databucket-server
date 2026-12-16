@@ -72,37 +72,37 @@ export default function BucketsTab() {
     useEffect(() => {
         if (roles == null)
             fetchRoles();
-    }, [roles, fetchRoles]);
+    }, [roles]);
 
     useEffect(() => {
         if (groups == null)
             fetchGroups();
-    }, [groups, fetchGroups]);
+    }, [groups]);
 
     useEffect(() => {
         if (users == null)
             fetchUsers();
-    }, [users, fetchUsers]);
+    }, [users]);
 
     useEffect(() => {
         if (buckets == null)
             fetchBuckets();
-    }, [buckets, fetchBuckets]);
+    }, [buckets]);
 
     useEffect(() => {
         if (classes == null)
             fetchClasses();
-    }, [classes, fetchClasses]);
+    }, [classes]);
 
     useEffect(() => {
         if (teams == null)
             fetchTeams();
-    }, [teams, fetchTeams]);
+    }, [teams]);
 
     useEffect(() => {
         if (svgs == null)
             fetchSvgs();
-    }, [svgs, fetchSvgs]);
+    }, [svgs]);
     const onRemove = (remove) => {
         if (remove) {
             let e = false;

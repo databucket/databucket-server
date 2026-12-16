@@ -90,33 +90,33 @@ export default function JobsTab() {
     useEffect(() => {
         if (buckets == null)
             fetchBuckets();
-    }, [buckets, fetchBuckets]);
+    }, [buckets]);
 
     useEffect(() => {
         if (tasks == null)
             fetchTasks();
-    }, [tasks, fetchTasks]);
+    }, [tasks]);
 
     // for the rules builder
     useEffect(() => {
         if (classes == null)
             fetchClasses();
-    }, [classes, fetchClasses]);
+    }, [classes]);
 
     useEffect(() => {
         if (tags == null)
             fetchTags();
-    }, [tags, fetchTags]);
+    }, [tags]);
 
     useEffect(() => {
         if (users == null)
             fetchUsers();
-    }, [users, fetchUsers]);
+    }, [users]);
 
     useEffect(() => {
         if (enums == null)
             fetchEnums();
-    }, [enums, fetchEnums]);
+    }, [enums]);
 
     // the fields of the rules builder: the class of the bucket chosen in the edited row, its tags
     const builderProps = bucketId => {

@@ -70,7 +70,7 @@ export default function EditIndexedPropertiesDialog(props) {
     useEffect(() => {
         if (open && enums == null)
             fetchEnums();
-    }, [open, enums, fetchEnums]);
+    }, [open, enums]);
 
     const getClassProperties = () => {
         const dataClass = props.classes != null ? props.classes.find(c => String(c.id) === String(props.rowData.classId)) : null;

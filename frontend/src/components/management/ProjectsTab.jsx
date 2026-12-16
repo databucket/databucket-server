@@ -58,19 +58,19 @@ export default function ProjectsTab() {
         if (users == null) {
             fetchUsers();
         }
-    }, [users, fetchUsers]);
+    }, [users]);
 
     useEffect(() => {
         if (projects == null) {
             fetchProjects();
         }
-    }, [projects, fetchProjects]);
+    }, [projects]);
 
     useEffect(() => {
         if (roles == null) {
             fetchRoles();
         }
-    }, [roles, fetchRoles]);
+    }, [roles]);
     const onDatasetImported = (project, dataset, rows) => {
         setDatasetProject(null);
         // the import gives the users of the dataset (created when missing) access to the project: the users of the

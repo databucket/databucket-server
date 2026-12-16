@@ -56,27 +56,27 @@ export default function GroupsTab() {
     useEffect(() => {
         if (roles == null)
             fetchRoles();
-    }, [roles, fetchRoles]);
+    }, [roles]);
 
     useEffect(() => {
         if (groups == null)
             fetchGroups();
-    }, [groups, fetchGroups]);
+    }, [groups]);
 
     useEffect(() => {
         if (buckets == null)
             fetchBuckets();
-    }, [buckets, fetchBuckets]);
+    }, [buckets]);
 
     useEffect(() => {
         if (users == null)
             fetchUsers();
-    }, [users, fetchUsers]);
+    }, [users]);
 
     useEffect(() => {
         if (teams == null)
             fetchTeams();
-    }, [teams, fetchTeams]);
+    }, [teams]);
 
     const columns = useMemo(() => [
         getColumnShortName(),

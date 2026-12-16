@@ -46,7 +46,7 @@ export default function FilterRulesEditor(props) {
         if (enums == null) {
             fetchEnums();
         }
-    }, [enums, fetchEnums]);
+    }, [enums]);
 
     const onChange = (tree, config) => {
         setState({config, tree});

@@ -49,7 +49,7 @@ export default function ClassesTab() {
     useEffect(() => {
         if (classes == null)
             fetchClasses();
-    }, [classes, fetchClasses]);
+    }, [classes]);
 
     const columns = useMemo(() => [
         getColumnName("20%"),

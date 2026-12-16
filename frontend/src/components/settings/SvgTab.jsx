@@ -39,7 +39,7 @@ export default function SvgTab() {
     useEffect(() => {
         if (svgs == null)
             fetchSvgs();
-    }, [svgs, fetchSvgs]);
+    }, [svgs]);
     const onLoadSvgFromFile = () => {
         inputRef.current.click();
     }

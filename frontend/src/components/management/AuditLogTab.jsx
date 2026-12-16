@@ -10,7 +10,7 @@ export default function AuditLogTab() {
     useEffect(() => {
         if (projects == null)
             fetchProjects();
-    }, [projects, fetchProjects]);
+    }, [projects]);
 
     return <AuditTable endpoint='manage/audit' title='Audit log' projects={projects != null ? projects : []}
                        height={`calc(100vh - ${appBarHeight}px)`}/>;

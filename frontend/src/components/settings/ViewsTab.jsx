@@ -97,42 +97,42 @@ export default function ViewsTab() {
     useEffect(() => {
         if (roles == null)
             fetchRoles();
-    }, [roles, fetchRoles]);
+    }, [roles]);
 
     useEffect(() => {
         if (users == null)
             fetchUsers();
-    }, [users, fetchUsers]);
+    }, [users]);
 
     useEffect(() => {
         if (views == null)
             fetchViews();
-    }, [views, fetchViews]);
+    }, [views]);
 
     useEffect(() => {
         if (classes == null)
             fetchClasses();
-    }, [classes, fetchClasses]);
+    }, [classes]);
 
     useEffect(() => {
         if (buckets == null)
             fetchBuckets();
-    }, [buckets, fetchBuckets]);
+    }, [buckets]);
 
     useEffect(() => {
         if (columns == null)
             fetchColumns();
-    }, [columns, fetchColumns]);
+    }, [columns]);
 
     useEffect(() => {
         if (filters == null)
             fetchFilters();
-    }, [filters, fetchFilters]);
+    }, [filters]);
 
     useEffect(() => {
         if (teams == null)
             fetchTeams();
-    }, [teams, fetchTeams]);
+    }, [teams]);
     // the columns definition chosen for a view
     const getViewColumns = (rowData) => (columns ?? []).find(c => c.id === rowData.columnsId);
 

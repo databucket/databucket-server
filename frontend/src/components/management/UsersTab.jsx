@@ -72,17 +72,17 @@ export default function UsersTab() {
     useEffect(() => {
         if (users == null)
             fetchUsers();
-    }, [users, fetchUsers]);
+    }, [users]);
 
     useEffect(() => {
         if (roles == null)
             fetchRoles();
-    }, [roles, fetchRoles]);
+    }, [roles]);
 
     useEffect(() => {
         if (projects == null)
             fetchProjects();
-    }, [projects, fetchProjects]);
+    }, [projects]);
 
     const tableColumns = useMemo(() => [
         getColumnId(),

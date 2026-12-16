@@ -35,7 +35,7 @@ export default function ActionPropertiesTable(props) {
     useEffect(() => {
         if (enums == null)
             fetchEnums();
-    }, [enums, fetchEnums]);
+    }, [enums]);
 
     const setData = (newData) => {
         props.onChange(newData);
