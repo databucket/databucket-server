@@ -1365,7 +1365,7 @@ export default function BucketDataGrid() {
                     </>}
                 <Box sx={{flexGrow: 1}}/>
                 {isFeatureEnabled(FEATURE_SEARCH, activeView) &&
-                    <TextField size="small" variant="standard" placeholder="Search properties, id, tag" value={search}
+                    <TextField size="small" variant="standard" placeholder="Search" inputProps={{'aria-label': 'Search'}} value={search}
                                onChange={event => setSearch(event.target.value)} sx={{width: 350}}
                                InputProps={{
                                    startAdornment: <InputAdornment position="start">
