@@ -23,7 +23,7 @@ import {
     Tooltip,
     useTheme
 } from '@mui/material';
-import {alpha, darken, lighten} from '@mui/material/styles';
+import {alpha} from '@mui/material/styles';
 import Refresh from '@mui/icons-material/Refresh';
 import Lock from '@mui/icons-material/Lock';
 import LockOpen from '@mui/icons-material/LockOpen';
@@ -61,7 +61,7 @@ import ColumnsMenu from './ColumnsMenu';
 import ViewMenuSelector from './ViewMenuSelector';
 import {appBarHeight} from '../common/CustomAppBar';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
-import {actionButtons, useCheckColor} from '../utils/SettingsGrid';
+import {actionButtons, rowColor, useCheckColor} from '../utils/SettingsGrid';
 import RowMenu, {useRowMenu} from '../utils/RowMenu';
 import {FilterHeader, filterLogic, hasFilter} from './GridColumnFilter';
 import MissingBucketTable from './MissingBucketTable';
@@ -381,12 +381,6 @@ const toPatch = (columns, newRow, oldRow) => {
         payload.propertiesToSet = propertiesToSet;
     return payload;
 }
-
-// a row: the background a bit darker (light theme) or lighter (dark theme)
-const rowColor = (theme, amount) => theme.palette.mode === 'light'
-    ? darken(theme.palette.background.default, amount)
-    : lighten(theme.palette.background.default, amount);
-
 
 export default function BucketDataGrid() {
     const theme = useTheme();
@@ -1377,7 +1371,7 @@ export default function BucketDataGrid() {
                                onChange={event => setSearch(event.target.value)} sx={{width: 350}}
                                InputProps={{
                                    startAdornment: <InputAdornment position="start">
-                                       <SearchIcon fontSize="small"/>
+                                       <SearchIcon fontSize="small" sx={{color: 'text.secondary'}}/>
                                    </InputAdornment>,
                                    endAdornment: <InputAdornment position="end">
                                        <Tooltip title="Clear search">

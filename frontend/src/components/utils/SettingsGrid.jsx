@@ -140,8 +140,9 @@ const orderByName = columns => {
 
 const validity = (column, row) => column.validate != null ? column.validate(row) : {isValid: true};
 
+// the background of a row (all the grids): the light theme a little darker, so that the table isn't the brightest part
 export const rowColor = (theme, amount) => theme.palette.mode === 'light'
-    ? darken(theme.palette.background.default, amount)
+    ? darken(theme.palette.background.default, amount + 0.02)
     : lighten(theme.palette.background.default, amount);
 
 // the text field of an edited row; its name is the title of the column
@@ -673,7 +674,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                            onChange={event => setSearch(event.target.value)} sx={{width: 250}}
                            inputProps={{'aria-label': 'Search'}}
                            InputProps={{
-                               startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small"/></InputAdornment>,
+                               startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" sx={{color: 'text.secondary'}}/></InputAdornment>,
                                endAdornment: <InputAdornment position="end">
                                    <ActionButton title="Clear Search" icon={Close} disabled={search === ''}
                                                  onClick={() => setSearch('')}/>

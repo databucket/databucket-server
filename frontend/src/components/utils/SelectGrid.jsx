@@ -117,7 +117,7 @@ export default function SelectGrid({title, columns, data, selectedIds, multiple 
                            onChange={event => setSearch(event.target.value)} sx={{width: 250}}
                            inputProps={{'aria-label': 'Search'}}
                            InputProps={{
-                               startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small"/></InputAdornment>,
+                               startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" sx={{color: 'text.secondary'}}/></InputAdornment>,
                                endAdornment: <InputAdornment position="end">
                                    <ActionButton title="Clear Search" icon={Close} disabled={search === ''}
                                                  onClick={() => setSearch('')}/>
