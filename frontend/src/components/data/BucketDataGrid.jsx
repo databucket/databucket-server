@@ -37,6 +37,7 @@ import LocalOffer from '@mui/icons-material/LocalOffer';
 import Delete from '@mui/icons-material/Delete';
 import AddBox from '@mui/icons-material/AddBox';
 import Close from '@mui/icons-material/Close';
+import Remove from '@mui/icons-material/Remove';
 import SearchIcon from '@mui/icons-material/Search';
 import ImportExport from '@mui/icons-material/ImportExport';
 import ViewColumn from '@mui/icons-material/ViewColumn';
@@ -122,6 +123,8 @@ import {
 // fetched besides the view's columns: the row's id and reservation, also when the view doesn't show them
 const ID = '__id';
 const RESERVED = '__reserved';
+// "no" as in the other tables (a dash, not the X of the grid)
+const GRID_ICONS = {booleanCellFalseIcon: Remove};
 const OWNER = '__owner';
 const EXTRA_COLUMNS = [{field: 'id', title: ID}, {field: 'reserved', title: RESERVED}, {field: 'owner', title: OWNER}];
 
@@ -433,6 +436,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
     // the selected rows of the page (the checkboxes, as in the classic table) and the dialog of an action on them
     const [selection, setSelection] = useState(NO_SELECTION);
     const [selectionDialog, setSelectionDialog] = useState(null);
+    // the menu of the right mouse button: {open, left, top, row, column, ofSelection}; it keeps its row while closing
+    const [rowMenu, setRowMenu] = useState({open: false});
+    const textSelected = useRef(false);
     // the clicked row: its actions are next to the view selector, as in Settings
     const [clickedRowId, setClickedRowId] = useState(null);
     // the Import / Export / Generate menu and its dialogs
@@ -1122,17 +1128,72 @@ export default function BucketDataGrid({onSwitchToTable}) {
     // Reserve or Release; a row reserved by someone else: says by whom, with modifying a click unlocks it for editing
     // (after a question, as a double click on its cell)
     const reservationAction = row => {
-        if (!reservation)
-            return null;
         if (isMine(row))
-            return <ActionButton title="Release" icon={LockOpen} onClick={() => reserve(row, false)}/>;
+            return {key: 'release', label: 'Release', icon: LockOpen, onClick: () => reserve(row, false)};
         if (row[RESERVED] !== true)
-            return <ActionButton title="Reserve" icon={Lock} onClick={() => reserve(row, true)}/>;
+            return {key: 'reserve', label: 'Reserve', icon: Lock, onClick: () => reserve(row, true)};
+        const label = `Reserved by ${row[OWNER]}`;
         if (unlocked[row[ID]])
-            return <ActionButton title={`Reserved by ${row[OWNER]}, unlocked for editing`} icon={LockOpen} color="warning"/>;
-        return <ActionButton title={modifying ? `Reserved by ${row[OWNER]} - click to edit anyway` : `Reserved by ${row[OWNER]}`}
-                             icon={Lock} color="warning" onClick={() => modifying && unlockRow(row[ID], row[OWNER])}/>;
+            return {key: 'other', label: `${label}, unlocked for editing`, icon: LockOpen, color: 'warning'};
+        return modifying
+            ? {key: 'other', label: `${label} - click to edit anyway`, icon: Lock, color: 'warning',
+                onClick: () => unlockRow(row[ID], row[OWNER])}
+            : {key: 'other', label, icon: Lock, color: 'warning'};
     };
+
+    // the actions of one row and of the rows selected with the checkboxes: in the toolbar and in the menu of the right
+    // mouse button; one without onClick only says something
+    const actionsOfRow = row => isNew(row)
+        ? [{key: 'remove', label: 'Remove the new row', icon: Close, disabled: saving, onClick: () => removeNewRow(row)}]
+        : [
+            ...(reservation ? [reservationAction(row)] : []),
+            ...rowActions.map(action => ({...action, onClick: () => action.onClick(row)}))
+        ];
+    const selectionActions = [
+        {key: 'markdown', label: 'Copy as Markdown table', icon: ContentCopy, onClick: copySelectedAsMarkdown},
+        modifying && bucketTags.length > 0 &&
+        {key: 'tag', label: 'Set tag', icon: LocalOffer, onClick: () => askAboutRows('tag', selectedRows())},
+        reservation && {key: 'reserve', label: 'Reserve', icon: Lock, onClick: reserveSelected},
+        reservation && {key: 'release', label: 'Release', icon: LockOpen, onClick: () => askAboutRows('release', selectedRows())},
+        isFeatureEnabled(FEATURE_REMOVAL, activeView) &&
+        {key: 'delete', label: 'Delete', icon: Delete, onClick: () => askAboutRows('delete', selectedRows())}
+    ].filter(Boolean);
+    const actionButtons = actions => actions.map(({key, label, ...action}) => <ActionButton key={key} title={label} {...action}/>);
+
+    // --- the menu of the right mouse button on a row
+
+    // text selected before the button went down (macOS selects the word under it): the browser's menu copies it
+    const onRowMouseDown = event => {
+        const selected = window.getSelection();
+        textSelected.current = event.button === 2 && !selected.isCollapsed && selected.toString().trim() !== ''
+            && selected.containsNode(event.currentTarget, true);
+    };
+
+    const onRowContextMenu = event => {
+        const keepBrowserMenu = textSelected.current || event.target.closest('.MuiDataGrid-cell--editing') != null;
+        textSelected.current = false;
+        const id = event.currentTarget.getAttribute('data-id');
+        const row = apiRef.current.getSortedRows().find(item => String(item[ID]) === id);
+        if (keepBrowserMenu || row == null)
+            return;
+        event.preventDefault();
+        const field = event.target.closest('[data-field]')?.getAttribute('data-field');
+        const column = gridColumns.find(item => item.field === field);
+        setClickedRowId(row[ID]);
+        setRowMenu({open: true, left: event.clientX, top: event.clientY, row, column,
+            ofSelection: selection.ids.has(row[ID])});
+    };
+    const closeRowMenu = () => setRowMenu(menu => ({...menu, open: false}));
+    const chooseInRowMenu = action => {
+        closeRowMenu();
+        // once it is closed: while open it keeps the focus, which copying without HTTPS needs
+        setTimeout(action);
+    };
+
+    // the value as it is shown; of an icon (yes / no, an enum with icons) what it stands for
+    const copyCell = (column, row) => copyToClipboard(shownText(column, row) ?? `${row[column.field]}`)
+        .then(() => setToast({severity: 'success', message: `${column.headerName} copied`}))
+        .catch(showError);
 
     // the conditions of the column filters; the data is loaded again only when they change (not when an empty filter
     // row is turned on)
@@ -1287,43 +1348,13 @@ export default function BucketDataGrid({onSwitchToTable}) {
                         startView(view);
                     })}/>
                 </Box>
-                {clickedRow != null && (isNew(clickedRow)
-                    ? <ActionButton title="Remove the new row" icon={Close} disabled={saving}
-                                    onClick={() => removeNewRow(clickedRow)}/>
-                    : <>
-                        {reservationAction(clickedRow)}
-                        {rowActions.map(action => <ActionButton key={action.key} title={action.label} icon={action.icon}
-                                                                onClick={() => action.onClick(clickedRow)}/>)}
-                    </>)}
+                {clickedRow != null && actionButtons(actionsOfRow(clickedRow))}
                 {selectedCount > 0 &&
                     <>
                         <Chip size="small" color="secondary"
                               label={`${selectedCount} ${selectedCount === 1 ? 'row' : 'rows'} selected`}
                               onDelete={() => setSelection(NO_SELECTION)}/>
-                        <Tooltip title="Copy as Markdown table">
-                            <IconButton size="small" onClick={copySelectedAsMarkdown}><ContentCopy fontSize="small"/></IconButton>
-                        </Tooltip>
-                        {modifying && bucketTags.length > 0 &&
-                            <Tooltip title="Set tag">
-                                <IconButton size="small" onClick={() => askAboutRows('tag', selectedRows())}>
-                                    <LocalOffer fontSize="small"/>
-                                </IconButton>
-                            </Tooltip>}
-                        {reservation &&
-                            <>
-                                <Tooltip title="Reserve">
-                                    <IconButton size="small" onClick={reserveSelected}><Lock fontSize="small"/></IconButton>
-                                </Tooltip>
-                                <Tooltip title="Release">
-                                    <IconButton size="small" onClick={() => askAboutRows('release', selectedRows())}><LockOpen fontSize="small"/></IconButton>
-                                </Tooltip>
-                            </>}
-                        {isFeatureEnabled(FEATURE_REMOVAL, activeView) &&
-                            <Tooltip title="Delete">
-                                <IconButton size="small" onClick={() => askAboutRows('delete', selectedRows())}>
-                                    <Delete fontSize="small"/>
-                                </IconButton>
-                            </Tooltip>}
+                        {actionButtons(selectionActions)}
                     </>}
                 {changedRows > 0 &&
                     <>
@@ -1453,7 +1484,9 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     setPaginationModel(model);
                 })}
                 pageSizeOptions={PAGE_SIZES}
+                slots={GRID_ICONS}
                 slotProps={{
+                    row: {onMouseDown: onRowMouseDown, onContextMenu: onRowContextMenu},
                     // first and last page, as in the classic table
                     basePagination: {material: {showFirstButton: true, showLastButton: true}},
                     // the selection of rows and an edited yes / no, as in Settings
@@ -1502,7 +1535,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     params.indexRelativeToCurrentPage % 2 === 1 ? 'row-odd' : 'row-even',
                     isMine(params.row) ? 'row-mine' : '',
                     isNew(params.row) ? 'row-new' : '',
-                    params.id === clickedRow?.[ID] ? 'row-clicked' : ''
+                    params.id === clickedRow?.[ID] || (rowMenu.open && params.id === rowMenu.row[ID]) ? 'row-clicked' : ''
                 ].join(' ')}
                 getCellClassName={params => [
                     params.isEditable ? 'cell-editable' : '',
@@ -1547,6 +1580,31 @@ export default function BucketDataGrid({onSwitchToTable}) {
                     }
                 }}
             />}
+            <Menu open={rowMenu.open} onClose={closeRowMenu} anchorReference="anchorPosition"
+                  anchorPosition={rowMenu.row != null ? {left: rowMenu.left, top: rowMenu.top} : undefined}
+                  // the right button outside closes it too, without the browser's menu
+                  onContextMenu={event => {
+                      event.preventDefault();
+                      closeRowMenu();
+                  }}>
+                {rowMenu.ofSelection &&
+                    <MenuItem disabled dense style={{opacity: 1, fontWeight: 600}}>
+                        {`${selectedCount} ${selectedCount === 1 ? 'row' : 'rows'} selected`}
+                    </MenuItem>}
+                {rowMenu.row != null && (rowMenu.ofSelection ? selectionActions : actionsOfRow(rowMenu.row))
+                    .map(({key, label, icon: Icon, color, disabled, onClick}) =>
+                        <MenuItem key={key} dense disabled={disabled === true || onClick == null} onClick={() => chooseInRowMenu(onClick)}>
+                            <ListItemIcon><Icon fontSize="small" color={color}/></ListItemIcon>
+                            {label}
+                        </MenuItem>)}
+                {rowMenu.column != null && <Divider/>}
+                {rowMenu.column != null &&
+                    <MenuItem dense disabled={isEmptyValue(rowMenu.row[rowMenu.column.field])}
+                              onClick={() => chooseInRowMenu(() => copyCell(rowMenu.column, rowMenu.row))}>
+                        <ListItemIcon><ContentCopy fontSize="small"/></ListItemIcon>
+                        {`Copy ${rowMenu.column.headerName}`}
+                    </MenuItem>}
+            </Menu>
             <Dialog open={leaveRequest != null} onClose={() => answerLeave('cancel')}>
                 <DialogTitle>Unsaved changes</DialogTitle>
                 <DialogContent>
