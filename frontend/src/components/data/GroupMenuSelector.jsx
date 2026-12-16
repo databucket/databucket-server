@@ -11,6 +11,7 @@ import {
 } from "@mui/material";
 import ShowGroupsIcon from "@mui/icons-material/ArrowDropDownCircleOutlined";
 import AccessContext from "../../context/access/AccessContext";
+import {TABLE_TOOLBAR_HEIGHT} from "../../utils/TableHelper";
 
 GroupMenuSelector.propTypes = {
     open: PropTypes.bool.isRequired // is the left list of buckets open?
@@ -57,9 +58,10 @@ export default function GroupMenuSelector(props) {
 
     if (groups != null && groups.length > 0) {
         return (
-            <div>
-                <List>
-                    <ListItemButton key={'key'} aria-controls="groups-menu"
+            <div style={{flexShrink: 0}}>
+                {/* with the lines above and below as high as the bar over the table: the lower one meets the top of the table */}
+                <List disablePadding sx={{height: TABLE_TOOLBAR_HEIGHT - 2}}>
+                    <ListItemButton key={'key'} aria-controls="groups-menu" sx={{height: '100%'}}
                                     aria-haspopup="true" onClick={handleClick}>
                         {props.open === true ? (
                             <ListItemIcon><ShowGroupsIcon/></ListItemIcon>) : (
