@@ -31,6 +31,7 @@ import {
     getTableToolbarBackgroundColor, NO_CLICK_FRAME, TABLE_ICONS, TOOLBAR_ICONS
 } from '../../utils/MaterialTableHelper';
 import {selectCellText} from '../../utils/TableCellSelect';
+import RowMenu, {useRowMenu} from './RowMenu';
 
 // PROTOTYPE: a table of Settings and Management (all its rows are in the browser) in MUI X DataGrid instead of material-table. It takes
 // the same definitions: columns (StandardColumns: title, field, type, editable, lookup, render, editComponent, filtering,
@@ -44,7 +45,8 @@ import {selectCellText} from '../../utils/TableCellSelect';
 // to id): its rows can be dragged onto another one; isWarning(row): a tinted row.
 //
 // The actions of a row are next to the title: of the row selected with a click or Space (Escape unselects it). Save and
-// Cancel of the edited or deleted row are in the row. A list in a dialog has a column of the actions instead.
+// Cancel of the edited or deleted row are in the row. They are also in the menu of the right mouse button (RowMenu).
+// A list in a dialog has a column of the actions instead.
 //
 // data: null while it is loading - no rows yet, and none can be added (an added row goes into the loaded list).
 //
@@ -293,6 +295,9 @@ export const ActionButton = ({title, icon: Icon, ...props}) => (
         </span>
     </Tooltip>
 );
+
+// [{key, label, icon, color, disabled, onClick}] as buttons (the same actions make the menu of a row, RowMenu)
+export const actionButtons = actions => actions.map(({key, label, ...action}) => <ActionButton key={key} title={label} {...action}/>);
 
 export const columnWidth = column => {
     if (typeof column.width === 'number')
@@ -597,33 +602,42 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                     : <TextEditCell {...params} column={column}/>
     }));
 
-    const rowButtons = (row, afterEdit) => rowActions.filter(action => (action.afterEdit === true) === afterEdit)
-        .map(action => <ActionButton key={action.title} title={action.title} icon={action.icon} disabled={active != null}
-                                     onClick={event => action.onClick(row, event)}/>);
-
     const confirmButtons = <>
         <ActionButton title="Save" icon={Check} disabled={working} onClick={confirm}/>
         <ActionButton title="Cancel" icon={Close} disabled={working} onClick={close}/>
     </>;
 
-    const actionsOf = row => <>
-        {rowButtons(row, false)}
-        {editable.onRowUpdate != null &&
-            <ActionButton title="Edit" icon={Edit} disabled={active != null}
-                          onClick={() => open(row.id, 'edit', editableOnUpdate)}/>}
-        {rowButtons(row, true)}
-        {editable.onRowDelete != null &&
-            <ActionButton title="Delete" icon={DeleteOutline}
-                          disabled={active != null || editable.isDeletable?.(row) === false}
-                          onClick={() => open(row.id, 'delete')}/>}
-    </>;
+    const ownActions = (row, afterEdit) => rowActions.filter(action => (action.afterEdit === true) === afterEdit)
+        .map(({title: label, icon, onClick}) => ({key: label, label, icon, disabled: active != null, onClick: event => onClick(row, event)}));
+    const actionsOf = row => [
+        ...ownActions(row, false),
+        editable.onRowUpdate != null && {key: 'edit', label: 'Edit', icon: Edit, disabled: active != null,
+            onClick: () => open(row.id, 'edit', editableOnUpdate)},
+        ...ownActions(row, true),
+        editable.onRowDelete != null && {key: 'delete', label: 'Delete', icon: DeleteOutline,
+            disabled: active != null || editable.isDeletable?.(row) === false, onClick: () => open(row.id, 'delete')}
+    ].filter(Boolean);
+
+    // not while a row is edited: its actions are Save and Cancel, the others have none then
+    const rowMenu = useRowMenu((id, field) => {
+        const row = inColumn || active != null ? null : rows.find(item => String(item.id) === id);
+        if (row == null)
+            return null;
+        const column = columns.find(item => item.field === field);
+        // a value drawn by the column itself is no text to copy (an icon, the number of chosen items)
+        const copy = column == null || column.render != null ? null : {title: column.title, text: cellText(column, row)};
+        if (copy == null && actionsOf(row).length === 0)
+            return null;
+        setSelectedId(row.id);
+        return {row, copy};
+    });
 
     // the selected row, if it is on the page
     const selectedRow = !inColumn && active == null ? rows.find(row => row.id === selectedId) : undefined;
 
     const cellActions = row => {
         if (inColumn)
-            return active?.id === row.id ? confirmButtons : actionsOf(row);
+            return active?.id === row.id ? confirmButtons : actionButtons(actionsOf(row));
         return active?.id === row.id ? <div className="row-confirm">{confirmButtons}</div> : null;
     };
 
@@ -643,7 +657,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
             <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: 64, flexShrink: 0, pl: 3, pr: 1, ...TOOLBAR_ICONS,
                 backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 <Typography variant="h6" noWrap sx={{mr: 1}}>{title}</Typography>
-                {selectedRow != null && actionsOf(selectedRow)}
+                {selectedRow != null && actionButtons(actionsOf(selectedRow))}
                 <Box sx={{flexGrow: 1}}/>
                 {searchable && <TextField size="small" variant="standard" placeholder="Search" value={search}
                            onChange={event => setSearch(event.target.value)} sx={{width: 250}}
@@ -726,7 +740,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                 hideFooter={!paging}
                 slotProps={{
                     basePagination: {material: {showFirstButton: true, showLastButton: true}},
-                    row: {draggable}
+                    row: {draggable, ...rowMenu.rowProps}
                 }}
                 sortingMode="server"
                 sortModel={sortModel}
@@ -794,6 +808,8 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                 }}
             />
             </Box>
+            {rowMenu.target != null &&
+                <RowMenu {...rowMenu.menuProps} actions={actionsOf(rowMenu.target.row)} copy={rowMenu.target.copy}/>}
         </Box>
     );
 }
