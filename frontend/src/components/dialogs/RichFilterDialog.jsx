@@ -145,7 +145,7 @@ const DialogTitleGrid = (props => {
 });
 
 const TopPaddedGridItem = styled(Grid)(({theme}) => ({
-    padding: theme.spacing(1)
+    padding: theme.spacing(0, 1)
 }));
 
 const DialogContent = MuiDialogContent;
