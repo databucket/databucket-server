@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Box, Button, Checkbox, ListItemIcon, ListItemText, MenuItem, Popover, Select, TextField} from '@mui/material';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
+import {DateTimePicker} from '@mui/x-date-pickers/DateTimePicker';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterMoment} from '@mui/x-date-pickers/AdapterMoment';
 import moment from 'moment';
@@ -28,7 +29,21 @@ export const parseNumberFilter = value => {
 };
 const numberFilter = (operator, number) => number === '' ? '' : (operator === '=' ? number : operator + number);
 
-// a date range {from, to} (yyyy-MM-dd, both days included); the rules compare dates in this format (LogicSql)
+// A date range {from, to}, both included. Days (yyyy-MM-dd) of a date column: they are stored without a time zone.
+// Days with the time (yyyy-MM-dd HH:mm) of a datetime column: in the time zone of the browser, as the table shows them.
+// The rules compare dates in the format of an ISO text (LogicSql).
+const DAY = 'YYYY-MM-DD';
+const MINUTE = 'YYYY-MM-DD HH:mm';
+const hasTime = column => column.type === 'datetime';
+
+// a day alone (kept from before the filter had the time) is the whole day
+const toMinute = (text, name) => {
+    const minute = moment(text, MINUTE, true);
+    if (minute.isValid())
+        return minute;
+    const day = moment(text, DAY, true);
+    return name === 'from' ? day : day.endOf('day');
+};
 const startOfDay = day => `${day}T00:00:00.000Z`;
 const nextDay = day => {
     const date = new Date(`${day}T00:00:00Z`);
@@ -49,10 +64,13 @@ export const filterLogic = (tableColumns, values) => {
         const left = {var: column.source};
         const property = column.source.startsWith('$');
         if (isDateColumn(column)) {
+            const time = hasTime(column);
             if (value.from)
-                parts.push({'>=': [left, startOfDay(value.from)]});
+                parts.push({'>=': [left, time ? toMinute(value.from, 'from').toISOString() : startOfDay(value.from)]});
+            // up to the end of the day or of the minute
             if (value.to)
-                parts.push({'<': [left, nextDay(value.to)]});
+                parts.push({'<': [left, time ? toMinute(value.to, 'to').startOf('minute').add(1, 'minute').toISOString()
+                    : nextDay(value.to)]});
         } else if (column.type === 'numeric') {
             if (Array.isArray(value))
                 parts.push({in: [left, property ? value : value.map(v => parseFloat(v))]});
@@ -135,8 +153,6 @@ const NumberFilter = ({value, onChange}) => {
     );
 };
 
-const DAY = 'YYYY-MM-DD';
-
 // the calendar in English as the whole application, with the first day of the week of the browser's language
 // (Monday when the browser doesn't tell it)
 const CALENDAR_LOCALE = 'en-calendar';
@@ -153,40 +169,70 @@ moment.defineLocale(CALENDAR_LOCALE, {parentLocale: 'en', week: {dow: firstDayOf
 // a defined locale becomes the one of all the dates
 moment.locale(appLocale);
 
-const toDay = text => text ? moment(text, DAY, true) : null;
-// a day typed only partly counts as none
-const fromDay = day => day != null && day.isValid() && day.year() >= 1900 ? day.clone().locale('en').format(DAY) : '';
+const isComplete = date => date != null && date.isValid() && date.year() >= 1900;
 
-// from and to (days, both included) in a small window: the data is loaded once, when it closes. The calendar is the one
-// of MUI, in the colours of the theme (the browser's own can't be styled)
-const DateRangeFilter = ({value, onChange}) => {
+// from and to in a small window: days, or with the time for a datetime column; the data is loaded once, when it closes.
+// The calendar is the one of MUI, in the colours of the theme (the browser's own can't be styled)
+const DateRangeFilter = ({value, withTime, onChange}) => {
+    const format = withTime ? MINUTE : DAY;
+    const toDate = (text, name) => !text ? null : withTime ? toMinute(text, name) : moment(text, DAY, true);
+    const toText = date => isComplete(date) ? date.clone().locale('en').format(format) : '';
+
     const [anchor, setAnchor] = useState(null);
-    const [range, setRange] = useState({from: toDay(value?.from), to: toDay(value?.to)});
+    const [range, setRange] = useState({from: toDate(value?.from, 'from'), to: toDate(value?.to, 'to')});
     const color = useCheckColor();
     const shown = value?.from || value?.to ? `${value.from || '…'} – ${value.to || '…'}` : null;
+    const fields = {from: useRef(null), to: useRef(null)};
+    const [cleared, setCleared] = useState(0);
+    const clear = () => {
+        setRange({from: null, to: null});
+        // new fields: also what was typed only partly goes away
+        setCleared(count => count + 1);
+    };
+    // The picker doesn't give a date typed without the time: it is read from the parts of the field, as the whole day (or
+    // hour). Without the day it counts as none.
+    const typedText = name => {
+        const sections = fields[name].current?.getSections?.() ?? [];
+        const part = (type, missing) => (sections.find(section => section.type === type)?.value || missing)?.padStart(2, '0');
+        const [year, month, day] = [part('year'), part('month'), part('day')];
+        if (!year || !month || !day)
+            return '';
+        return toText(moment(`${year}-${month}-${day} ${part('hours', name === 'from' ? '00' : '23')}:`
+            + part('minutes', name === 'from' ? '00' : '59'), MINUTE, true));
+    };
+    const chosenText = name => isComplete(range[name]) ? toText(range[name]) : withTime ? typedText(name) : '';
     const close = () => {
         setAnchor(null);
-        const days = {from: fromDay(range.from), to: fromDay(range.to)};
+        const dates = {from: chosenText('from'), to: chosenText('to')};
         // what was typed only partly isn't left in the fields
-        setRange({from: toDay(days.from), to: toDay(days.to)});
-        if (days.from !== (value?.from ?? '') || days.to !== (value?.to ?? ''))
-            onChange(days.from || days.to ? days : '');
+        setRange({from: toDate(dates.from, 'from'), to: toDate(dates.to, 'to')});
+        if (dates.from !== (value?.from ?? '') || dates.to !== (value?.to ?? ''))
+            onChange(dates.from || dates.to ? dates : '');
     };
+    const Picker = withTime ? DateTimePicker : DatePicker;
     const picker = (label, name) => (
-        <DatePicker label={label} format={DAY} value={range[name]}
-                    onChange={day => setRange(days => ({...days, [name]: day}))}
-                    slotProps={{
-                        // the label in the colour of the frame (see MuiOutlinedInput in Themes)
-                        textField: {size: 'small', fullWidth: true, color: 'secondary', InputLabelProps: {shrink: true}},
-                        // the chosen day in the colour of the checkboxes
-                        day: {
-                            sx: {
-                                '&.Mui-selected, &.Mui-selected:hover, &.Mui-selected:focus': {
-                                    backgroundColor: `${color}.main`, color: `${color}.contrastText`
-                                }
-                            }
+        <Picker key={`${name}-${cleared}`} label={label} format={format} value={range[name]}
+                onChange={date => setRange(dates => ({...dates, [name]: date}))}
+                // a day chosen without the time: the whole day
+                {...(withTime ? {
+                    ampm: false,
+                    referenceDate: name === 'from' ? moment().startOf('day') : moment().endOf('day')
+                } : {})}
+                slotProps={{
+                    field: {unstableFieldRef: fields[name]},
+                    // the label in the colour of the frame (see MuiOutlinedInput in Themes)
+                    textField: {size: 'small', fullWidth: true, color: 'secondary', InputLabelProps: {shrink: true}},
+                    // the chosen day, hour and minute in the colour of the checkboxes
+                    layout: {
+                        sx: {
+                            [['.MuiPickersDay-root', '.MuiMultiSectionDigitalClockSection-item']
+                                .flatMap(item => ['', ':hover', ':focus'].map(state => `& ${item}.Mui-selected${state}`)).join(', ')]: {
+                                backgroundColor: `${color}.main`, color: `${color}.contrastText`
+                            },
+                            '& .MuiDialogActions-root .MuiButton-root': {color: `${color}.main`}
                         }
-                    }}/>
+                    }
+                }}/>
     );
     return (
         <>
@@ -198,12 +244,11 @@ const DateRangeFilter = ({value, onChange}) => {
             <Popover open={anchor != null} anchorEl={anchor} onClose={close}
                      anchorOrigin={{vertical: 'bottom', horizontal: 'left'}}>
                 <LocalizationProvider dateAdapter={AdapterMoment} adapterLocale={CALENDAR_LOCALE}>
-                    <Box sx={{p: 2, display: 'flex', flexDirection: 'column', gap: 2, width: 220}}>
+                    <Box sx={{p: 2, display: 'flex', flexDirection: 'column', gap: 2, width: withTime ? 250 : 220}}>
                         {picker('From', 'from')}
                         {picker('To', 'to')}
                         <Box sx={{display: 'flex', justifyContent: 'space-between'}}>
-                            <Button size="small" color={color} disabled={range.from == null && range.to == null}
-                                    onClick={() => setRange({from: null, to: null})}>Clear</Button>
+                            <Button size="small" color={color} onClick={clear}>Clear</Button>
                             <Button size="small" color={color} variant="contained" onClick={close}>Apply</Button>
                         </Box>
                     </Box>
@@ -256,7 +301,7 @@ export const FilterHeader = ({column, title, value, onChange}) => (
                     : column.type === 'boolean'
                         ? <BooleanFilter value={value} onChange={onChange}/>
                         : isDateColumn(column)
-                            ? <DateRangeFilter value={value} onChange={onChange}/>
+                            ? <DateRangeFilter value={value} withTime={hasTime(column)} onChange={onChange}/>
                             : column.type === 'numeric'
                                 ? <NumberFilter value={value} onChange={onChange}/>
                                 : <TextFilter value={value} onChange={onChange}/>}
