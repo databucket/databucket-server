@@ -4,7 +4,6 @@ import {
     Alert,
     Box,
     Button,
-    Checkbox,
     Chip,
     Dialog,
     DialogActions,
@@ -47,9 +46,6 @@ import {searchLogic} from '../../utils/SearchLogic';
 import {selectCellText} from '../../utils/TableCellSelect';
 import BucketInfoDialog from '../dialogs/BucketInfoDialog';
 import RichFilterDialog from '../dialogs/RichFilterDialog';
-import ArrowUpward from '@mui/icons-material/ArrowUpward';
-import ArrowDownward from '@mui/icons-material/ArrowDownward';
-import SettingsBackupRestore from '@mui/icons-material/SettingsBackupRestore';
 import ImportDataDialog from '../dialogs/ImportDataDialog';
 import GenerateDataDialog from '../dialogs/GenerateDataDialog';
 import {exportCsv} from '../../utils/CsvExport';
@@ -61,6 +57,7 @@ import DataDetailsDialog from '../dialogs/DataDetailsDialog';
 import DataHistoryDialog from '../dialogs/DataHistoryDialog';
 import {copyToClipboard, toMarkdownTable} from '../../utils/MarkdownTable';
 import AccessContext from '../../context/access/AccessContext';
+import ColumnsMenu from './ColumnsMenu';
 import ViewMenuSelector from './ViewMenuSelector';
 import {appBarHeight} from '../common/CustomAppBar';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
@@ -670,14 +667,9 @@ export default function BucketDataGrid() {
 
     const toggleColumn = field => saveLayout(orderedFields, {...visibility, [field]: !visibility[field]});
 
-    const moveColumn = (field, by) => {
-        const order = [...orderedFields];
-        const from = order.indexOf(field);
-        const to = from + by;
-        if (to < 0 || to >= order.length)
-            return;
-        order.splice(from, 1);
-        order.splice(to, 0, field);
+    const moveColumn = (field, position) => {
+        const order = orderedFields.filter(item => item !== field);
+        order.splice(position, 0, field);
         saveLayout(order, visibility);
     };
 
@@ -1400,33 +1392,10 @@ export default function BucketDataGrid() {
                 <Tooltip title="Show columns">
                     <IconButton onClick={event => setColumnsAnchor(event.currentTarget)}><ViewColumn/></IconButton>
                 </Tooltip>
-                <Menu anchorEl={columnsAnchor} open={columnsAnchor != null} onClose={() => setColumnsAnchor(null)}>
-                    <MenuItem disabled style={{opacity: 1, fontWeight: 600, fontSize: 12}}>Add or remove columns</MenuItem>
-                    {orderedFields.map((field, index) => {
-                        const column = tableColumns.find(c => c.field === field);
-                        return (
-                            <MenuItem key={field} dense onClick={() => toggleColumn(field)} sx={{pr: 1}}>
-                                <Checkbox size="small" color={checkboxColor} checked={visibility[field]} sx={{p: 0.5, mr: 1}}/>
-                                <ListItemText primary={column.title} sx={{mr: 2}}/>
-                                <IconButton size="small" disabled={index === 0} title="Move up"
-                                            onClick={event => {
-                                                event.stopPropagation();
-                                                moveColumn(field, -1);
-                                            }}><ArrowUpward fontSize="inherit"/></IconButton>
-                                <IconButton size="small" disabled={index === orderedFields.length - 1} title="Move down"
-                                            onClick={event => {
-                                                event.stopPropagation();
-                                                moveColumn(field, 1);
-                                            }}><ArrowDownward fontSize="inherit"/></IconButton>
-                            </MenuItem>
-                        );
-                    })}
-                    <Divider/>
-                    <MenuItem disabled={layout == null} onClick={resetColumns}>
-                        <ListItemIcon><SettingsBackupRestore fontSize="small"/></ListItemIcon>
-                        Reset columns
-                    </MenuItem>
-                </Menu>
+                <ColumnsMenu anchorEl={columnsAnchor} onClose={() => setColumnsAnchor(null)}
+                             columns={orderedFields.map(field => ({field, shown: visibility[field],
+                                 title: tableColumns.find(column => column.field === field).title}))}
+                             onToggle={toggleColumn} onMove={moveColumn} onReset={layout != null ? resetColumns : null}/>
                 {(exportEnabled || importEnabled || generateEnabled) &&
                     <Tooltip title={[importEnabled && 'Import', exportEnabled && 'Export', generateEnabled && 'Generate']
                         .filter(Boolean).join(' / ')}>
