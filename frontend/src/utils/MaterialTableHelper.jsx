@@ -131,7 +131,11 @@ export const getTableToolbarBackgroundColor = (theme) => {
 // those of the toolbar a little lighter than the text, those in the rows and headers as the text
 const PLAIN_ICON_BUTTON = '.MuiIconButton-root:not(.Mui-disabled):not([class*="MuiIconButton-color"])';
 export const TOOLBAR_ICONS = {[`& > ${PLAIN_ICON_BUTTON}, & > span > ${PLAIN_ICON_BUTTON}`]: {color: 'text.secondary'}};
-export const TABLE_ICONS = {[`& ${PLAIN_ICON_BUTTON}`]: {color: 'text.primary'}};
+export const TABLE_ICONS = {
+    [`& ${PLAIN_ICON_BUTTON}`]: {color: 'text.primary'},
+    // the grid paints a circle behind the sort arrow, in another colour than our header in the light theme
+    '& .MuiDataGrid-columnHeader .MuiDataGrid-sortButton': {backgroundColor: 'transparent'}
+};
 
 export const getTableRowBackgroundColor = (rowData, theme) => {
     if (theme.palette.mode === 'light') {
