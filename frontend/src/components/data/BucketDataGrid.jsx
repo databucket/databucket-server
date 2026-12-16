@@ -510,6 +510,8 @@ export default function BucketDataGrid() {
         if (startedView.current !== key) {
             startedView.current = key;
             setRows([]);
+            // already now, not only when the request starts: "No rows" would show for a moment
+            setLoading(true);
             setRowCount(0);
             setSelection(NO_SELECTION);
             setClickedRowId(null);
@@ -1228,8 +1230,13 @@ export default function BucketDataGrid() {
     // loads the page
     useEffect(() => {
         // just after another bucket the view is still the old bucket's one (set by the effect above)
-        if (activeBucket == null || activeView == null || tableColumns.length === 0 || !viewOfBucket)
+        if (activeBucket == null || activeView == null || !viewOfBucket)
             return;
+        // nothing to load
+        if (tableColumns.length === 0) {
+            setLoading(false);
+            return;
+        }
         let cancelled = false;
         const {pageSize, page} = paginationModel;
         const countKey = `${activeBucket.id}|${JSON.stringify(dataRequest(pageSize, 1).payload.logic)}|${reloadKey}`;
@@ -1462,6 +1469,8 @@ export default function BucketDataGrid() {
                 slots={GRID_ICONS}
                 slotProps={{
                     row: rowMenu.rowProps,
+                    // another bucket or view: the thin bar as for another page, not a table of grey placeholders for a moment
+                    loadingOverlay: {noRowsVariant: 'linear-progress'},
                     // first and last page
                     basePagination: {material: {showFirstButton: true, showLastButton: true}},
                     // the selection of rows and an edited yes / no, as in Settings
