@@ -6,10 +6,12 @@ import {
     DialogContent,
     DialogTitle,
     IconButton,
+    Tab,
     Table,
     TableBody,
     TableCell,
     TableRow,
+    Tabs,
     Tooltip,
     Typography
 } from '@mui/material';
@@ -45,14 +47,7 @@ const CopiedValue = ({value, label}) => {
     );
 };
 
-const Section = ({title, children}) => (
-    <Box sx={{mt: 2}}>
-        <Typography variant="subtitle1" sx={{px: 3, pb: 0.5, fontWeight: 500}}>{title}</Typography>
-        {children}
-    </Box>
-);
-
-const Nothing = ({children}) => <Typography variant="body2" color="text.secondary" sx={{px: 3}}>{children}</Typography>;
+const Nothing = ({children}) => <Typography variant="body2" color="text.secondary" sx={{p: 3}}>{children}</Typography>;
 
 const TAG_COLUMNS = [
     {title: 'Id', field: 'id', type: 'numeric', width: 110, render: tag => <CopiedValue value={tag.id} label="Copy the id"/>},
@@ -68,6 +63,9 @@ const enumValues = items => (items ?? [])
 export default function BucketInfoDialog({bucket, tags}) {
     const {classes, enums} = useContext(AccessContext);
     const [open, setOpen] = useState(false);
+    const [tab, setTab] = useState('bucket');
+    // the next view may be without the tags
+    const shownTab = tab === 'tags' && tags == null ? 'bucket' : tab;
 
     const dataClass = classes?.find(item => item.id === bucket.classId);
     const indexed = bucket.indexedProperties ?? [];
@@ -105,34 +103,35 @@ export default function BucketInfoDialog({bucket, tags}) {
                 <DialogTitle sx={{display: 'flex', alignItems: 'center', gap: 1, cursor: 'move'}}>
                     <StyledIcon iconName={bucket.iconName} iconColor={bucket.iconColor} iconSvg={bucket.iconSvg}/>
                     <span>Bucket info</span>
-                    <Typography component="span" variant="h6" color="text.secondary" noWrap sx={{fontWeight: 400}}>
-                        · {bucket.name}
-                    </Typography>
+                    <Tabs value={shownTab} onChange={(event, value) => setTab(value)} textColor="secondary" indicatorColor="secondary"
+                          sx={{position: 'absolute', left: '50%', transform: 'translateX(-50%)'}}>
+                        <Tab value="bucket" label="Bucket"/>
+                        {tags != null && <Tab value="tags" label="Tags"/>}
+                        <Tab value="properties" label="Properties"/>
+                    </Tabs>
                     <Box sx={{flexGrow: 1}}/>
                     <Tooltip title="Close">
                         <IconButton onClick={() => setOpen(false)} size="small"><Close/></IconButton>
                     </Tooltip>
                 </DialogTitle>
-                <DialogContent dividers sx={{px: 0, py: 2}}>
-                    <Table size="small" aria-label="Bucket" sx={{'& td, & th': {border: 0, py: 0.5}}}>
-                        <TableBody>
-                            {about.map(([name, value]) =>
-                                <TableRow key={name}>
-                                    <TableCell component="th" scope="row" sx={{width: 150, pl: 3, color: 'text.secondary'}}>{name}</TableCell>
-                                    <TableCell sx={{pr: 3}}>{value}</TableCell>
-                                </TableRow>)}
-                        </TableBody>
-                    </Table>
-                    {tags != null &&
-                        <Section title="Tags">
-                            {tags.length > 0 ? <ViewGrid columns={TAG_COLUMNS} data={tags}/>
-                                : <Nothing>No tags for this bucket.</Nothing>}
-                        </Section>}
-                    <Section title="Data properties">
-                        {properties.length > 0 ? <ViewGrid columns={propertyColumns} data={properties} rowId="key" sorting={false}/>
-                            : <Nothing>{dataClass == null ? 'The bucket has no class, which would describe its data.'
-                                : `The class ${dataClass.name} has no properties.`}</Nothing>}
-                    </Section>
+                {/* the same height for every tab */}
+                <DialogContent dividers sx={{height: '42vh', p: 0}}>
+                    {shownTab === 'bucket' &&
+                        <Table size="small" aria-label="Bucket" sx={{my: 2, '& td, & th': {border: 0, py: 0.5}}}>
+                            <TableBody>
+                                {about.map(([name, value]) =>
+                                    <TableRow key={name}>
+                                        <TableCell component="th" scope="row" sx={{width: 150, pl: 3, color: 'text.secondary'}}>{name}</TableCell>
+                                        <TableCell sx={{pr: 3}}>{value}</TableCell>
+                                    </TableRow>)}
+                            </TableBody>
+                        </Table>}
+                    {shownTab === 'tags' && (tags.length > 0 ? <ViewGrid columns={TAG_COLUMNS} data={tags}/>
+                        : <Nothing>No tags for this bucket.</Nothing>)}
+                    {shownTab === 'properties' && (properties.length > 0
+                        ? <ViewGrid columns={propertyColumns} data={properties} rowId="key" sorting={false}/>
+                        : <Nothing>{dataClass == null ? 'The bucket has no class, which would describe its data.'
+                            : `The class ${dataClass.name} has no properties.`}</Nothing>)}
                 </DialogContent>
                 <DialogActions sx={{minHeight: 44}}/>
             </Dialog>

@@ -90,7 +90,7 @@ import {
     getPageSizeOptions,
     getPostOptions,
     getTableHeaderBackgroundColor,
-    getTableToolbarBackgroundColor, TABLE_ICONS, TOOLBAR_ICONS
+    getTableToolbarBackgroundColor, NO_CLICK_FRAME, TABLE_ICONS, TOOLBAR_ICONS
 } from '../../utils/MaterialTableHelper';
 import {getDataByIdUrl, getDataHistoryUrl, getDataUrl} from '../../utils/UrlBuilder';
 import {handleErrors} from '../../utils/FetchHelper';
@@ -1566,8 +1566,7 @@ export default function BucketDataGrid({onSwitchToTable}) {
                         backgroundImage: `linear-gradient(${clickedTint}, ${clickedTint})`,
                         boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}`
                     },
-                    // the row is marked, so a clicked cell needs no frame; the keyboard still shows where it is
-                    '& .MuiDataGrid-cell:not(.MuiDataGrid-cell--editing):focus:not(:focus-visible)': {outline: 'none'},
+                    ...NO_CLICK_FRAME,
                     '& .cell-editable': {cursor: 'text'},
                     '& .cell-editable:hover': {
                         outline: `1px dashed ${alpha(theme.palette.secondary.main, 0.7)}`,

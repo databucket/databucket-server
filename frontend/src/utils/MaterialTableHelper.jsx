@@ -137,6 +137,11 @@ export const TABLE_ICONS = {
     '& .MuiDataGrid-columnHeader .MuiDataGrid-sortButton': {backgroundColor: 'transparent'}
 };
 
+// no frame around a clicked cell, nor around one whose button or checkbox was clicked; the keyboard still shows where it is
+export const NO_CLICK_FRAME = {
+    '& .MuiDataGrid-cell:not(.MuiDataGrid-cell--editing):focus-within:not(:focus-visible):not(:has(:focus-visible))': {outline: 'none'}
+};
+
 export const getTableRowBackgroundColor = (rowData, theme) => {
     if (theme.palette.mode === 'light') {
         return rowData.tableData.id % 2 === 1 ? darken(

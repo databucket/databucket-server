@@ -17,7 +17,7 @@ import {
 import {
     getPageSizeOptionsOnDialog,
     getTableHeaderBackgroundColor,
-    getTableToolbarBackgroundColor, TABLE_ICONS
+    getTableToolbarBackgroundColor, NO_CLICK_FRAME, TABLE_ICONS
 } from '../../utils/MaterialTableHelper';
 import {getLastPageSizeOnDialog, setLastPageSizeOnDialog} from '../../utils/ConfigurationStorage';
 
@@ -158,6 +158,7 @@ export default function SelectGrid({title, columns, data, selectedIds, multiple 
                 getRowClassName={params => params.indexRelativeToCurrentPage % 2 === 1 ? 'row-odd' : 'row-even'}
                 sx={{
                     ...TABLE_ICONS,
+                    ...NO_CLICK_FRAME,
                     flexGrow: 1,
                     minHeight: 0,
                     border: 0,

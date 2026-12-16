@@ -28,7 +28,7 @@ import {getTablePageSize, getTableState, setTablePageSize, setTableState} from '
 import {
     getPageSizeOptions,
     getTableHeaderBackgroundColor,
-    getTableToolbarBackgroundColor, TABLE_ICONS, TOOLBAR_ICONS
+    getTableToolbarBackgroundColor, NO_CLICK_FRAME, TABLE_ICONS, TOOLBAR_ICONS
 } from '../../utils/MaterialTableHelper';
 import {selectCellText} from '../../utils/TableCellSelect';
 
@@ -790,10 +790,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                         backgroundColor: 'inherit', backgroundImage: 'inherit'
                     },
                     ...(!inColumn && CONFIRM_OVER_ROW),
-                    // the row is selected, so a clicked cell needs no frame; the keyboard still shows where it is
-                    ...(!inColumn && {
-                        '& .MuiDataGrid-cell:not(.MuiDataGrid-cell--editing):focus:not(:focus-visible)': {outline: 'none'}
-                    })
+                    ...NO_CLICK_FRAME
                 }}
             />
             </Box>
