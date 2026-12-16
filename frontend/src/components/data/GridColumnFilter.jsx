@@ -1,5 +1,9 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Box, Button, Checkbox, ListItemIcon, ListItemText, MenuItem, Popover, Select, TextField} from '@mui/material';
+import {DatePicker} from '@mui/x-date-pickers/DatePicker';
+import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
+import {AdapterMoment} from '@mui/x-date-pickers/AdapterMoment';
+import moment from 'moment';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
 import {useCheckColor} from '../utils/SettingsGrid';
 import {getUsername} from '../../utils/ConfigurationStorage';
@@ -131,16 +135,59 @@ const NumberFilter = ({value, onChange}) => {
     );
 };
 
-// from and to (days, both included) in a small window: the data is loaded once, when it closes
+const DAY = 'YYYY-MM-DD';
+
+// the calendar in English as the whole application, with the first day of the week of the browser's language
+// (Monday when the browser doesn't tell it)
+const CALENDAR_LOCALE = 'en-calendar';
+const firstDayOfWeek = () => {
+    try {
+        const locale = new Intl.Locale(navigator.language);
+        return (locale.getWeekInfo?.() ?? locale.weekInfo).firstDay % 7;
+    } catch {
+        return 1;
+    }
+};
+const appLocale = moment.locale();
+moment.defineLocale(CALENDAR_LOCALE, {parentLocale: 'en', week: {dow: firstDayOfWeek(), doy: 4}});
+// a defined locale becomes the one of all the dates
+moment.locale(appLocale);
+
+const toDay = text => text ? moment(text, DAY, true) : null;
+// a day typed only partly counts as none
+const fromDay = day => day != null && day.isValid() && day.year() >= 1900 ? day.clone().locale('en').format(DAY) : '';
+
+// from and to (days, both included) in a small window: the data is loaded once, when it closes. The calendar is the one
+// of MUI, in the colours of the theme (the browser's own can't be styled)
 const DateRangeFilter = ({value, onChange}) => {
     const [anchor, setAnchor] = useState(null);
-    const [range, setRange] = useState({from: value?.from ?? '', to: value?.to ?? ''});
+    const [range, setRange] = useState({from: toDay(value?.from), to: toDay(value?.to)});
+    const color = useCheckColor();
     const shown = value?.from || value?.to ? `${value.from || '…'} – ${value.to || '…'}` : null;
     const close = () => {
         setAnchor(null);
-        if (range.from !== (value?.from ?? '') || range.to !== (value?.to ?? ''))
-            onChange(range.from || range.to ? range : '');
+        const days = {from: fromDay(range.from), to: fromDay(range.to)};
+        // what was typed only partly isn't left in the fields
+        setRange({from: toDay(days.from), to: toDay(days.to)});
+        if (days.from !== (value?.from ?? '') || days.to !== (value?.to ?? ''))
+            onChange(days.from || days.to ? days : '');
     };
+    const picker = (label, name) => (
+        <DatePicker label={label} format={DAY} value={range[name]}
+                    onChange={day => setRange(days => ({...days, [name]: day}))}
+                    slotProps={{
+                        // the label in the colour of the frame (see MuiOutlinedInput in Themes)
+                        textField: {size: 'small', fullWidth: true, color: 'secondary', InputLabelProps: {shrink: true}},
+                        // the chosen day in the colour of the checkboxes
+                        day: {
+                            sx: {
+                                '&.Mui-selected, &.Mui-selected:hover, &.Mui-selected:focus': {
+                                    backgroundColor: `${color}.main`, color: `${color}.contrastText`
+                                }
+                            }
+                        }
+                    }}/>
+    );
     return (
         <>
             <Box onClick={event => setAnchor(event.currentTarget)} title={shown ?? 'Date range'}
@@ -150,17 +197,17 @@ const DateRangeFilter = ({value, onChange}) => {
             </Box>
             <Popover open={anchor != null} anchorEl={anchor} onClose={close}
                      anchorOrigin={{vertical: 'bottom', horizontal: 'left'}}>
-                <Box sx={{p: 2, display: 'flex', flexDirection: 'column', gap: 2, width: 220}}>
-                    <TextField label="From" type="date" size="small" value={range.from} InputLabelProps={{shrink: true}}
-                               onChange={event => setRange(current => ({...current, from: event.target.value}))}/>
-                    <TextField label="To" type="date" size="small" value={range.to} InputLabelProps={{shrink: true}}
-                               onChange={event => setRange(current => ({...current, to: event.target.value}))}/>
-                    <Box sx={{display: 'flex', justifyContent: 'space-between'}}>
-                        <Button size="small" disabled={!range.from && !range.to}
-                                onClick={() => setRange({from: '', to: ''})}>Clear</Button>
-                        <Button size="small" variant="contained" onClick={close}>Apply</Button>
+                <LocalizationProvider dateAdapter={AdapterMoment} adapterLocale={CALENDAR_LOCALE}>
+                    <Box sx={{p: 2, display: 'flex', flexDirection: 'column', gap: 2, width: 220}}>
+                        {picker('From', 'from')}
+                        {picker('To', 'to')}
+                        <Box sx={{display: 'flex', justifyContent: 'space-between'}}>
+                            <Button size="small" color={color} disabled={range.from == null && range.to == null}
+                                    onClick={() => setRange({from: null, to: null})}>Clear</Button>
+                            <Button size="small" color={color} variant="contained" onClick={close}>Apply</Button>
+                        </Box>
                     </Box>
-                </Box>
+                </LocalizationProvider>
             </Popover>
         </>
     );
