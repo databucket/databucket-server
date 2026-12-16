@@ -28,7 +28,7 @@ import {getTablePageSize, getTableState, setTablePageSize, setTableState} from '
 import {
     getPageSizeOptions,
     getTableHeaderBackgroundColor,
-    getTableToolbarBackgroundColor, NO_CLICK_FRAME, TABLE_ICONS, TOOLBAR_ICONS
+    getTableToolbarBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS, TOOLBAR_ICONS
 } from '../../utils/MaterialTableHelper';
 import {selectCellText} from '../../utils/TableCellSelect';
 import RowMenu, {useRowMenu} from './RowMenu';
@@ -690,6 +690,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
             </Box>
             <Box sx={{flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column'}} {...dragEvents}>
             <DataGrid
+                {...GRID_SCROLLBARS.props}
                 apiRef={apiRef}
                 rows={rows}
                 columns={[...gridColumns, actionsColumn]}
@@ -804,6 +805,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                         backgroundColor: 'inherit', backgroundImage: 'inherit'
                     },
                     ...(!inColumn && CONFIRM_OVER_ROW),
+                    ...GRID_SCROLLBARS.sx,
                     ...NO_CLICK_FRAME
                 }}
             />

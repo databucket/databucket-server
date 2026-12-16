@@ -142,6 +142,30 @@ export const NO_CLICK_FRAME = {
     '& .MuiDataGrid-cell:not(.MuiDataGrid-cell--editing):focus-within:not(:focus-visible):not(:has(:focus-visible))': {outline: 'none'}
 };
 
+// Firefox with the scrollbars of Windows 11 that hide (they take no room and are thin, hard to hit): CSS can't set their
+// width, so those of the tables are drawn larger, with room kept for them as for usual ones. Spread into a DataGrid
+// (props) and its sx (sx).
+const hidesScrollbars = () => {
+    if (!CSS.supports('-moz-appearance', 'none'))
+        return false;
+    const box = document.createElement('div');
+    box.style.cssText = 'position: absolute; visibility: hidden; width: 100px; height: 100px; overflow: scroll';
+    document.documentElement.appendChild(box);
+    const hides = box.offsetWidth === box.clientWidth;
+    box.remove();
+    return hides;
+};
+const OWN_WIDTH = 12;
+const SCALE = 1.8;
+export const GRID_SCROLLBARS = hidesScrollbars() ? {
+    props: {scrollbarSize: Math.ceil(OWN_WIDTH * SCALE)},
+    sx: {
+        '& .MuiDataGrid-scrollbar': {'--size': `${OWN_WIDTH}px`},
+        '& .MuiDataGrid-scrollbar--vertical': {transform: `scaleX(${SCALE})`, transformOrigin: 'right'},
+        '& .MuiDataGrid-scrollbar--horizontal': {transform: `scaleY(${SCALE})`, transformOrigin: 'bottom'}
+    }
+} : {props: {}, sx: {}};
+
 export const getSettingsTabsColor = (theme) => {
     if (theme.palette.mode === 'light') {
         return theme.palette.text;

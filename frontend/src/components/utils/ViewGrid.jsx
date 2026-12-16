@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {DataGrid} from '@mui/x-data-grid';
 import {Box, useTheme} from '@mui/material';
 import {BooleanCell, cellText, columnWidth, compareRows, rowColor} from './SettingsGrid';
-import {getTableHeaderBackgroundColor, NO_CLICK_FRAME, TABLE_ICONS} from '../../utils/MaterialTableHelper';
+import {getTableHeaderBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS} from '../../utils/MaterialTableHelper';
 import {selectCellText} from '../../utils/TableCellSelect';
 
 // A table that only shows its rows (the details and the history of a data row) in MUI X DataGrid: as high as its rows,
@@ -32,6 +32,7 @@ export default function ViewGrid({columns, data, rowId = 'id', sorting = true, m
     return (
         <Box sx={{display: 'flex', flexDirection: 'column', maxHeight}}>
             <DataGrid
+                {...GRID_SCROLLBARS.props}
                 rows={data}
                 columns={gridColumns}
                 getRowId={row => row[rowId]}
@@ -51,6 +52,7 @@ export default function ViewGrid({columns, data, rowId = 'id', sorting = true, m
                 getRowClassName={params => params.indexRelativeToCurrentPage % 2 === 1 ? 'row-odd' : 'row-even'}
                 sx={{
                     ...TABLE_ICONS,
+                    ...GRID_SCROLLBARS.sx,
                     ...NO_CLICK_FRAME,
                     border: 0,
                     borderRadius: 0,

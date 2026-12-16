@@ -17,7 +17,7 @@ import {
 import {
     getPageSizeOptionsOnDialog,
     getTableHeaderBackgroundColor,
-    getTableToolbarBackgroundColor, NO_CLICK_FRAME, TABLE_ICONS
+    getTableToolbarBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS
 } from '../../utils/MaterialTableHelper';
 import {getLastPageSizeOnDialog, setLastPageSizeOnDialog} from '../../utils/ConfigurationStorage';
 
@@ -120,6 +120,7 @@ export default function SelectGrid({title, columns, data, selectedIds, multiple 
                            }}/>
             </Box>
             <DataGrid
+                {...GRID_SCROLLBARS.props}
                 rows={matching.slice(shownPage * pageSize, (shownPage + 1) * pageSize)}
                 columns={[selectionColumn, ...gridColumns]}
                 density="compact"
@@ -158,6 +159,7 @@ export default function SelectGrid({title, columns, data, selectedIds, multiple 
                 getRowClassName={params => params.indexRelativeToCurrentPage % 2 === 1 ? 'row-odd' : 'row-even'}
                 sx={{
                     ...TABLE_ICONS,
+                    ...GRID_SCROLLBARS.sx,
                     ...NO_CLICK_FRAME,
                     flexGrow: 1,
                     minHeight: 0,

@@ -90,7 +90,7 @@ import {
     getPageSizeOptions,
     getPostOptions,
     getTableHeaderBackgroundColor,
-    getTableToolbarBackgroundColor, NO_CLICK_FRAME, TABLE_ICONS, TOOLBAR_ICONS
+    getTableToolbarBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS, TOOLBAR_ICONS
 } from '../../utils/MaterialTableHelper';
 import {getDataByIdUrl, getDataHistoryUrl, getDataUrl} from '../../utils/UrlBuilder';
 import {handleErrors} from '../../utils/FetchHelper';
@@ -1431,6 +1431,7 @@ export default function BucketDataGrid() {
                                   tags={isFeatureEnabled(FEATURE_AVAILABLE_TAGS, activeView) ? bucketTags : null}/>
             </Box>
             {viewOfBucket && <DataGrid
+                {...GRID_SCROLLBARS.props}
                 key={`${activeBucket.id}-${activeView.id}`}
                 apiRef={apiRef}
                 rows={rows}
@@ -1539,6 +1540,7 @@ export default function BucketDataGrid() {
                         backgroundImage: `linear-gradient(${clickedTint}, ${clickedTint})`,
                         boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}`
                     },
+                    ...GRID_SCROLLBARS.sx,
                     ...NO_CLICK_FRAME,
                     '& .cell-editable': {cursor: 'text'},
                     '& .cell-editable:hover': {
