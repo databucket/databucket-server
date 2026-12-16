@@ -10,10 +10,12 @@ public class AccessTreeBucketPropertyMap extends PropertyMap<Bucket, AccessTreeB
     protected void configure() {
         map().setId(source.getId());
         map().setName(source.getName());
+        map().setDescription(source.getDescription());
         map().setIconName(source.getIconName());
         map().setIconColor(source.getIconColor());
         map().setIconSvg(source.getIconSvg());
         map().setClassId(source.getDataClass().getId());
         map().setHistory(source.isHistory());
+        map().setIndexedProperties(source.getIndexedProperties());
     }
 }

@@ -1,0 +1,141 @@
+import React, {useContext, useState} from 'react';
+import {
+    Box,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
+    IconButton,
+    Table,
+    TableBody,
+    TableCell,
+    TableRow,
+    Tooltip,
+    Typography
+} from '@mui/material';
+import {Check, Close, ContentCopy, InfoOutlined} from '@mui/icons-material';
+import AccessContext from '../../context/access/AccessContext';
+import StyledIcon from '../utils/StyledIcon';
+import ViewGrid from '../utils/ViewGrid';
+import {copyToClipboard} from '../../utils/MarkdownTable';
+
+// What is needed to use the bucket in a test or through the API: its id and class, the tags with their ids and the
+// properties of its class with their paths and allowed values. Only to read; `tags`: null = not shown (the view feature
+// Available tags is off).
+
+const TYPES = {string: 'String', numeric: 'Numeric', datetime: 'Datetime', date: 'Date', time: 'Time', boolean: 'Boolean', select: 'Enum'};
+
+const COPIED_FOR = 1500;
+
+// a value with a button that copies it; the icon says that it is done
+const CopiedValue = ({value, label}) => {
+    const [result, setResult] = useState(null);
+    const copy = () => copyToClipboard(String(value))
+        .then(() => setResult('Copied'), () => setResult('The browser did not allow copying'))
+        .then(() => setTimeout(() => setResult(null), COPIED_FOR));
+    return (
+        <Box component="span" sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5, maxWidth: '100%'}}>
+            <Box component="span" sx={{overflow: 'hidden', textOverflow: 'ellipsis'}}>{value}</Box>
+            <Tooltip title={result ?? label} disableInteractive>
+                <IconButton size="small" aria-label={`${label} ${value}`} onClick={copy} sx={{p: 0.25, color: 'text.secondary'}}>
+                    {result === 'Copied' ? <Check sx={{fontSize: 16}}/> : <ContentCopy sx={{fontSize: 16}}/>}
+                </IconButton>
+            </Tooltip>
+        </Box>
+    );
+};
+
+const Section = ({title, children}) => (
+    <Box sx={{mt: 2}}>
+        <Typography variant="subtitle1" sx={{px: 3, pb: 0.5, fontWeight: 500}}>{title}</Typography>
+        {children}
+    </Box>
+);
+
+const Nothing = ({children}) => <Typography variant="body2" color="text.secondary" sx={{px: 3}}>{children}</Typography>;
+
+const TAG_COLUMNS = [
+    {title: 'Id', field: 'id', type: 'numeric', width: 110, render: tag => <CopiedValue value={tag.id} label="Copy the id"/>},
+    {title: 'Name', field: 'name'},
+    {title: 'Description', field: 'description'}
+];
+
+// "NEW (New order), PAID": the stored values, with their texts where they differ
+const enumValues = items => (items ?? [])
+    .map(item => item.text != null && item.text !== '' && item.text !== item.value ? `${item.value} (${item.text})` : item.value)
+    .join(', ');
+
+export default function BucketInfoDialog({bucket, tags}) {
+    const {classes, enums} = useContext(AccessContext);
+    const [open, setOpen] = useState(false);
+
+    const dataClass = classes?.find(item => item.id === bucket.classId);
+    const indexed = bucket.indexedProperties ?? [];
+    const properties = (dataClass?.configuration ?? []).map((property, index) => ({
+        ...property,
+        key: property.uuid ?? index,
+        typeName: TYPES[property.type] ?? property.type,
+        values: property.enumId != null ? enumValues(enums?.find(item => item.id === property.enumId)?.items) : '',
+        indexed: indexed.some(item => item.path === property.path)
+    }));
+
+    const propertyColumns = [
+        {title: 'Name', field: 'title'},
+        {title: 'Path', field: 'path', minWidth: 180, render: property => <CopiedValue value={property.path} label="Copy the path"/>},
+        {title: 'Type', field: 'typeName', width: 100},
+        {title: 'Values', field: 'values', minWidth: 220, render: property => <span title={property.values}>{property.values}</span>},
+        {title: 'Indexed', field: 'indexed', type: 'boolean'}
+    ];
+
+    const about = [
+        ['Name', <CopiedValue value={bucket.name} label="Copy the name"/>],
+        ['Id', bucket.id],
+        ['Description', bucket.description],
+        ['Class', dataClass != null && (dataClass.description ? `${dataClass.name} – ${dataClass.description}` : dataClass.name)],
+        ['Data history', bucket.history ? 'on' : 'off']
+    ].filter(([, value]) => value != null && value !== '' && value !== false);
+
+    return (
+        <>
+            <Tooltip title="Bucket info">
+                <IconButton onClick={() => setOpen(true)}><InfoOutlined/></IconButton>
+            </Tooltip>
+            {/* without HTTPS the text is copied through a hidden field, which needs the focus the dialog would take back */}
+            <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="md" disableEnforceFocus>
+                <DialogTitle sx={{display: 'flex', alignItems: 'center', gap: 1, cursor: 'move'}}>
+                    <StyledIcon iconName={bucket.iconName} iconColor={bucket.iconColor} iconSvg={bucket.iconSvg}/>
+                    <span>Bucket info</span>
+                    <Typography component="span" variant="h6" color="text.secondary" noWrap sx={{fontWeight: 400}}>
+                        · {bucket.name}
+                    </Typography>
+                    <Box sx={{flexGrow: 1}}/>
+                    <Tooltip title="Close">
+                        <IconButton onClick={() => setOpen(false)} size="small"><Close/></IconButton>
+                    </Tooltip>
+                </DialogTitle>
+                <DialogContent dividers sx={{px: 0, py: 2}}>
+                    <Table size="small" aria-label="Bucket" sx={{'& td, & th': {border: 0, py: 0.5}}}>
+                        <TableBody>
+                            {about.map(([name, value]) =>
+                                <TableRow key={name}>
+                                    <TableCell component="th" scope="row" sx={{width: 150, pl: 3, color: 'text.secondary'}}>{name}</TableCell>
+                                    <TableCell sx={{pr: 3}}>{value}</TableCell>
+                                </TableRow>)}
+                        </TableBody>
+                    </Table>
+                    {tags != null &&
+                        <Section title="Tags">
+                            {tags.length > 0 ? <ViewGrid columns={TAG_COLUMNS} data={tags}/>
+                                : <Nothing>No tags for this bucket.</Nothing>}
+                        </Section>}
+                    <Section title="Data properties">
+                        {properties.length > 0 ? <ViewGrid columns={propertyColumns} data={properties} rowId="key" sorting={false}/>
+                            : <Nothing>{dataClass == null ? 'The bucket has no class, which would describe its data.'
+                                : `The class ${dataClass.name} has no properties.`}</Nothing>}
+                    </Section>
+                </DialogContent>
+                <DialogActions sx={{minHeight: 44}}/>
+            </Dialog>
+        </>
+    );
+}
