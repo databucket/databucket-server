@@ -88,7 +88,7 @@ import {
     getPageSizeOptions,
     getPostOptions,
     getTableHeaderBackgroundColor,
-    getTableToolbarBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS, TOOLBAR_ICONS
+    getTableToolbarBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS, TABLE_TOOLBAR_HEIGHT, TOOLBAR_ICONS
 } from '../../utils/TableHelper';
 import {getDataByIdUrl, getDataHistoryUrl, getDataUrl} from '../../utils/UrlBuilder';
 import {handleErrors} from '../../utils/FetchHelper';
@@ -1338,7 +1338,7 @@ export default function BucketDataGrid() {
 
     return (
         <Box sx={{height: `calc(100vh - ${appBarHeight}px)`, display: 'flex', flexDirection: 'column'}} onKeyDownCapture={onKeyDown}>
-            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: 64, flexShrink: 0, pr: 1, ...TOOLBAR_ICONS,
+            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: TABLE_TOOLBAR_HEIGHT, flexShrink: 0, pr: 1, ...TOOLBAR_ICONS,
                 backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 <Box sx={{flexGrow: 0}}>
                     <ViewMenuSelector views={bucketViews} activeView={activeView} onChange={view => whenLeaving(() => {

@@ -31,6 +31,7 @@ import {useTheme} from '@mui/material/styles';
 import {
     getGetOptions,
     getSettingsTableHeight,
+    TABLE_TOOLBAR_HEIGHT,
     getTableHeaderBackgroundColor
 } from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
@@ -241,7 +242,7 @@ export default function AuditTable(props) {
 
     return (
         <Box sx={{display: 'flex', flexDirection: 'column', height: props.height || getSettingsTableHeight()}}>
-            <Toolbar sx={{gap: 1, alignItems: 'center'}}>
+            <Toolbar variant='dense' sx={{gap: 1, alignItems: 'center', minHeight: TABLE_TOOLBAR_HEIGHT}}>
                 <Typography variant='h6'>{props.title}</Typography>
                 <Box sx={{flex: 1}}/>
                 {facets.retentionDays > 0 &&

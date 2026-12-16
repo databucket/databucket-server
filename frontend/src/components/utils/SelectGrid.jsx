@@ -17,7 +17,7 @@ import {
 import {
     getPageSizeOptionsOnDialog,
     getTableHeaderBackgroundColor,
-    getTableToolbarBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS
+    getTableToolbarBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS, TABLE_TOOLBAR_HEIGHT
 } from '../../utils/TableHelper';
 import {getLastPageSizeOnDialog, setLastPageSizeOnDialog} from '../../utils/ConfigurationStorage';
 
@@ -104,7 +104,7 @@ export default function SelectGrid({title, columns, data, selectedIds, multiple 
 
     return (
         <Box sx={{height: '70vh', display: 'flex', flexDirection: 'column'}}>
-            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: 64, flexShrink: 0, pl: 3, pr: 1,
+            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: TABLE_TOOLBAR_HEIGHT, flexShrink: 0, pl: 3, pr: 1,
                 backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 <Typography variant="h6" noWrap>{title}</Typography>
                 <Box sx={{flexGrow: 1}}/>

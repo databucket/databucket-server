@@ -28,7 +28,7 @@ import {getTablePageSize, getTableState, setTablePageSize, setTableState} from '
 import {
     getPageSizeOptions,
     getTableHeaderBackgroundColor,
-    getTableToolbarBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS, TOOLBAR_ICONS
+    getTableToolbarBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS, TABLE_TOOLBAR_HEIGHT, TOOLBAR_ICONS
 } from '../../utils/TableHelper';
 import {selectCellText} from '../../utils/TableCellSelect';
 import RowMenu, {useRowMenu} from './RowMenu';
@@ -654,7 +654,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
 
     return (
         <Box sx={{height, display: 'flex', flexDirection: 'column'}}>
-            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: 64, flexShrink: 0, pl: 3, pr: 1, ...TOOLBAR_ICONS,
+            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: TABLE_TOOLBAR_HEIGHT, flexShrink: 0, pl: 3, pr: 1, ...TOOLBAR_ICONS,
                 backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 <Typography variant="h6" noWrap sx={{mr: 1}}>{title}</Typography>
                 {selectedRow != null && actionButtons(actionsOf(selectedRow))}

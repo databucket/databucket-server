@@ -119,6 +119,9 @@ export const getTableHeaderBackgroundColor = (theme) => {
     }
 }
 
+// the bar over a table: its title or view, the actions and the search
+export const TABLE_TOOLBAR_HEIGHT = 52;
+
 export const getTableToolbarBackgroundColor = (theme) => {
     if (theme.palette.mode === 'light') {
         return darken(theme.palette.background.default, 0.07);
@@ -247,7 +250,7 @@ export const getDialogTableHeight = (custom) => {
     return `calc(100vh - ${staticElements}px - ${custom}vh)`;
 }
 
-// the whole table (with its toolbar, 64) in its parent
+// the whole table (with its toolbar) in its parent
 export const getListHeight = parentRef => getTableBodyHeight(parentRef, 2);
 
 export const getTableBodyHeight = (parentRef, tableHeadHeight) => {
