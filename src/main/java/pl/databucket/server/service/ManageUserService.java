@@ -31,6 +31,7 @@ import pl.databucket.server.security.TokenProvider;
 import pl.databucket.server.service.mail.MailSenderService;
 
 import jakarta.mail.MessagingException;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -327,17 +328,7 @@ public class ManageUserService {
                 throw new ForbiddenRepetitionException("The temporary password has been send within last 48 hours. Search it in your email inbox.");
         }
 
-        int length = 11;
-        String small_letter = "abcdefghijklmnopqrstuvwxyz";
-        String numbers = "0123456789";
-
-        String finalString = small_letter + numbers;
-        Random random = new Random();
-        char[] password = new char[length];
-        for (int i = 0; i < length; i++)
-            password[i] = finalString.charAt(random.nextInt(finalString.length()));
-
-        String newPassword = new String(password);
+        String newPassword = randomPassword();
 
         mailSenderService.sendNewPassword(user, newPassword, appProperties.getMailFrom());
 
@@ -346,6 +337,18 @@ public class ManageUserService {
         user.setLastSendEmailTempPasswordDate(new Date());
         userRepository.save(user);
         AuditLog.log("auth.temp-password", "id={} name={}", user.getId(), user.getUsername());
+    }
+
+    // without the characters that look alike (0 O, 1 l I), as in ResetPasswordDialog.jsx
+    private static final String PASSWORD_CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    private static final int PASSWORD_LENGTH = 16;
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    static String randomPassword() {
+        StringBuilder password = new StringBuilder(PASSWORD_LENGTH);
+        for (int i = 0; i < PASSWORD_LENGTH; i++)
+            password.append(PASSWORD_CHARACTERS.charAt(RANDOM.nextInt(PASSWORD_CHARACTERS.length())));
+        return password.toString();
     }
 
     private User existingUser(String username) {
