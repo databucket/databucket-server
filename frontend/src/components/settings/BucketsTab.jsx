@@ -12,7 +12,6 @@ import {getBucketMapper} from "../../utils/NullValueMappers";
 import {getClassById} from "../../utils/JsonHelper";
 import ConfirmRemovingDialog from "../utils/ConfirmRemovingDialog";
 import MasterDetail from "../utils/MasterDetail";
-import StyledIcon from "../utils/StyledIcon";
 import IndexedProperties from "../utils/IndexedProperties";
 import {accessTab, BUCKET_COLUMNS, GROUP_COLUMNS, linkedTab} from "../utils/LinkedItems";
 import {toOptions} from "../utils/DetailFields";
@@ -83,8 +82,8 @@ export default function BucketsTab() {
     };
 
     const details = [
-        {title: 'Icon', field: 'icon', edit: ({value, onChange}) => <SelectIconDialog icon={value} onChange={onChange}/>,
-            render: ({icon}) => <StyledIcon iconName={icon.name} iconColor={icon.color} iconSvg={icon.svg}/>},
+        {title: 'Icon', field: 'icon', edit: ({value, onChange, readOnly}) =>
+            <SelectIconDialog icon={value} onChange={onChange} readOnly={readOnly}/>},
         NAME_FIELD,
         DESCRIPTION_FIELD,
         {title: 'Class', field: 'classId', type: 'select', emptyValue: 'none', options: toOptions(classes),

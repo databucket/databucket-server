@@ -11,11 +11,11 @@ import ColumnsContext from "../../context/columns/ColumnsContext";
 import FiltersContext from "../../context/filters/FiltersContext";
 import TeamsContext from "../../context/teams/TeamsContext";
 import {getViewsMapper} from "../../utils/NullValueMappers";
-import {describeViewSort, formatViewSort, getSortableColumns, parseViewSort} from "../../utils/ViewSort";
+import {formatViewSort, getSortableColumns, parseViewSort} from "../../utils/ViewSort";
 import {features} from "../utils/ViewFeatures";
 import MasterDetail from "../utils/MasterDetail";
 import {accessTab, BUCKET_COLUMNS, linkedTab, NAME_COLUMNS} from "../utils/LinkedItems";
-import {toOptions} from "../utils/DetailFields";
+import {inputSx, toOptions} from "../utils/DetailFields";
 import {DESCRIPTION_FIELD, detailsTab, NAME_FIELD} from "../utils/ItemTabs";
 import useItemRequests from "../utils/useItemRequests";
 import useLoaded from "../utils/useLoaded";
@@ -24,15 +24,18 @@ const FIELDS = ['name', 'description', 'columnsId', 'filterId', 'sort', 'feature
 const EMPTY = {name: '', columnsId: null, filterId: null, sort: null, bucketsIds: [], classesIds: [], usersIds: [], teamsIds: [], ...getViewsMapper()};
 const FEATURE_COLUMNS = [{title: 'Name', field: 'name'}];
 
+const NoIcon = () => null;
+
 // the default sort of a view: one of the sortable columns of its columns definition and a direction; none = by id
-const ViewSortEditor = ({value, sortableColumns, onChange}) => {
+const ViewSortEditor = ({value, sortableColumns, onChange, readOnly}) => {
     const parsed = parseViewSort(value);
     const source = parsed?.source ?? '';
     const ord = parsed?.ord ?? 'asc';
     const known = sortableColumns.some(column => column.source === source);
     return (
         <Box sx={{display: 'flex', gap: 1}}>
-            <Select size="small" variant="outlined" value={source} displayEmpty sx={{flex: 1, fontSize: 'inherit'}}
+            <Select size="small" variant="outlined" value={source} displayEmpty readOnly={readOnly} sx={{flex: 1, ...inputSx(readOnly)}}
+                    IconComponent={readOnly ? NoIcon : undefined}
                     SelectDisplayProps={{'aria-label': 'Default sort'}}
                     onChange={event => onChange(formatViewSort(event.target.value, ord))}>
                 <MenuItem value="">By id</MenuItem>
@@ -40,7 +43,8 @@ const ViewSortEditor = ({value, sortableColumns, onChange}) => {
                 {source !== '' && !known && <MenuItem value={source}>{source}</MenuItem>}
                 {sortableColumns.map(column => <MenuItem key={column.source} value={column.source}>{column.title}</MenuItem>)}
             </Select>
-            <Select size="small" variant="outlined" value={ord} disabled={source === ''} sx={{width: 150, fontSize: 'inherit'}}
+            <Select size="small" variant="outlined" value={ord} disabled={source === ''} readOnly={readOnly} sx={{width: 150, ...inputSx(readOnly)}}
+                    IconComponent={readOnly ? NoIcon : undefined}
                     SelectDisplayProps={{'aria-label': 'Direction'}}
                     onChange={event => onChange(formatViewSort(source, event.target.value))}>
                 <MenuItem value="asc">ascending</MenuItem>
@@ -84,9 +88,9 @@ export default function ViewsTab() {
             help: 'The columns definition of the data table.'},
         {title: 'Filter', field: 'filterId', type: 'select', emptyValue: null, options: toOptions(filters),
             help: 'The filter of the data table.'},
-        {title: 'Default sort', field: 'sort', render: view => describeViewSort(view.sort, columnsOf(view)) || 'By id',
-            edit: ({item, value, onChange}) =>
-                <ViewSortEditor value={value} sortableColumns={getSortableColumns(columnsOf(item))} onChange={onChange}/>}
+        {title: 'Default sort', field: 'sort',
+            edit: ({item, value, onChange, readOnly}) =>
+                <ViewSortEditor value={value} readOnly={readOnly} sortableColumns={getSortableColumns(columnsOf(item))} onChange={onChange}/>}
     ];
 
     return (

@@ -2,12 +2,14 @@ import React, {useEffect, useRef} from 'react';
 import {Autocomplete, Box, Checkbox, FormHelperText, TextField, Tooltip, Typography} from '@mui/material';
 import {BooleanCell, useCheckColor} from './SettingsGrid';
 
-// The fields of the chosen item (MasterDetail): name and value, when edited a control in the place of the value.
+// The fields of the chosen item (MasterDetail), each in its control: the same one when only shown (read-only) and when
+// edited, so that nothing moves with Edit. Only what can't be changed here is a text.
 //
 // fields: [{title, field, type, required, min, max, help, editable, ...}]
 //   type: text (default), multiline, number (min), boolean, select (options: [{value, text}], emptyValue: the value of no
-//         choice); help: what it means (under the control, in a tooltip of the name when only shown);
-//   render(item): the value as shown; edit({item, value, onChange, change, error}): a control of its own;
+//         choice); help: what it means (under the control, in a tooltip of the name of a text);
+//   placeholder: an example, when edited; emptyText: what no value means, when only shown;
+//   render(item): the value of a text; edit({item, value, onChange, change, error, readOnly}): a control of its own;
 //   editable = false: only shown; existing: not for a new item.
 
 const isEmptyChoice = ({emptyValue}, value) => value == null || value === '' || (emptyValue !== undefined && String(value) === String(emptyValue));
@@ -56,9 +58,18 @@ export const FieldLines = ({lines}) => (
 
 const when = (at, by) => `${new Date(at).toLocaleString()}${by ? `, ${by}` : ''}`;
 
-const INPUT = {sx: {fontSize: 'inherit'}};
+const INPUT = {fontSize: 'inherit'};
 
-const FieldControl = ({spec, item, error, change, inputRef}) => {
+// a read-only control doesn't answer to the mouse and the focus as one that can be changed
+const READ_ONLY_INPUT = {
+    ...INPUT,
+    '&&& .MuiOutlinedInput-notchedOutline': {borderColor: 'divider', borderWidth: 1}
+};
+
+/** sx of the input of a control of DetailFields, also of its own one (edit). */
+export const inputSx = readOnly => readOnly ? READ_ONLY_INPUT : INPUT;
+
+const FieldControl = ({spec, item, error, change, inputRef, readOnly}) => {
     const color = useCheckColor();
     const {title, field, type, help} = spec;
     const value = item[field];
@@ -67,18 +78,21 @@ const FieldControl = ({spec, item, error, change, inputRef}) => {
 
     if (spec.edit != null)
         return <>
-            {spec.edit({item, value, onChange, change, error})}
+            {spec.edit({item, value, onChange, change, error, readOnly})}
             {helperText != null && <FormHelperText error={error != null} sx={{mx: 1.75}}>{helperText}</FormHelperText>}
         </>;
     if (type === 'boolean')
         return <Box sx={{display: 'flex', alignItems: 'center', minHeight: 40}}>
-            <Checkbox size="small" color={color} checked={value === true} sx={{ml: '-9px'}} inputProps={{'aria-label': title}}
-                      onChange={event => onChange(event.target.checked)}/>
+            {/* a checkbox has no read-only state, a disabled one would be hard to see */}
+            <Checkbox size="small" color={color} checked={value === true} tabIndex={readOnly ? -1 : undefined}
+                      sx={{ml: '-9px', pointerEvents: readOnly ? 'none' : undefined}}
+                      inputProps={{'aria-label': title, 'aria-readonly': readOnly}}
+                      onChange={event => !readOnly && onChange(event.target.checked)}/>
             {help != null && <Typography variant="caption" color="text.secondary">{help}</Typography>}
         </Box>;
     if (type === 'select')
         return <Autocomplete
-            size="small" fullWidth autoHighlight openOnFocus={false}
+            size="small" fullWidth autoHighlight openOnFocus={false} readOnly={readOnly} forcePopupIcon={!readOnly}
             options={spec.options ?? []}
             value={optionOf(spec, value) ?? null}
             getOptionLabel={option => option.text}
@@ -87,13 +101,15 @@ const FieldControl = ({spec, item, error, change, inputRef}) => {
             disableClearable={spec.required === true && !isEmptyChoice(spec, value)}
             onChange={(event, option) => onChange(option != null ? option.value : spec.emptyValue ?? null)}
             renderInput={params => <TextField {...params} error={error != null} helperText={helperText} placeholder="None"
-                                              InputProps={{...params.InputProps, ...INPUT}}
+                                              InputProps={{...params.InputProps, sx: inputSx(readOnly)}}
                                               inputProps={{...params.inputProps, 'aria-label': title}}/>}
         />;
     return <TextField
         fullWidth size="small" variant="outlined" value={value ?? ''} type={type === 'number' ? 'number' : undefined}
         multiline={type === 'multiline'} minRows={type === 'multiline' ? 2 : undefined} inputRef={inputRef}
-        inputProps={{'aria-label': title}} InputProps={INPUT} placeholder={spec.placeholder}
+        inputProps={{'aria-label': title}} InputProps={{sx: inputSx(readOnly), readOnly}}
+        // an example would look like a value
+        placeholder={readOnly ? spec.emptyText ?? '–' : spec.placeholder}
         error={error != null} helperText={helperText}
         onChange={event => onChange(type !== 'number' ? event.target.value
             : event.target.value === '' ? null : Number(event.target.value))}/>;
@@ -105,9 +121,7 @@ const shownValue = (spec, item) => {
     const value = item[spec.field];
     if (spec.type === 'boolean')
         return <BooleanCell value={value}/>;
-    if (spec.type === 'select')
-        return (isEmptyChoice(spec, value) ? null : optionOf(spec, value)?.text) ?? '–';
-    return value != null && value !== '' ? value : spec.emptyText ?? '–';
+    return value != null && value !== '' ? value : '–';
 };
 
 /** The tab with the fields of the item, then who created and changed it, and when. */
@@ -124,11 +138,11 @@ export default function DetailFields({fields, item, editing, original, change, e
     const isNew = editing && original == null;
 
     const lines = fields.filter(({existing}) => !(isNew && existing)).map(spec => {
-        const control = editing && spec.editable !== false;
+        const control = spec.editable !== false;
         return {
             title: spec.title, control, help: control ? null : spec.help,
             value: control
-                ? <FieldControl spec={spec} item={item} error={errors[spec.field]} change={change}
+                ? <FieldControl spec={spec} item={item} error={errors[spec.field]} change={change} readOnly={!editing}
                                 inputRef={spec.field === firstText ? firstInput : undefined}/>
                 : shownValue(spec, item)
         };

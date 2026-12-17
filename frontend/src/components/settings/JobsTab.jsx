@@ -17,7 +17,7 @@ import {getBucketTags} from "../data/BucketDataTableHelper";
 import MasterDetail from "../utils/MasterDetail";
 import JobRules, {countRules, ownProperties, rulesProblem} from "../utils/JobRules";
 import JobExecutions, {StatusIcon} from "../utils/JobExecutions";
-import {toOptions} from "../utils/DetailFields";
+import {inputSx, toOptions} from "../utils/DetailFields";
 import {DESCRIPTION_FIELD, detailsTab, NAME_FIELD, OwnProperties, propertiesCount, useProperties} from "../utils/ItemTabs";
 import useItemRequests from "../utils/useItemRequests";
 import useLoaded from "../utils/useLoaded";
@@ -129,12 +129,12 @@ export default function JobsTab() {
         {title: 'Enabled', field: 'enabled', type: 'boolean', help: 'The cron runs the job. Run and the keyword work also without it.'},
         {
             title: 'Keyword', field: 'keyword', help: 'All the jobs of a keyword can be run at once.',
-            edit: ({value, onChange}) =>
+            edit: ({value, onChange, readOnly}) =>
                 <Autocomplete
-                    fullWidth size="small" freeSolo options={keywordsOf(jobs)} inputValue={value || ''}
+                    readOnly={readOnly} fullWidth size="small" freeSolo options={keywordsOf(jobs)} inputValue={value || ''}
                     onInputChange={(event, text) => event != null && onChange(text)}
-                    renderInput={params => <TextField {...params} placeholder="DEV cleaning"
-                                                      InputProps={{...params.InputProps, sx: {fontSize: 'inherit'}}}
+                    renderInput={params => <TextField {...params} placeholder={readOnly ? '–' : 'DEV cleaning'}
+                                                      InputProps={{...params.InputProps, sx: inputSx(readOnly)}}
                                                       inputProps={{...params.inputProps, 'aria-label': 'Keyword'}}/>}
                 />
         },

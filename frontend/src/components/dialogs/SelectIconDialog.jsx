@@ -233,7 +233,9 @@ function SimpleDialog(props) {
 
 SelectIconDialog.propTypes = {
     icon: PropTypes.object.isRequired,
-    onChange: PropTypes.func
+    onChange: PropTypes.func,
+    // the icon is only shown, in the same place
+    readOnly: PropTypes.bool
 };
 
 const TooltipIconButton = forwardRef((props, ref) =>
@@ -247,6 +249,15 @@ export default function SelectIconDialog(props) {
     function handleClickOpen() {
         setOpen(true);
     }
+
+    if (props.readOnly)
+        return <StyledIconButton
+            component="span"
+            tabIndex={-1}
+            style={{pointerEvents: 'none'}}
+            iconName={icon.name}
+            iconColor={icon.color != null ? icon.color : getButtonColor(theme)}
+            iconSvg={icon.svg}/>;
 
     const handleClose = newIcon => {
         setOpen(false);
