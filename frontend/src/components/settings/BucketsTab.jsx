@@ -149,10 +149,14 @@ export default function BucketsTab() {
         getColumnDescription("20%"),
         getColumnClass(classesLookup ?? {}, 'The class with the properties of the data. The tags, tasks and views of the class are also in the bucket.'),
         getColumnGroups(groups, 'The groups the bucket is shown in.'),
-        {title: 'Protect orphaned data', field: 'protectedData', type: 'boolean'},
-        {title: 'Collect data history', field: 'history', type: 'boolean'},
+        {title: 'Protected',
+            tooltip: 'Everyone but the admins sees and changes only the rows reserved by themselves.',
+            field: 'protectedData', type: 'boolean'},
+        {title: 'History',
+            tooltip: 'Every change of the data rows is kept, with its time and author.',
+            field: 'history', type: 'boolean'},
         // the latest history entries kept for each data row, older ones are removed every night; empty: no limit
-        {title: 'Limit data history',
+        {title: 'History limit',
             tooltip: "The latest history entries kept for each data row; older ones are removed every night (the entry of the creation of the row stays). Empty: no limit.",
             field: 'historyLimit', type: 'numeric', editPlaceholder: 'No limit',
             render: rowData => rowData.historyLimit == null || rowData.historyLimit === '' ? 'No limit' : rowData.historyLimit,
@@ -169,7 +173,9 @@ export default function BucketsTab() {
                                                                  classes={classes != null ? classes : []}
                                                                  onChange={props.onChange}/>},
         // listed on the Overview page also for users without access, who can ask for it
-        {title: 'Visible in Overview', field: 'overviewVisible', type: 'boolean', initialEditValue: true},
+        {title: 'In Overview',
+            tooltip: 'Listed in the Overview also for users without access, who can ask for it there.',
+            field: 'overviewVisible', type: 'boolean', initialEditValue: true},
         ...getAccessColumns(users, roles, teams),
         // getColumnCreatedBy(),
         // getColumnCreatedAt(),

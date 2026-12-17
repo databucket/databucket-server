@@ -128,7 +128,7 @@ export default function UsersTab() {
                 onRefresh={() => fetchUsers()}
                 rowActions={[
                     {
-                        title: 'Reset Password',
+                        title: 'Reset password',
                         icon: ResetPasswordIcon,
                         onClick: user => setResetPasswordDialog({open: true, username: user.username})
                     },
