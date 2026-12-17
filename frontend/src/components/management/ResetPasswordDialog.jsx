@@ -102,7 +102,7 @@ export default function ResetPasswordDialog({open, username, forceChange, onClos
                     sx={{mt: 1}}
                     control={<Checkbox size="small" color={checkColor} checked={changePassword} disabled={done || resetting}
                                        onChange={event => setChangePassword(event.target.checked)}/>}
-                    label="The user has to change it at the next sign-in"
+                    label="Force password change at next sign-in"
                 />
                 {!changePassword &&
                     <Typography variant="caption" component="div" color="text.secondary">
