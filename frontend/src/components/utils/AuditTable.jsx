@@ -32,8 +32,11 @@ import {
     getGetOptions,
     getSettingsTableHeight,
     TABLE_TOOLBAR_HEIGHT,
-    getTableHeaderBackgroundColor
+    getTableHeaderBackgroundColor,
+    getTableToolbarBackgroundColor,
+    TOOLBAR_ICONS
 } from "../../utils/TableHelper";
+import {rowColor} from "./SettingsGrid";
 import {handleErrors} from "../../utils/FetchHelper";
 import {MessageBox} from "./MessageBox";
 
@@ -241,8 +244,11 @@ export default function AuditTable(props) {
     );
 
     return (
-        <Box sx={{display: 'flex', flexDirection: 'column', height: props.height || getSettingsTableHeight()}}>
-            <Toolbar variant='dense' sx={{gap: 1, alignItems: 'center', minHeight: TABLE_TOOLBAR_HEIGHT}}>
+        // the colours as in the grids (SettingsGrid)
+        <Box sx={{display: 'flex', flexDirection: 'column', height: props.height || getSettingsTableHeight(),
+            backgroundColor: 'background.paper'}}>
+            <Toolbar variant='dense' sx={{gap: 1, alignItems: 'center', minHeight: TABLE_TOOLBAR_HEIGHT, ...TOOLBAR_ICONS,
+                backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 <Typography variant='h6'>{props.title}</Typography>
                 <Box sx={{flex: 1}}/>
                 {facets.retentionDays > 0 &&
@@ -276,7 +282,11 @@ export default function AuditTable(props) {
                             <TableCell>Changed</TableCell>
                         </TableRow>
                     </TableHead>
-                    <TableBody>
+                    <TableBody sx={{
+                        '& .MuiTableRow-hover:nth-of-type(odd)': {backgroundColor: rowColor(theme, 0.02)},
+                        '& .MuiTableRow-hover:nth-of-type(even)': {backgroundColor: rowColor(theme, 0.04)},
+                        '& .MuiTableRow-hover:nth-of-type(n):hover': {backgroundColor: rowColor(theme, 0.08)}
+                    }}>
                         {result.events.map(event => (
                             <TableRow key={event.id} hover sx={{cursor: 'pointer'}} onClick={() => setSelected(event)}>
                                 <TableCell sx={{whiteSpace: 'nowrap'}}>{new Date(event.at).toLocaleString()}</TableCell>
