@@ -31,6 +31,7 @@ export default function ClassesTab() {
         <>
             <MasterDetail
                 title="Classes"
+                help="A class describes the data of similar buckets: the properties they have and their types. The properties are then ready to choose in columns, filters and tasks, and a tag, a task or a view given to the class is in all its buckets."
                 itemName="class"
                 tableKey={getProjectTableKey('settings-classes')}
                 data={classes}

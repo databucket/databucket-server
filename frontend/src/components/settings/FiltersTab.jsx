@@ -76,6 +76,7 @@ export default function FiltersTab() {
         <>
             <MasterDetail
                 title="Filters"
+                help="A filter is a saved set of rules that choose data rows. It is used in views and tasks."
                 itemName="filter"
                 tableKey={getProjectTableKey('settings-filters')}
                 data={filters}

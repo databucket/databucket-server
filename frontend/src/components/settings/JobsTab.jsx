@@ -148,6 +148,7 @@ export default function JobsTab() {
         <>
             <MasterDetail
                 title="Jobs"
+                help="A job runs a task on a bucket without anyone clicking: on a schedule (cron), or together with other jobs by a keyword, for example before a test run. It can also be run by hand."
                 itemName="job"
                 tableKey={getProjectTableKey('settings-schedules')}
                 data={jobs}

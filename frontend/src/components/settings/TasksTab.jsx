@@ -96,6 +96,7 @@ export default function TasksTab() {
         <>
             <MasterDetail
                 title="Tasks"
+                help="A task is a saved action on many data rows at once: modify, remove or clear their history. Users run it in the data of a bucket; it can also be run by a job or from the API."
                 itemName="task"
                 tableKey={getProjectTableKey('settings-tasks')}
                 data={tasks}

@@ -113,6 +113,7 @@ export default function BucketsTab() {
                 </Box>}
             <MasterDetail
                 title="Buckets"
+                help="A bucket stores the test data: rows of JSON properties, if needed with the history of their changes. Here you set how it looks, who has access to it and how it works."
                 itemName="bucket"
                 tableKey={getProjectTableKey('settings-buckets')}
                 columns={COLUMNS}

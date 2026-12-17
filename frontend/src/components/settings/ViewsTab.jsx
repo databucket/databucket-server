@@ -97,6 +97,7 @@ export default function ViewsTab() {
         <>
             <MasterDetail
                 title="Views"
+                help="A view is how users see the data of a bucket: its columns, filter, default sort and what can be done with the rows. A bucket needs at least one view to show its data."
                 itemName="view"
                 tableKey={getProjectTableKey('settings-views')}
                 data={views}

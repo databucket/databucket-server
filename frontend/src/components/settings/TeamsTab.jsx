@@ -51,6 +51,7 @@ export default function TeamsTab() {
         <>
             <MasterDetail
                 title="Teams"
+                help="Teams give access to many users at once: a bucket, a group or a view is shared with a team, and everyone in the team can use it."
                 itemName="team"
                 tableKey={getProjectTableKey('settings-teams')}
                 data={teams}

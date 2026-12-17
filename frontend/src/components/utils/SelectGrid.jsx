@@ -22,6 +22,7 @@ import {
     getTableToolbarBackgroundColor, GRID_SCROLLBARS, NO_CLICK_FRAME, TABLE_ICONS, TABLE_TOOLBAR_HEIGHT, TOOLBAR_ICONS
 } from '../../utils/TableHelper';
 import {getLastPageSizeOnDialog, setLastPageSizeOnDialog} from '../../utils/ConfigurationStorage';
+import HelpTip from './HelpTip';
 import RowMenu, {useRowMenu} from './RowMenu';
 
 // The table of the select dialogs (SelectMultiDialog, SelectSingleDialog) and of the lists of MasterDetail in MUI X
@@ -34,7 +35,7 @@ import RowMenu, {useRowMenu} from './RowMenu';
 // For MasterDetail: selectable = false: no boxes, the rows are only shown; onActivate(id): a click, Space or the arrows
 // make a row the current one (activeId); rowActions(row): the menu of the right mouse button; firstIds: the rows that
 // stay over the others; fullPages: 100 rows a page (the most of the free grid), without the bar when they fit on one;
-// title: may be left out; toolbar: more controls of the bar; searchBelow: the search in a line of its own; searchColumns: also what isn't shown;
+// title: may be left out; titleHelp: what the list is for (a question mark next to the title); toolbar: more controls of the bar; searchBelow: the search in a line of its own; searchColumns: also what isn't shown;
 // initialSearch, onSearch: the search kept by the owner.
 
 const SELECTION = '__selection';
@@ -44,7 +45,7 @@ const NO_IDS = [];
 
 export default function SelectGrid({title, columns, data, selectedIds = NO_IDS, multiple = false, onSelect, height = '70vh',
                                        selectable = true, activeId, onActivate, rowActions, firstIds = NO_IDS,
-                                       fullPages = false, toolbar, searchBelow = false, searchColumns, initialSearch = '',
+                                       fullPages = false, titleHelp, toolbar, searchBelow = false, searchColumns, initialSearch = '',
                                        onSearch, emptyText = 'No records to display'}) {
 
     const theme = useTheme();
@@ -160,6 +161,7 @@ export default function SelectGrid({title, columns, data, selectedIds = NO_IDS, 
             <Box sx={{...bar, height: TABLE_TOOLBAR_HEIGHT}}>
                 {title != null && <>
                     <Typography variant="h6" noWrap>{title}</Typography>
+                    {titleHelp != null && <HelpTip label={`About ${title}`} text={titleHelp}/>}
                     <Box sx={{flexGrow: 1}}/>
                 </>}
                 {!searchBelow && searchField}

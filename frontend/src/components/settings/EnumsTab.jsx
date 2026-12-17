@@ -30,6 +30,7 @@ export default function EnumsTab() {
         <>
             <MasterDetail
                 title="Enums"
+                help="An enum is the list of the values a property can have, each with a text or an icon to show. In the data the value is chosen from the list instead of being typed."
                 itemName="enum"
                 tableKey={getProjectTableKey('settings-enums')}
                 data={enums}

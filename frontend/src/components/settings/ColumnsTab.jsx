@@ -50,6 +50,7 @@ export default function ColumnsTab() {
         <>
             <MasterDetail
                 title="Columns"
+                help="A columns definition says which properties the data table shows as columns, in what order, and whether they can be edited, sorted and filtered. Every view needs one."
                 itemName="columns definition"
                 tableKey={getProjectTableKey('settings-columns')}
                 data={columns}

@@ -43,6 +43,7 @@ export default function UsersTab() {
         <>
             <MasterDetail
                 title="Users"
+                help="The users of this project. Here they are assigned to teams, which give them access. Accounts, roles and projects of the users are managed by a SUPER user in Management."
                 itemName="user"
                 nameOf={user => user.username}
                 tableKey={getProjectTableKey('settings-users')}

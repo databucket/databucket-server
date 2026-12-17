@@ -47,6 +47,7 @@ export default function TagsTab() {
         <>
             <MasterDetail
                 title="Tags"
+                help="A tag marks data rows, for example as active, used or to be removed. Rows are then easy to find by their tag, and tasks can set it. Filtering by a tag is faster than by a property."
                 itemName="tag"
                 tableKey={getProjectTableKey('settings-tags')}
                 data={tags}

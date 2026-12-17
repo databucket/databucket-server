@@ -61,6 +61,7 @@ export default function SvgTab() {
         <>
             <MasterDetail
                 title="Icons"
+                help="Your own SVG icons, for buckets and the items of enums, next to the built-in Material icons."
                 itemName="icon"
                 tableKey={getProjectTableKey('settings-svg')}
                 columns={[

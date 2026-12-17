@@ -58,6 +58,7 @@ export default function GroupsTab() {
         <>
             <MasterDetail
                 title="Groups"
+                help="Groups put the buckets in order, for example by environment or application. In the project data a user chooses a group and sees only its buckets."
                 itemName="group"
                 nameOf={nameOf}
                 tableKey={getProjectTableKey('settings-groups')}

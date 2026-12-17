@@ -33,7 +33,7 @@ import {setUnsavedChangesGuard} from '../../utils/UnsavedChanges';
 // a changed draft asks first, also before another page of Settings (UnsavedChanges). While a row of a list in a tab is
 // edited, the draft can't be saved and the other tabs wait: the row would be lost.
 //
-// itemName: of one item, in the texts ("team"); nameOf(item); tableKey: what is kept until the browser tab is closed (the
+// help: what the items are for, under the question mark next to the title; itemName: of one item, in the texts ("team"); nameOf(item); tableKey: what is kept until the browser tab is closed (the
 // chosen item, the tab, the search); data: null while it is loading; emptyItem: a new item; fields: those of the draft that
 // are saved, a name or {field, by(value)} to compare only a part of the value.
 // tabs: [{key, label, count(item), existing: true = not for a new item,
@@ -68,7 +68,7 @@ const sameField = (a, b) => field => {
 
 const itemNameOf = item => item.name;
 
-export default function MasterDetail({title, itemName, nameOf = itemNameOf, tableKey, data, emptyItem, fields, tabs: allTabs, onSave,
+export default function MasterDetail({title, help, itemName, nameOf = itemNameOf, tableKey, data, emptyItem, fields, tabs: allTabs, onSave,
                                          canAdd = true, onDelete, deleteText, ownQuestion = false, onRefresh,
                                          rowActions = NO_ITEMS, toolbarActions = NO_ITEMS, columns = NAME_COLUMNS,
                                          searchColumns = SEARCH_COLUMNS, height = '100vh'}) {
@@ -260,6 +260,7 @@ export default function MasterDetail({title, itemName, nameOf = itemNameOf, tabl
             }}>
                 <SelectGrid
                     title={title}
+                    titleHelp={help}
                     columns={columns}
                     searchColumns={searchColumns}
                     data={data ?? NO_ITEMS}
