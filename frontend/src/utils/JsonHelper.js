@@ -14,14 +14,6 @@ export const isItemChanged = (data1, data2, keys) => {
     return false;
 }
 
-export const getSelectedValues = (data, keys) => {
-    let result = {};
-    for (let key of keys)
-        result[key] = data[key];
-
-    return result;
-}
-
 const validateEmail = (email) => {
     return String(email)
         .toLowerCase()
@@ -164,13 +156,6 @@ export const getIdsStr = (inputIdsArray) => {
         return '';
 }
 
-export const getArrayLengthStr = (inputIdsArray) => {
-    if (inputIdsArray != null && inputIdsArray.length > 0)
-        return `${inputIdsArray.length}`;
-    else
-        return '0';
-}
-
 export const getObjectLengthStr = (inputObject) => {
     if (inputObject != null) {
         const items = JSON.stringify(inputObject).trim().match(/\[{"var":/g);
@@ -271,16 +256,6 @@ export const notifierChangeAdapter = (items, payload) => {
         });
     else
         return items;
-}
-
-export const arraysEquals = (newData, oldData, fieldName) => {
-    const newArray = newData[fieldName];
-    const oldArray = oldData[fieldName];
-
-    if (newArray == null || oldArray == null)
-        return newArray === oldArray;
-    else
-        return JSON.stringify(newArray.sort()) === JSON.stringify(oldArray.sort());
 }
 
 export const uuidV4 = () => {

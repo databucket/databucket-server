@@ -41,7 +41,8 @@ import {setUnsavedChangesGuard} from '../../utils/UnsavedChanges';
 //         render({item, original, editing, change(values), errors, save, cancel})}];
 // onSave(draft, original): original = null for a new one; a promise of the saved item, a rejected one leaves the draft
 // open; canAdd = false: items are only changed; onDelete(item): a promise; deleteText(item): what deleting it means;
-// ownQuestion: onDelete asks itself; rowActions: more actions [{title, icon, onClick(item)}], one may give a promise of
+// ownQuestion: onDelete asks itself; whyNotDelete(item): the reason when it can't be deleted, or null;
+// rowActions: more actions [{title, icon, onClick(item, place)}], place: of the button, to open a menu at it; one may give a promise of
 // an item to choose, inList: true = over the list next to Add, as it makes a new item (Duplicate); toolbarActions: more buttons over the list [{title, icon, onClick}].
 
 const NO_ITEMS = [];
@@ -69,7 +70,7 @@ const sameField = (a, b) => field => {
 const itemNameOf = item => item.name;
 
 export default function MasterDetail({title, help, itemName, nameOf = itemNameOf, tableKey, data, emptyItem, fields, tabs: allTabs, onSave,
-                                         canAdd = true, onDelete, deleteText, ownQuestion = false, onRefresh,
+                                         canAdd = true, onDelete, deleteText, ownQuestion = false, whyNotDelete, onRefresh,
                                          rowActions = NO_ITEMS, toolbarActions = NO_ITEMS, columns = NAME_COLUMNS,
                                          searchColumns = SEARCH_COLUMNS, height = '100vh'}) {
 
@@ -198,7 +199,7 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
 
     const remove = () => run(() => onDelete(chosen), () => setDeleting(false));
 
-    const runAction = (onClick, row) => run(() => Promise.resolve(onClick(row)), result => {
+    const runAction = (onClick, row, place) => run(() => Promise.resolve(onClick(row, place)), result => {
         if (result?.id != null)
             choose(result.id);
     });
@@ -208,11 +209,16 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
             choose(row.id);
             edit(row);
         })},
-        ...rowActions.map(({title: label, icon, inList, onClick}) => ({key: label, label, icon, inList, onClick: () => leave(() => {
-            choose(row.id);
-            runAction(onClick, row);
-        })})),
-        onDelete != null && {key: 'delete', label: 'Delete', icon: DeleteOutline, onClick: () => leave(() => {
+        ...rowActions.map(({title: label, icon, inList, onClick}) => ({key: label, label, icon, inList, onClick: event => {
+            // now: the button is gone once the changes are discarded
+            const place = event.currentTarget.getBoundingClientRect();
+            leave(() => {
+                choose(row.id);
+                runAction(onClick, row, place);
+            });
+        }})),
+        onDelete != null && {key: 'delete', label: 'Delete', icon: DeleteOutline,
+            disabled: whyNotDelete?.(row) != null, tooltip: whyNotDelete?.(row), onClick: () => leave(() => {
             choose(row.id);
             if (ownQuestion)
                 run(() => onDelete(row), () => undefined);
@@ -283,7 +289,7 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
                             <Tooltip key={label} title={chosen != null && !adding ? `${label} "${nameOf(chosen)}"` : label}>
                                 <span>
                                     <IconButton aria-label={label} disabled={chosen == null || adding || working}
-                                                onClick={() => actionsOf(chosen).find(({key}) => key === label).onClick()}><Icon/></IconButton>
+                                                onClick={event => actionsOf(chosen).find(({key}) => key === label).onClick(event)}><Icon/></IconButton>
                                 </span>
                             </Tooltip>)}
                         {onRefresh != null &&

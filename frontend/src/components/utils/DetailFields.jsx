@@ -1,40 +1,48 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Autocomplete, Box, Checkbox, FormHelperText, TextField, Tooltip, Typography} from '@mui/material';
-import {BooleanCell, useCheckColor} from './SettingsGrid';
+import {BooleanCell, toLocalInput, useCheckColor} from './SettingsGrid';
 
 // The fields of the chosen item (MasterDetail), each in its control: the same one when only shown (read-only) and when
 // edited, so that nothing moves with Edit. Only what can't be changed here is a text.
 //
 // fields: [{title, field, type, required, min, max, help, editable, ...}]
 //   type: text (default), multiline, number (min), boolean, select (options: [{value, text}], emptyValue: the value of no
-//         choice); help: what it means (under the control, in a tooltip of the name of a text);
+//         choice; toChoice(value), fromChoice(option value): for a value kept in another way), datetime;
+//   validate(text): what is wrong with it, or null; help: what it means (under the control, in a tooltip of the name of a text);
 //   placeholder: an example, when edited; emptyText: what no value means, when only shown;
 //   render(item): the value of a text; edit({item, value, onChange, change, error, readOnly}): a control of its own;
-//   editable = false: only shown; existing: not for a new item.
+//   editable = false: only shown, 'onAdd': set only in a new item; existing: not for a new item.
 
 const isEmptyChoice = ({emptyValue}, value) => value == null || value === '' || (emptyValue !== undefined && String(value) === String(emptyValue));
 
 const optionOf = ({options}, value) => (options ?? []).find(option => String(option.value) === String(value));
 
+const choiceOf = ({toChoice}, value) => toChoice != null ? toChoice(value) : value;
+
+// 'onAdd': set only in a new item
+const isEditable = ({editable}, isNew) => editable !== false && (editable !== 'onAdd' || isNew);
+
 const errorOf = (spec, item) => {
     const value = item[spec.field];
     if (spec.type === 'select')
-        return spec.required && isEmptyChoice(spec, value) ? 'Required' : null;
+        return spec.required && isEmptyChoice(spec, choiceOf(spec, value)) ? 'Required' : null;
     if (spec.type === 'number')
         return value != null && value !== '' && (!Number.isInteger(value) || value < (spec.min ?? -Infinity))
             ? `A whole number, at least ${spec.min}` : null;
-    if (spec.type === 'boolean' || spec.edit != null)
+    if (spec.type === 'boolean' || spec.type === 'datetime' || spec.edit != null)
         return null;
     const text = value ?? '';
     if (text.trim() === '')
         return spec.required ? 'Required' : null;
     if (spec.min != null && text.length < spec.min)
         return `At least ${spec.min} characters`;
-    return spec.max != null && text.length > spec.max ? `Up to ${spec.max} characters` : null;
+    if (spec.max != null && text.length > spec.max)
+        return `Up to ${spec.max} characters`;
+    return spec.validate?.(text) ?? null;
 };
 
 /** What is wrong with the fields: {field: text}. */
-export const fieldErrors = (fields, item) => Object.fromEntries(fields.filter(({editable}) => editable !== false)
+export const fieldErrors = (fields, item) => Object.fromEntries(fields.filter(spec => isEditable(spec, item.id == null))
     .map(spec => [spec.field, errorOf(spec, item)]).filter(([, error]) => error != null));
 
 /** [{id, name}] as the options of a select. */
@@ -69,6 +77,20 @@ const READ_ONLY_INPUT = {
 /** sx of the input of a control of DetailFields, also of its own one (edit). */
 export const inputSx = readOnly => readOnly ? READ_ONLY_INPUT : INPUT;
 
+// the typed text is kept: a year being typed is a date already. Empty = null.
+const DateTimeInput = ({title, value, onChange, ...props}) => {
+    const [text, setText] = useState(toLocalInput(value));
+    return <TextField fullWidth size="small" type="datetime-local" value={text}
+                      // a year of 4 digits
+                      inputProps={{'aria-label': title, max: '9999-12-31T23:59'}} {...props}
+                      // the icon of the browser's calendar, in the dark theme too
+                      InputProps={{sx: {...inputSx(false), colorScheme: theme => theme.palette.mode}}}
+                      onChange={event => {
+                          setText(event.target.value);
+                          onChange(event.target.value === '' ? null : new Date(event.target.value).toISOString());
+                      }}/>;
+};
+
 const FieldControl = ({spec, item, error, change, inputRef, readOnly}) => {
     const color = useCheckColor();
     const {title, field, type, help} = spec;
@@ -90,22 +112,28 @@ const FieldControl = ({spec, item, error, change, inputRef, readOnly}) => {
                       onChange={event => !readOnly && onChange(event.target.checked)}/>
             {help != null && <Typography variant="caption" color="text.secondary">{help}</Typography>}
         </Box>;
+    if (type === 'datetime' && !readOnly)
+        return <DateTimeInput title={title} value={value} onChange={onChange} helperText={helperText}/>;
     if (type === 'select')
         return <Autocomplete
             size="small" fullWidth autoHighlight openOnFocus={false} readOnly={readOnly} forcePopupIcon={!readOnly}
             options={spec.options ?? []}
-            value={optionOf(spec, value) ?? null}
+            value={optionOf(spec, choiceOf(spec, value)) ?? null}
             getOptionLabel={option => option.text}
             isOptionEqualToValue={(option, chosen) => option.value === chosen.value}
             renderOption={(props, option) => <li {...props} key={option.value}>{option.text}</li>}
-            disableClearable={spec.required === true && !isEmptyChoice(spec, value)}
-            onChange={(event, option) => onChange(option != null ? option.value : spec.emptyValue ?? null)}
+            disableClearable={spec.required === true && !isEmptyChoice(spec, choiceOf(spec, value))}
+            onChange={(event, option) => {
+                const choice = option != null ? option.value : spec.emptyValue ?? null;
+                onChange(spec.fromChoice != null ? spec.fromChoice(choice) : choice);
+            }}
             renderInput={params => <TextField {...params} error={error != null} helperText={helperText} placeholder="None"
                                               InputProps={{...params.InputProps, sx: inputSx(readOnly)}}
                                               inputProps={{...params.inputProps, 'aria-label': title}}/>}
         />;
     return <TextField
-        fullWidth size="small" variant="outlined" value={value ?? ''} type={type === 'number' ? 'number' : undefined}
+        fullWidth size="small" variant="outlined" type={type === 'number' ? 'number' : undefined}
+        value={type === 'datetime' && value ? new Date(value).toLocaleString() : value ?? ''}
         multiline={type === 'multiline'} minRows={type === 'multiline' ? 2 : undefined} inputRef={inputRef}
         inputProps={{'aria-label': title}} InputProps={{sx: inputSx(readOnly), readOnly}}
         // an example would look like a value
@@ -133,12 +161,12 @@ export default function DetailFields({fields, item, editing, original, change, e
             firstInput.current?.focus();
     }, [editing]);
 
-    const firstText = fields.find(({type, edit, editable}) => edit == null && editable !== false
-        && (type == null || type === 'text'))?.field;
     const isNew = editing && original == null;
+    const firstText = fields.find(spec => spec.edit == null && isEditable(spec, isNew)
+        && (spec.type == null || spec.type === 'text'))?.field;
 
     const lines = fields.filter(({existing}) => !(isNew && existing)).map(spec => {
-        const control = spec.editable !== false;
+        const control = isEditable(spec, isNew);
         return {
             title: spec.title, control, help: control ? null : spec.help,
             value: control

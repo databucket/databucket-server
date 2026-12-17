@@ -9,16 +9,19 @@ import {MessageBox} from './MessageBox';
  * The requests of a page of Settings (MasterDetail): save (POST a new item, PUT a changed one), remove, duplicate.
  * A refused one shows why and stays refused for the page, so that the draft isn't closed.
  *
- * path: of the endpoint; fields: those that are sent (as of MasterDetail); getMapper: values for the null ones; onAdded, onEdited(item),
+ * path: of the endpoint; fields: those that are sent (as of MasterDetail); getMapper: values for the null ones;
+ * create(payload): its own request of a new item (rejected with nothing: the user has given it up); onAdded, onEdited(item),
  * onRemoved(id): keep the loaded lists up to date. messageBox goes into the page.
  */
-export default function useItemRequests({path, fields, getMapper = () => ({}), onAdded, onEdited, onRemoved}) {
+export default function useItemRequests({path, fields, getMapper = () => ({}), create, onAdded, onEdited, onRemoved}) {
 
     const [message, setMessage] = useState({open: false, severity: 'error', title: '', message: ''});
 
     const showMessage = (severity, title, text) => setMessage({open: true, severity, title, message: text});
 
     const refused = error => {
+        if (error == null)
+            return Promise.reject();
         const used = typeof error === 'string' && error.includes('already used by items');
         showMessage(used ? 'warning' : 'error', used ? 'Item can not be removed' : 'Error',
             typeof error === 'string' ? error : String(error?.message ?? error));
@@ -29,7 +32,7 @@ export default function useItemRequests({path, fields, getMapper = () => ({}), o
 
     const payloadOf = item => Object.fromEntries(fields.map(field => field.field ?? field).map(field => [field, item[field]]));
 
-    const add = payload => send(path, getPostOptions(payload)).then(result => {
+    const add = payload => (create != null ? create(payload) : send(path, getPostOptions(payload))).then(result => {
         const added = convertNullValuesInObject(result, getMapper());
         onAdded(added);
         return added;

@@ -214,7 +214,7 @@ const NumberEditCell = ({id, field, value, row, hasFocus, column}) => {
 };
 
 // the value of a date and time field: local time, without the seconds
-const toLocalInput = value => {
+export const toLocalInput = value => {
     const date = value != null && value !== '' ? new Date(value) : null;
     return date == null || isNaN(date) ? ''
         : new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -317,8 +317,9 @@ const CustomEditCell = ({id, field, row, value, hasFocus, column, onRowDataChang
 };
 
 // the tooltip lets clicks through: it covers the button of the next row
-export const ActionButton = ({title, icon: Icon, ...props}) => (
-    <Tooltip title={title} disableInteractive>
+// tooltip: instead of the name of the action, e.g. why it can't be used
+export const ActionButton = ({title, tooltip, icon: Icon, ...props}) => (
+    <Tooltip title={tooltip ?? title} disableInteractive>
         <span>
             <IconButton size="small" aria-label={title} {...props}><Icon fontSize="small"/></IconButton>
         </span>

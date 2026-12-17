@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useState, Suspense, lazy} from 'react';
 import {IconButton, Stack, Tabs, Toolbar} from "@mui/material";
 import {Close as CloseIcon} from "@mui/icons-material";
-import {Link, Navigate, Route, Routes, useLocation} from "react-router-dom";
+import {Navigate, Route, Routes, useLocation} from "react-router-dom";
 import {
     getManagementProjectsPath,
     getManagementUsersPath,
@@ -25,6 +25,8 @@ import ProjectsProvider from "../../context/projects/ProjectsProvider";
 import ManageUsersProvider from "../../context/users/ManageUsersProvider";
 import RolesProvider from "../../context/roles/RolesProvider";
 import UserProfile from "../data/UserProfile";
+import LeavingLink from "../utils/LeavingLink";
+import {whenLeaving} from "../../utils/UnsavedChanges";
 import {appBarHeight, CustomAppBar, CustomTabManagement} from "../common/CustomAppBar";
 
 const ProjectsTab = lazy(() => import("./ProjectsTab"));
@@ -54,8 +56,8 @@ export default function _ManagementTabs() {
             fetchProjects();
     }, [logged, fetchProjects]);
 
-    const onChangeProject = projectId => openProject(projectId)
-        .catch(error => setMessageBox({open: true, severity: 'error', title: 'Error', message: error}));
+    const onChangeProject = projectId => whenLeaving(() => openProject(projectId)
+        .catch(error => setMessageBox({open: true, severity: 'error', title: 'Error', message: error})));
 
     const getTabsValue = (pathname) => {
         let value = pathname.split("/").pop();
@@ -70,10 +72,10 @@ export default function _ManagementTabs() {
         return tabName;
     }
 
-    const handleLogout = () => {
+    const handleLogout = () => whenLeaving(() => {
         if (signOut())
             setLogged(hasToken());
-    }
+    });
 
     if (!logged) {
         return <Navigate to="/login" replace />;
@@ -89,7 +91,7 @@ export default function _ManagementTabs() {
                         <IconButton
                             color="inherit"
                             edge="start"
-                            component={Link}
+                            component={LeavingLink}
                             to={getProjectDataPath()}
                             aria-label="Close"
                             size="large">
@@ -105,9 +107,9 @@ export default function _ManagementTabs() {
                         textColor="secondary"
                         indicatorColor="secondary"
                         sx={{flex: 1}}>
-                        <CustomTabManagement label="Projects" value={tabs[0]} component={Link} to={getManagementProjectsPath()}/>
-                        <CustomTabManagement label="Users" value={tabs[1]} component={Link} to={getManagementUsersPath()}/>
-                        <CustomTabManagement label="Audit log" value={tabs[2]} component={Link} to={getManagementAuditPath()}/>
+                        <CustomTabManagement label="Projects" value={tabs[0]} component={LeavingLink} to={getManagementProjectsPath()}/>
+                        <CustomTabManagement label="Users" value={tabs[1]} component={LeavingLink} to={getManagementUsersPath()}/>
+                        <CustomTabManagement label="Audit log" value={tabs[2]} component={LeavingLink} to={getManagementAuditPath()}/>
                     </Tabs>
                     <UserProfile projects={projects} onOpen={fetchProjects} onLogout={handleLogout}
                                  onChangeProject={onChangeProject}/>

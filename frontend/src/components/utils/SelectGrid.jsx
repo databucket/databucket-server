@@ -25,7 +25,7 @@ import {getLastPageSizeOnDialog, setLastPageSizeOnDialog} from '../../utils/Conf
 import HelpTip from './HelpTip';
 import RowMenu, {useRowMenu} from './RowMenu';
 
-// The table of the select dialogs (SelectMultiDialog, SelectSingleDialog) and of the lists of MasterDetail in MUI X
+// The table of the select dialog (SelectSingleDialog) and of the lists of MasterDetail in MUI X
 // DataGrid: the rows are only chosen.
 // The columns are the definitions of the settings tables (see SettingsGrid).
 // selectedIds: the chosen ids; multiple: checkboxes, the one in the header takes all the rows found, also of the other
