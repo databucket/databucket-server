@@ -72,7 +72,7 @@ export default function ColumnsTab() {
                                            onChange={properties => change({configuration: {...item.configuration, properties}})}/>
                     }
                 ]}
-                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, onClick: duplicate}]}
+                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, inList: true, onClick: duplicate}]}
                 onRefresh={() => {
                     fetchColumns();
                     fetchClasses();

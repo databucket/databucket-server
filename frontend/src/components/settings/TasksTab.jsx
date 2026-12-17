@@ -121,7 +121,7 @@ export default function TasksTab() {
                     linkedTab({field: 'classesIds', label: 'Classes', columns: NAME_COLUMNS, data: classes,
                         hint: 'The task is shown in every bucket of these classes.', emptyText: 'No classes chosen.'})
                 ]}
-                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, onClick: duplicate}]}
+                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, inList: true, onClick: duplicate}]}
                 onRefresh={() => [fetchTasks, fetchClasses, fetchFilters, fetchTags, fetchBuckets].forEach(read => read())}
                 onSave={save}
                 onDelete={remove}

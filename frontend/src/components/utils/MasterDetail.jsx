@@ -42,7 +42,7 @@ import {setUnsavedChangesGuard} from '../../utils/UnsavedChanges';
 // onSave(draft, original): original = null for a new one; a promise of the saved item, a rejected one leaves the draft
 // open; canAdd = false: items are only changed; onDelete(item): a promise; deleteText(item): what deleting it means;
 // ownQuestion: onDelete asks itself; rowActions: more actions [{title, icon, onClick(item)}], one may give a promise of
-// an item to choose; toolbarActions: more buttons over the list [{title, icon, onClick}].
+// an item to choose, inList: true = over the list next to Add, as it makes a new item (Duplicate); toolbarActions: more buttons over the list [{title, icon, onClick}].
 
 const NO_ITEMS = [];
 const NO_ERRORS = {};
@@ -208,7 +208,7 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
             choose(row.id);
             edit(row);
         })},
-        ...rowActions.map(({title: label, icon, onClick}) => ({key: label, label, icon, onClick: () => leave(() => {
+        ...rowActions.map(({title: label, icon, inList, onClick}) => ({key: label, label, icon, inList, onClick: () => leave(() => {
             choose(row.id);
             runAction(onClick, row);
         })})),
@@ -245,7 +245,7 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
             </>;
         return <>
             <Typography variant="h6" noWrap sx={{mr: 1}}>{nameOf(chosen)}</Typography>
-            {actionButtons(actionsOf(chosen))}
+            {actionButtons(actionsOf(chosen).filter(({inList}) => !inList).map(({inList, ...action}) => action))}
         </>;
     };
 
@@ -255,7 +255,7 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
         // in a narrow window the list is over the chosen item
         <Box sx={{height, display: 'flex', flexDirection: {xs: 'column', md: 'row'}}}>
             <Box role="region" aria-label={title} sx={{
-                width: {md: 'clamp(260px, 25%, 380px)'}, height: {xs: '40%', md: '100%'}, flexShrink: 0,
+                width: {md: 'clamp(310px, 25%, 380px)'}, height: {xs: '40%', md: '100%'}, flexShrink: 0,
                 borderColor: 'divider', borderStyle: 'solid', borderWidth: {xs: '0 0 1px 0', md: '0 1px 0 0'}
             }}>
                 <SelectGrid
@@ -279,6 +279,13 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
                             <Tooltip title="Add">
                                 <span><IconButton aria-label="Add" disabled={data == null || working} onClick={add}><AddBox/></IconButton></span>
                             </Tooltip>}
+                        {rowActions.filter(({inList}) => inList).map(({title: label, icon: Icon}) =>
+                            <Tooltip key={label} title={chosen != null && !adding ? `${label} "${nameOf(chosen)}"` : label}>
+                                <span>
+                                    <IconButton aria-label={label} disabled={chosen == null || adding || working}
+                                                onClick={() => actionsOf(chosen).find(({key}) => key === label).onClick()}><Icon/></IconButton>
+                                </span>
+                            </Tooltip>)}
                         {onRefresh != null &&
                             <Tooltip title="Refresh">
                                 <IconButton aria-label="Refresh" onClick={onRefresh}><Refresh/></IconButton>

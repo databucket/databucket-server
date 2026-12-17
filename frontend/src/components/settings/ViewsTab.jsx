@@ -113,7 +113,7 @@ export default function ViewsTab() {
                         hint: 'The view is shown in every bucket of these classes.', emptyText: 'No classes chosen.'}),
                     accessTab({users, roles, teams})
                 ]}
-                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, onClick: duplicate}]}
+                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, inList: true, onClick: duplicate}]}
                 onRefresh={() => [fetchViews, fetchColumns, fetchFilters, fetchBuckets, fetchClasses, fetchUsers, fetchTeams]
                     .forEach(read => read())}
                 onSave={save}

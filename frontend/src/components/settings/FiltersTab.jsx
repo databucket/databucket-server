@@ -99,7 +99,7 @@ export default function FiltersTab() {
                                            onChange={properties => change({configuration: {...item.configuration, properties}})}/>
                     }
                 ]}
-                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, onClick: duplicate}]}
+                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, inList: true, onClick: duplicate}]}
                 onRefresh={() => [fetchFilters, fetchClasses, fetchTags, fetchUsers, fetchEnums].forEach(read => read())}
                 onSave={save}
                 onDelete={remove}
