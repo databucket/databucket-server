@@ -337,7 +337,7 @@ export const columnWidth = column => {
     if (column.field === 'description')
         return {flex: 2, minWidth: 180};
     if (column.type === 'boolean')
-        return {width: Math.max(90, 30 + 7.2 * column.title.length)};
+        return {width: Math.max(90, 46 + 7.2 * column.title.length)};
     if (column.field === 'name' || column.field === 'username')
         return {flex: 1.5, minWidth: 150};
     // wide enough for its title and the sort arrow; minWidth of the definition: for its editor

@@ -1,27 +1,9 @@
 import React, {useContext, useEffect, useMemo, useState} from "react";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import {
-    getDeleteOptions,
-    getPostOptions,
-    getPutOptions
-} from "../../utils/TableHelper";
+import {getDeleteOptions, getPostOptions, getPutOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
-import {
-    arraysEquals,
-    convertNullValuesInObject,
-    isItemChanged,
-    validateItem
-} from "../../utils/JsonHelper";
+import {convertNullValuesInObject} from "../../utils/JsonHelper";
 import {MessageBox} from "../utils/MessageBox";
-import {
-    getColumnCreatedAt,
-    getColumnCreatedBy,
-    getColumnDescription,
-    getColumnModifiedAt,
-    getColumnModifiedBy,
-    getColumnName,
-    getColumnUsers
-} from "../utils/StandardColumns";
 import TeamsContext from "../../context/teams/TeamsContext";
 import UsersContext from "../../context/users/UsersContext";
 import RolesContext from "../../context/roles/RolesContext";
@@ -30,28 +12,25 @@ import {getBaseUrl} from "../../utils/UrlBuilder";
 import BucketsContext from "../../context/buckets/BucketsContext";
 import ViewsContext from "../../context/views/ViewsContext";
 import GroupsContext from "../../context/groups/GroupsContext";
-import SettingsGrid from "../utils/SettingsGrid";
+import MasterDetail, {DetailFields, fieldErrors, linkedCount, LinkedItems} from "../utils/MasterDetail";
+import {getUserColumns} from "../dialogs/SelectUsersDialog";
+
+const FIELDS = ['name', 'description', 'usersIds'];
+const DETAILS = [
+    {title: 'Name', field: 'name', required: true, max: 30},
+    {title: 'Description', field: 'description', max: 250, multiline: true}
+];
+const EMPTY_TEAM = getTeamMapper();
 
 export default function TeamsTab() {
 
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const rolesContext = useContext(RolesContext);
-    const {roles, fetchRoles} = rolesContext;
-    const teamContext = useContext(TeamsContext);
-    const {teams, fetchTeams, addTeam, editTeam, removeTeam} = teamContext;
-    const usersContext = useContext(UsersContext);
-    const {users, fetchUsers, notifyUsers} = usersContext;
-    const bucketContext = useContext(BucketsContext);
-    const {notifyBuckets} = bucketContext;
-    const viewsContext = useContext(ViewsContext);
-    const {notifyViews} = viewsContext;
-    const groupsContext = useContext(GroupsContext);
-    const {notifyGroups} = groupsContext;
-    const changeableFields = ['name', 'description', 'usersIds'];
-    const fieldsSpecification = {
-        name: {title: 'Name', check: ['notEmpty', 'min1', 'max30']},
-        description: {title: 'Description', check: ['max250']}
-    };
+    const {roles, fetchRoles} = useContext(RolesContext);
+    const {teams, fetchTeams, addTeam, editTeam, removeTeam} = useContext(TeamsContext);
+    const {users, fetchUsers, notifyUsers} = useContext(UsersContext);
+    const {notifyBuckets} = useContext(BucketsContext);
+    const {notifyViews} = useContext(ViewsContext);
+    const {notifyGroups} = useContext(GroupsContext);
 
     useEffect(() => {
         if (roles == null)
@@ -68,140 +47,72 @@ export default function TeamsTab() {
             fetchUsers();
     }, [users]);
 
-    const columns = useMemo(() => [
-        getColumnName("20%"),
-        getColumnDescription("20%"),
-        getColumnUsers(users, roles),
-        getColumnCreatedBy(),
-        getColumnCreatedAt(),
-        getColumnModifiedBy(),
-        getColumnModifiedAt()
-    ], [users, roles]);
+    const userColumns = useMemo(() => getUserColumns(roles), [roles]);
+
+    // shows why a request was refused; it stays refused for the page (the draft isn't closed)
+    const refused = error => {
+        setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
+        return Promise.reject();
+    };
+
+    const save = ({id, name, description, usersIds}, original) =>
+        fetch(getBaseUrl('teams'), original == null
+            ? getPostOptions({name, description, usersIds}) : getPutOptions({id, name, description, usersIds}))
+            .then(handleErrors)
+            .then(result => {
+                const team = convertNullValuesInObject(result, getTeamMapper());
+                if (original == null)
+                    addTeam(team);
+                else
+                    editTeam(team);
+                notifyUsers('TEAM', team.id, team.usersIds);
+                return team;
+            }, refused);
+
+    const remove = ({id}) => fetch(getBaseUrl(`teams/${id}`), getDeleteOptions())
+        .then(handleErrors)
+        .then(() => {
+            removeTeam(id);
+            notifyUsers('TEAM', id, []);
+            notifyBuckets('TEAM', id, []);
+            notifyGroups('TEAM', id, []);
+            notifyViews('TEAM', id, []);
+        }, refused);
+
+    const tabs = [
+        {
+            key: 'details', label: 'Details',
+            errors: draft => fieldErrors(DETAILS, draft),
+            render: props => <DetailFields fields={DETAILS} {...props}/>
+        },
+        {
+            key: 'users', label: 'Users',
+            count: team => linkedCount(users, team.usersIds),
+            render: ({item, original, editing, change}) =>
+                <LinkedItems columns={userColumns} data={users} ids={item.usersIds} originalIds={original?.usersIds}
+                             editing={editing} onChange={usersIds => change({usersIds})} emptyText="There are no users in this team."/>
+        }
+    ];
 
     return (
-        <div>
-            <SettingsGrid
-                title='Teams'
+        <>
+            <MasterDetail
+                title="Teams"
+                itemName="team"
                 tableKey={getProjectTableKey('settings-teams')}
-                columns={columns}
                 data={teams}
-                height='100vh'
-                onRefresh={() => fetchTeams()}
-                editable={{
-                    onRowAdd: newData =>
-                        new Promise((resolve, reject) => {
-                            let message = validateItem(newData, fieldsSpecification);
-                            if (message != null) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'warning',
-                                    title: 'Item is not valid',
-                                    message: message
-                                });
-                                reject();
-                                return;
-                            }
-
-                            fetch(getBaseUrl('teams'), getPostOptions(newData))
-                                .then(handleErrors)
-                                .catch(error => {
-                                    reject();
-                                    setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                                })
-                                .then((team) => {
-                                    if (team != null) {
-                                        addTeam(convertNullValuesInObject(team, getTeamMapper()));
-                                        notifyUsers('TEAM', team.id, team['usersIds']);
-                                        resolve();
-                                    }
-                                });
-                        }),
-
-                    onRowUpdate: (newData, oldData) =>
-                        new Promise((resolve, reject) => {
-
-                            if (!isItemChanged(oldData, newData, changeableFields)) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'info',
-                                    title: 'Nothing changed',
-                                    message: ''
-                                });
-                                reject();
-                                return;
-                            }
-
-                            let message = validateItem(newData, fieldsSpecification);
-                            if (message != null) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'error',
-                                    title: 'Item is not valid',
-                                    message: message
-                                });
-                                reject();
-                                return;
-                            }
-
-                            fetch(getBaseUrl('teams'), getPutOptions(newData))
-                                .then(handleErrors)
-                                .catch(error => {
-                                    setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                                    reject();
-                                })
-                                .then((team) => {
-                                    if (team != null) {
-                                        editTeam(convertNullValuesInObject(team, getTeamMapper()));
-                                        if (!arraysEquals(newData, oldData, 'usersIds'))
-                                            notifyUsers('TEAM', team.id, team['usersIds']);
-                                        resolve();
-                                    }
-                                });
-                        }),
-
-                    onRowDelete: oldData =>
-                        new Promise((resolve, reject) => {
-                            setTimeout(() => {
-                                let e = false;
-                                fetch(getBaseUrl(`teams/${oldData.id}`), getDeleteOptions())
-                                    .then(handleErrors)
-                                    .catch(error => {
-                                        e = true;
-                                        if (error.includes('already used by items'))
-                                            setMessageBox({
-                                                open: true,
-                                                severity: 'warning',
-                                                title: 'Item can not be removed',
-                                                message: error
-                                            });
-                                        else
-                                            setMessageBox({
-                                                open: true,
-                                                severity: 'error',
-                                                title: 'Error',
-                                                message: error
-                                            });
-                                        reject();
-                                    })
-                                    .then(() => {
-                                        if (!e) {
-                                            removeTeam(oldData.id);
-                                            notifyUsers('TEAM', oldData.id, []);
-                                            notifyBuckets('TEAM', oldData.id, []);
-                                            notifyGroups('TEAM', oldData.id, []);
-                                            notifyViews('TEAM', oldData.id, []);
-                                            resolve();
-                                        }
-                                    });
-
-                            }, 100);
-                        }),
+                emptyItem={EMPTY_TEAM}
+                fields={FIELDS}
+                tabs={tabs}
+                onRefresh={() => {
+                    fetchTeams();
+                    fetchUsers();
                 }}
+                onSave={save}
+                onDelete={remove}
+                deleteText={() => 'Its users lose the access it gives.'}
             />
-            <MessageBox
-                config={messageBox}
-                onClose={() => setMessageBox({...messageBox, open: false})}
-            />
-        </div>
+            <MessageBox config={messageBox} onClose={() => setMessageBox({...messageBox, open: false})}/>
+        </>
     );
 }

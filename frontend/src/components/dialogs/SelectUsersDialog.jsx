@@ -3,7 +3,6 @@ import PropTypes from 'prop-types';
 import SelectMultiDialog from "../utils/SelectMultiDialog";
 import {getColumnModifiedAt, getColumnModifiedBy} from "../utils/StandardColumns";
 import {getRolesNames} from "../../utils/JsonHelper";
-import SelectRoleLookup from "../lookup/SelectRoleLookup";
 import {getUserIcon} from "../../utils/TableHelper";
 
 SelectUsersDialog.propTypes = {
@@ -13,22 +12,16 @@ SelectUsersDialog.propTypes = {
     onChange: PropTypes.func.isRequired
 }
 
+export const getUserColumns = roles => [
+    {filtering: false, searchable: false, sorting: false, render: user => getUserIcon(user)},
+    {title: 'Name', field: 'username'},
+    {title: 'Role', field: 'rolesIds', sorting: false, render: user => getRolesNames(roles, user.rolesIds)}
+];
+
 export default function SelectUsersDialog(props) {
 
     const columns = [
-        {filtering: false, cellStyle: {width: '1%'}, editable: 'never', searchable: false, sorting: false, render: (rowData) => getUserIcon(rowData)},
-        {title: 'Name', field: 'username', editable: 'onAdd', filtering: true},
-        {
-            title: 'Role', field: 'rolesIds', filtering: false, sorting: false,
-            render: rowData => getRolesNames(props.roles, rowData['rolesIds']),
-            editComponent: props => (
-                <SelectRoleLookup
-                    rowData={props.rowData}
-                    roles={props.roles}
-                    onChange={props.onChange}
-                />
-            )
-        },
+        ...getUserColumns(props.roles),
         getColumnModifiedAt(),
         getColumnModifiedBy()
     ]
