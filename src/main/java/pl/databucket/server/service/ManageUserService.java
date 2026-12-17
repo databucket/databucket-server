@@ -10,10 +10,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.databucket.server.configuration.AppProperties;
 import pl.databucket.server.configuration.Constants;
-import pl.databucket.server.dto.AuthReqDTO;
 import pl.databucket.server.dto.ForgotPasswordReqDTO;
 import pl.databucket.server.dto.ManageUserDtoRequest;
 import pl.databucket.server.dto.ManageUserDtoResponse;
+import pl.databucket.server.dto.ResetPasswordDtoRequest;
 import pl.databucket.server.dto.SignUpDtoRequest;
 import pl.databucket.server.entity.Project;
 import pl.databucket.server.entity.Role;
@@ -304,11 +304,12 @@ public class ManageUserService {
         return toDto(saved);
     }
 
-    public void resetAndSendPassword(AuthReqDTO userDto) {
+    /** Sets the password given by SUPER; the user has to change it at the next sign-in, unless changePassword is false. */
+    public void resetPassword(ResetPasswordDtoRequest userDto) {
         User user = userRepository.findByUsername(userDto.getUsername());
         if (user != null && !user.isDeleted()) {
             user.setPassword(bcryptEncoder.encode(userDto.getPassword()));
-            user.setChangePassword(true);
+            user.setChangePassword(!Boolean.FALSE.equals(userDto.getChangePassword()));
             userRepository.save(user);
             AuditLog.log("user.password-reset", "id={} name={}", user.getId(), user.getUsername());
         } else

@@ -28,7 +28,7 @@ const ROLES = ['SUPER', 'ADMIN', 'MEMBER', 'ROBOT', 'AGENT'];
 
 export default function UsersTab() {
 
-    const [resetPasswordDialog, setResetPasswordDialog] = useState({open: false, username: null});
+    const [resetPasswordDialog, setResetPasswordDialog] = useState({open: false, user: null});
     const [deleteUserDialog, setDeleteUserDialog] = useState({open: false, user: null});
     const [restoreUserDialog, setRestoreUserDialog] = useState({open: false});
     const {users, fetchUsers, addUser, editUser, removeUser} = useContext(ManageUsersContext);
@@ -37,6 +37,9 @@ export default function UsersTab() {
     useLoaded(users, fetchUsers);
     useLoaded(roles, fetchRoles);
     useLoaded(projects, fetchProjects);
+
+    const isUsedByPrograms = user => (roles ?? []).some(({id, name}) =>
+        user?.rolesIds?.includes(id) && (name === 'ROBOT' || name === 'AGENT'));
 
     // the name of a deleted user: restore it? The draft stays until answered.
     const askToRestore = user => new Promise((resolve, reject) => setRestoreUserDialog({
@@ -106,7 +109,7 @@ export default function UsersTab() {
                 ]}
                 rowActions={[{
                     title: 'Reset password', icon: ResetPasswordIcon,
-                    onClick: ({username}) => setResetPasswordDialog({open: true, username})
+                    onClick: async user => setResetPasswordDialog({open: true, user})
                 }]}
                 onRefresh={() => {
                     fetchUsers();
@@ -119,7 +122,9 @@ export default function UsersTab() {
             />
             <ResetPasswordDialog
                 open={resetPasswordDialog.open}
-                username={resetPasswordDialog.username}
+                username={resetPasswordDialog.user?.username}
+                // nobody signs in to the account of a script or an agent to change the password
+                forceChange={!isUsedByPrograms(resetPasswordDialog.user)}
                 onClose={() => setResetPasswordDialog({...resetPasswordDialog, open: false})}
             />
             <DeleteUserDialog

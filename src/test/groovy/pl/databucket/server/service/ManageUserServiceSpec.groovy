@@ -1,6 +1,7 @@
 package pl.databucket.server.service
 
 import pl.databucket.server.dto.ManageUserDtoRequest
+import pl.databucket.server.dto.ResetPasswordDtoRequest
 import pl.databucket.server.entity.Project
 import pl.databucket.server.entity.Role
 import pl.databucket.server.entity.User
@@ -321,6 +322,30 @@ class ManageUserServiceSpec extends Specification {
         reason                          | expired
         "is expired or invalid"         | true
         "belongs to a removed user"     | false
+    }
+
+    // ==================== resetPassword Tests ====================
+
+    @Unroll
+    def "should #result after a reset with changePassword = #changePassword"() {
+        given:
+        User user = new User(username: "robot", changePassword: before)
+        userRepository.findByUsername("robot") >> user
+        setField(manageUserService, "bcryptEncoder", Stub(PasswordEncoder) { encode("new-password") >> "encoded" })
+
+        when:
+        manageUserService.resetPassword(new ResetPasswordDtoRequest("robot", "new-password", changePassword))
+
+        then:
+        1 * userRepository.save(user)
+        user.password == "encoded"
+        user.changePassword == expected
+
+        where:
+        changePassword | before | expected | result
+        null           | false  | true     | "force a change of the password"
+        true           | false  | true     | "force a change of the password"
+        false          | true   | false    | "let the password be used at once"
     }
 
     // ==================== deleteUser Tests ====================
