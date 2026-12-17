@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {
     Alert,
+    Box,
     Button,
     Dialog,
     DialogActions,
@@ -28,6 +29,8 @@ import {AddBox, DeleteOutline, SettingsBackupRestore} from '@mui/icons-material'
 import {getDataUrl} from "../../utils/UrlBuilder";
 import {getPostOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
+import {tableStyle} from "../utils/SettingsGrid";
+import ViewGrid from "../utils/ViewGrid";
 import {
     emptyRow,
     KIND_DATE,
@@ -108,8 +111,6 @@ const valueAt = (row, path) => {
     const value = path.substring(2).split('.').reduce((obj, node) => obj != null ? obj[node] : undefined, row);
     return value == null ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
-
-const cellSx = {py: 0.5, px: 1};
 
 // Generate data (the view's Import feature): random rows made on the server from a generator per property, inserted
 // in one request, all of them or none. The generators are proposed from the view's columns (types, enums, names).
@@ -242,43 +243,43 @@ export default function GenerateDataDialog({open, bucket, columns, tags, onClose
                 {/* the dialog scrolls, not the container: the header stays */}
                 <TableContainer sx={{overflow: 'visible'}}>
                     {/* up to the edge of the dialog's content, over its padding */}
-                    <Table size="small" stickyHeader sx={{
-                        '& .MuiTableCell-stickyHeader': {top: theme => theme.spacing(-2), backgroundColor: 'background.paper'}
-                    }}>
+                    <Table size="small" stickyHeader sx={[tableStyle, {
+                        '& .MuiTableCell-stickyHeader': {top: theme => theme.spacing(-2)}
+                    }]}>
                         <TableHead>
                             <TableRow>
-                                <TableCell sx={{...cellSx, width: 140}}>Property name</TableCell>
-                                <TableCell sx={{...cellSx, width: 170}}>Property path</TableCell>
-                                <TableCell sx={{...cellSx, width: 150}}>Generator</TableCell>
-                                <TableCell sx={cellSx}>Settings</TableCell>
-                                <TableCell sx={{...cellSx, width: 40}}/>
+                                <TableCell sx={{width: 140}}>Property name</TableCell>
+                                <TableCell sx={{width: 170}}>Property path</TableCell>
+                                <TableCell sx={{width: 150}}>Generator</TableCell>
+                                <TableCell>Settings</TableCell>
+                                <TableCell sx={{width: 40}}/>
                             </TableRow>
                         </TableHead>
                         <TableBody>
                             {rows.map((row, index) =>
                                 <TableRow key={index} hover>
-                                    <TableCell sx={cellSx}>
+                                    <TableCell>
                                         {row.title != null
                                             ? row.title
                                             : <Typography variant="body2" color="textSecondary">-</Typography>}
                                     </TableCell>
-                                    <TableCell sx={cellSx}>
+                                    <TableCell>
                                         <TextField size="small" variant="standard" value={row.path} disabled={working} {...cellInput}
                                                    fullWidth inputProps={{'aria-label': 'Property path'}}
                                                    onChange={e => changeRow(index, {...row, path: e.target.value})}/>
                                     </TableCell>
-                                    <TableCell sx={cellSx}>
+                                    <TableCell>
                                         <TextField select size="small" variant="standard" value={row.kind} fullWidth {...cellInput}
                                                    disabled={working} inputProps={{'aria-label': 'Generator'}}
                                                    onChange={e => changeKind(index, e.target.value)}>
                                             {KINDS.map(k => <MenuItem key={k.value} value={k.value}>{k.label}</MenuItem>)}
                                         </TextField>
                                     </TableCell>
-                                    <TableCell sx={cellSx}>
+                                    <TableCell>
                                         <GeneratorInputs row={row} disabled={working}
                                                          onChange={r => changeRow(index, r)}/>
                                     </TableCell>
-                                    <TableCell sx={cellSx} align="right">
+                                    <TableCell align="right">
                                         <Tooltip title="Remove">
                                             <span>
                                                 <IconButton size="small" disabled={working}
@@ -334,29 +335,12 @@ export default function GenerateDataDialog({open, bucket, columns, tags, onClose
                 </RadioGroup>
 
                 {preview != null &&
-                    <TableContainer ref={previewRef} sx={{
-                        mt: 1, maxHeight: 260, border: 1, borderColor: 'divider', borderRadius: 1
-                    }}>
-                        <Table size="small" stickyHeader>
-                            <TableHead>
-                                <TableRow>
-                                    {rows.map((row, i) =>
-                                        <TableCell key={i} sx={{...cellSx, whiteSpace: 'nowrap'}}>
-                                            {row.title ?? row.path}
-                                        </TableCell>)}
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {preview.map((data, r) =>
-                                    <TableRow key={r} hover>
-                                        {rows.map((row, i) =>
-                                            <TableCell key={i} sx={{...cellSx, whiteSpace: 'nowrap'}}>
-                                                {valueAt(data, row.path)}
-                                            </TableCell>)}
-                                    </TableRow>)}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
+                    <Box ref={previewRef} sx={{mt: 1, border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden'}}>
+                        <ViewGrid sorting={false} maxHeight={260}
+                                  columns={rows.map((row, i) => ({title: row.title ?? row.path, field: `value${i}`, minWidth: 150}))}
+                                  data={preview.map((data, id) => ({id,
+                                      ...Object.fromEntries(rows.map((row, i) => [`value${i}`, valueAt(data, row.path)]))}))}/>
+                    </Box>
                 }
                 {working && <LinearProgress sx={{mt: 2}}/>}
                 {error != null && <Alert severity="error" sx={{mt: 2}}>{error}</Alert>}

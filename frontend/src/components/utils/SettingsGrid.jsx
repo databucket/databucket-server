@@ -145,6 +145,24 @@ export const rowColor = (theme, amount) => theme.palette.mode === 'light'
     ? darken(theme.palette.background.default, amount + 0.02)
     : lighten(theme.palette.background.default, amount);
 
+// a plain <Table> (where a grid doesn't fit) in the colours of the grids...
+export const tableColors = theme => ({
+    '& .MuiTableCell-head': {backgroundColor: getTableHeaderBackgroundColor(theme)},
+    '& .MuiTableBody-root .MuiTableRow-root:nth-of-type(odd)': {backgroundColor: rowColor(theme, 0.02)},
+    '& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)': {backgroundColor: rowColor(theme, 0.04)},
+    '& .MuiTableBody-root .MuiTableRow-root:nth-of-type(n):hover': {backgroundColor: rowColor(theme, 0.08)}
+});
+
+// ...and with their heights, paddings, icons and the size of the text (also in the fields)
+export const tableStyle = theme => ({
+    ...tableColors(theme),
+    ...TABLE_ICONS,
+    '& .MuiInputBase-root': {fontSize: 'inherit'},
+    '& .MuiTextField-root': {verticalAlign: 'middle'},
+    '& .MuiTableCell-root': {px: '10px', py: '4px', height: 36},
+    '& .MuiTableHead-root .MuiTableCell-root': {height: 39}
+});
+
 // the text field of an edited row; its name is the title of the column
 const TextEditCell = ({id, field, value, hasFocus, column}) => {
     const apiRef = useGridApiContext();
@@ -323,7 +341,7 @@ export const columnWidth = column => {
     if (column.field === 'name' || column.field === 'username')
         return {flex: 1.5, minWidth: 150};
     // wide enough for its title and the sort arrow; minWidth of the definition: for its editor
-    return {flex: 1, minWidth: Math.max(column.minWidth ?? 110, 30 + 7.2 * column.title.length)};
+    return {flex: column.flex ?? 1, minWidth: Math.max(column.minWidth ?? 110, 30 + 7.2 * column.title.length)};
 };
 
 const headerTitle = column => column.tooltip != null

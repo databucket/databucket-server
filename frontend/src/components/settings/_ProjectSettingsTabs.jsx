@@ -66,7 +66,7 @@ const Container = styled('div')(({theme}) => ({
         height: '100vh',
         display: 'flex',
         flexDirection: 'column',
-        '& > .MuiIconButton-root': {alignSelf: 'flex-start'},
+        '& > .MuiIconButton-root': {alignSelf: 'flex-start', color: theme.palette.text.primary},
         '& > .MuiTabs-root': {flex: 1, minHeight: 0}
     },
 
