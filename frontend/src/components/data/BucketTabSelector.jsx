@@ -7,8 +7,7 @@ import StyledIcon from "../utils/StyledIcon";
 import {CustomTab} from "../common/CustomAppBar";
 
 const StyledTabs = styled(Tabs)(() => ({
-    flex: 1,
-    textTransform: "initial",
+    flex: 1
 }));
 
 export default function BucketTabSelector() {
@@ -99,7 +98,8 @@ export default function BucketTabSelector() {
                            onDragOver={(event) => handleDragOver(event, index)}
                            onDrop={handleDrop}
                            onDragEnd={() => setDrag(null)}
-                           sx={{opacity: drag?.from === index ? 0.5 : undefined, ...dropMarker(index)}}
+                           // the name as it was written: MUI shows the text of a tab in capital letters
+                           sx={{textTransform: 'none', opacity: drag?.from === index ? 0.5 : undefined, ...dropMarker(index)}}
                            onClick={(event) => handleChangedTab(event, bucket)}
                            iconPosition="start"
                            icon={<StyledIcon iconName={bucket.iconName}
