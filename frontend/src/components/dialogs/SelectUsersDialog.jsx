@@ -2,8 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import SelectMultiDialog from "../utils/SelectMultiDialog";
 import {getColumnModifiedAt, getColumnModifiedBy} from "../utils/StandardColumns";
-import {getRolesNames} from "../../utils/JsonHelper";
-import {getUserIcon} from "../../utils/TableHelper";
+import {getUserColumns} from "../utils/LinkedItems";
 
 SelectUsersDialog.propTypes = {
     users: PropTypes.array.isRequired,
@@ -11,12 +10,6 @@ SelectUsersDialog.propTypes = {
     rowData: PropTypes.object.isRequired,
     onChange: PropTypes.func.isRequired
 }
-
-export const getUserColumns = roles => [
-    {filtering: false, searchable: false, sorting: false, render: user => getUserIcon(user)},
-    {title: 'Name', field: 'username'},
-    {title: 'Role', field: 'rolesIds', sorting: false, render: user => getRolesNames(roles, user.rolesIds)}
-];
 
 export default function SelectUsersDialog(props) {
 

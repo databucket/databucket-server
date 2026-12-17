@@ -11,7 +11,14 @@ PropertiesTable.propTypes = {
     enums: PropTypes.array.isRequired,
     title: PropTypes.string,
     onChange: PropTypes.func.isRequired,
-    parentContentRef: PropTypes.object.isRequired
+    // the height comes from this parent, or is given
+    parentContentRef: PropTypes.object,
+    height: PropTypes.string,
+    readOnly: PropTypes.bool,
+    // uuids of the properties in use
+    used: PropTypes.array,
+    // paths of the properties of the class: they would come back
+    ofClass: PropTypes.array
 };
 
 export default function PropertiesTable(props) {
@@ -28,7 +35,7 @@ export default function PropertiesTable(props) {
     };
 
     // This timeout allows to set dialog size before first rendering
-    const [delay, setDelay] = useState(true);
+    const [delay, setDelay] = useState(props.height == null);
     useEffect(() => {
         setTimeout(() => setDelay(false), 1)
     }, []);
@@ -52,10 +59,11 @@ export default function PropertiesTable(props) {
     }
 
     return !delay && (
-        <div>
+        <div style={{height: props.height}}>
             <ListGrid
                 title={props.title}
-                height={getListHeight(props.parentContentRef)}
+                height={props.height ?? getListHeight(props.parentContentRef)}
+                readOnly={props.readOnly}
                 onMoveRow={(from, to) => setData(movedRow(data, from, to))}
                 columns={[
                     {
@@ -161,6 +169,14 @@ export default function PropertiesTable(props) {
                                     severity: 'error',
                                     title: 'The property can not be removed',
                                     message: 'This property is used!'
+                                });
+                                reject();
+                            } else if (props.ofClass != null && props.ofClass.includes(oldData.path)) {
+                                setMessageBox({
+                                    open: true,
+                                    severity: 'error',
+                                    title: 'The property can not be removed',
+                                    message: 'It is a property of the class.'
                                 });
                                 reject();
                             } else {

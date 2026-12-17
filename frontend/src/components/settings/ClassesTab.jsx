@@ -1,198 +1,59 @@
-import React, {useContext, useEffect, useMemo, useState} from "react";
+import React, {useContext} from "react";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import {
-    getDeleteOptions,
-    getPostOptions,
-    getPutOptions
-} from "../../utils/TableHelper";
-import {handleErrors} from "../../utils/FetchHelper";
-import {
-    convertNullValuesInObject,
-    getArrayLengthStr,
-    isItemChanged,
-    validateItem
-} from "../../utils/JsonHelper";
-import {MessageBox} from "../utils/MessageBox";
-import {
-    getColumnCreatedAt,
-    getColumnCreatedBy,
-    getColumnDescription,
-    getColumnModifiedAt,
-    getColumnModifiedBy,
-    getColumnName
-} from "../utils/StandardColumns";
 import ClassesContext from "../../context/classes/ClassesContext";
-import {getClassMapper} from "../../utils/NullValueMappers";
-import EditClassFieldsDialog from "../dialogs/EditClassFieldsDialog";
-import {getBaseUrl} from "../../utils/UrlBuilder";
 import EnumsContext from "../../context/enums/EnumsContext";
-import SettingsGrid from "../utils/SettingsGrid";
+import {getClassMapper} from "../../utils/NullValueMappers";
+import MasterDetail from "../utils/MasterDetail";
+import PropertiesTable from "../utils/PropertiesTable";
+import {DESCRIPTION_FIELD, detailsTab, NAME_FIELD} from "../utils/ItemTabs";
+import useItemRequests from "../utils/useItemRequests";
+import useLoaded from "../utils/useLoaded";
+
+const FIELDS = ['name', 'description', 'configuration'];
+const DETAILS = [NAME_FIELD, DESCRIPTION_FIELD];
+const EMPTY = {name: '', ...getClassMapper()};
+
+const propertyOf = ({title, path, type, enumId, uuid}) => ({title, path, type, enumId, uuid});
 
 export default function ClassesTab() {
 
-    const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const classesContext = useContext(ClassesContext);
-    const {classes, fetchClasses, addClass, editClass, removeClass} = classesContext;
-    const enumsContext = useContext(EnumsContext);
-    const {enums, fetchEnums} = enumsContext;
-    const changeableFields = ['name', 'description', 'configuration'];
-    const fieldsSpecification = {
-        name: {title: 'Name', check: ['notEmpty', 'min1', 'max30']},
-        description: {title: 'Description', check: ['max250']}
-    };
+    const {classes, fetchClasses, addClass, editClass, removeClass} = useContext(ClassesContext);
+    const {enums, fetchEnums} = useContext(EnumsContext);
+    useLoaded(classes, fetchClasses);
+    useLoaded(enums, fetchEnums);
 
-    useEffect(() => {
-        if (enums == null)
-            fetchEnums();
-    }, []);
-
-    useEffect(() => {
-        if (classes == null)
-            fetchClasses();
-    }, [classes]);
-
-    const columns = useMemo(() => [
-        getColumnName("20%"),
-        getColumnDescription("20%"),
-        {
-            title: 'Properties',
-            field: 'configuration',
-            filtering: false,
-            searchable: false,
-            sorting: false,
-            initialEditValue: [],
-            render: rowData => getArrayLengthStr(rowData['configuration']),
-            editComponent: props => (
-                <EditClassFieldsDialog
-                    configuration={props.rowData.configuration != null ? props.rowData.configuration : []}
-                    name={props.rowData.name != null ? props.rowData.name : ''}
-                    description={props.rowData.description != null && props.rowData.description.length > 0 ? "(" + props.rowData.description + ")" : ''}
-                    onChange={props.onChange}
-                />
-            )
-        },
-        getColumnCreatedBy(),
-        getColumnCreatedAt(),
-        getColumnModifiedBy(),
-        getColumnModifiedAt()
-    ], []);
+    const {save, remove, messageBox} = useItemRequests({
+        path: 'classes', fields: FIELDS, getMapper: getClassMapper,
+        onAdded: addClass, onEdited: editClass, onRemoved: removeClass
+    });
 
     return (
-        <div>
-            <SettingsGrid
-                title='Classes'
+        <>
+            <MasterDetail
+                title="Classes"
+                itemName="class"
                 tableKey={getProjectTableKey('settings-classes')}
-                columns={columns}
                 data={classes}
-                height='100vh'
-                onRefresh={() => fetchClasses()}
-                editable={{
-                    onRowAdd: newData =>
-                        new Promise((resolve, reject) => {
-                            let message = validateItem(newData, fieldsSpecification);
-                            if (message != null) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'warning',
-                                    title: 'Item is not valid',
-                                    message: message
-                                });
-                                reject();
-                                return;
-                            }
-
-                            fetch(getBaseUrl('classes'), getPostOptions(newData))
-                                .then(handleErrors)
-                                .catch(error => {
-                                    reject();
-                                    setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                                })
-                                .then((dataClass) => {
-                                    if (dataClass != null) {
-                                        addClass(convertNullValuesInObject(dataClass, getClassMapper()));
-                                        resolve();
-                                    }
-                                });
-                        }),
-
-                    onRowUpdate: (newData, oldData) =>
-                        new Promise((resolve, reject) => {
-                            if (!isItemChanged(oldData, newData, changeableFields)) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'info',
-                                    title: 'Nothing changed',
-                                    message: ''
-                                });
-                                reject();
-                                return;
-                            }
-
-                            let message = validateItem(newData, fieldsSpecification);
-                            if (message != null) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'error',
-                                    title: 'Item is not valid',
-                                    message: message
-                                });
-                                reject();
-                                return;
-                            }
-
-                            fetch(getBaseUrl('classes'), getPutOptions(newData))
-                                .then(handleErrors)
-                                .catch(error => {
-                                    setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                                    reject();
-                                })
-                                .then((dataClass) => {
-                                    if (dataClass != null) {
-                                        editClass(convertNullValuesInObject(dataClass, getClassMapper()));
-                                        resolve();
-                                    }
-                                });
-                        }),
-
-                    onRowDelete: oldData =>
-                        new Promise((resolve, reject) => {
-                            setTimeout(() => {
-                                let e = false;
-                                fetch(getBaseUrl(`classes/${oldData.id}`), getDeleteOptions())
-                                    .then(handleErrors)
-                                    .catch(error => {
-                                        e = true;
-                                        if (error.includes('already used by items'))
-                                            setMessageBox({
-                                                open: true,
-                                                severity: 'warning',
-                                                title: 'Item can not be removed',
-                                                message: error
-                                            });
-                                        else
-                                            setMessageBox({
-                                                open: true,
-                                                severity: 'error',
-                                                title: 'Error',
-                                                message: error
-                                            });
-                                        reject();
-                                    })
-                                    .then(() => {
-                                        if (!e) {
-                                            removeClass(oldData.id);
-                                            resolve();
-                                        }
-                                    });
-
-                            }, 100);
-                        }),
+                emptyItem={EMPTY}
+                fields={FIELDS}
+                tabs={[
+                    detailsTab(DETAILS),
+                    {
+                        key: 'properties', label: 'Properties',
+                        count: item => item.configuration.length,
+                        render: ({item, editing, change}) =>
+                            <PropertiesTable title="" height="100%" readOnly={!editing} data={item.configuration} enums={enums ?? []}
+                                             onChange={properties => change({configuration: properties.map(propertyOf)})}/>
+                    }
+                ]}
+                onRefresh={() => {
+                    fetchClasses();
+                    fetchEnums();
                 }}
+                onSave={save}
+                onDelete={remove}
             />
-            <MessageBox
-                config={messageBox}
-                onClose={() => setMessageBox({...messageBox, open: false})}
-            />
-        </div>
-    )
+            {messageBox}
+        </>
+    );
 }

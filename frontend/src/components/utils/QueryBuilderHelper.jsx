@@ -120,7 +120,13 @@ export const renderBuilder = (props) => (
     </StyledBuilder>
 );
 
-export const createConfig = (propFields, tags, users, enums, currentTheme) => {
+// the rules are only shown
+const READ_ONLY = {
+    immutableGroupsMode: true, immutableFieldsMode: true, immutableOpsMode: true, immutableValuesMode: true,
+    canReorder: false, canRegroup: false
+};
+
+export const createConfig = (propFields, tags, users, enums, currentTheme, readOnly = false) => {
     let fields = {};
 
     if (propFields != null && propFields.length > 0)
@@ -150,7 +156,8 @@ export const createConfig = (propFields, tags, users, enums, currentTheme) => {
         fields: fields,
         settings: {
             ...MuiConfig.settings,
-            theme: {mui: currentTheme}
+            theme: {mui: currentTheme},
+            ...(readOnly ? READ_ONLY : {})
         }
     };
 }
@@ -175,7 +182,7 @@ const buildPropertiesFields = (propFields, enums) => {
         };
 
         if (subfield.type === 'select') {
-            const list = enums.find(e => e.id === field.enumId).items.map(item => ({
+            const list = (enums.find(e => e.id === field.enumId)?.items ?? []).map(item => ({
                 value: item.value,
                 title: item.text
             }));

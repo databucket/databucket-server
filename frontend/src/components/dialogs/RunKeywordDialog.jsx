@@ -14,7 +14,7 @@ import {
 import {getBaseUrl} from "../../utils/UrlBuilder";
 import {getPostOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
-import {STATUS_COLUMN} from "./ScheduleRunsDialog";
+import {STATUS_COLUMN} from "../utils/JobExecutions";
 import ViewGrid from "../utils/ViewGrid";
 
 RunKeywordDialog.propTypes = {

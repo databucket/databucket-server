@@ -17,7 +17,10 @@ ActionPropertiesTable.propTypes = {
     data: PropTypes.array,
     properties: PropTypes.array,
     onChange: PropTypes.func.isRequired,
-    parentContentRef: PropTypes.object.isRequired
+    // the height comes from this parent, or is given
+    parentContentRef: PropTypes.object,
+    height: PropTypes.string,
+    readOnly: PropTypes.bool
 }
 
 export default function ActionPropertiesTable(props) {
@@ -69,7 +72,9 @@ export default function ActionPropertiesTable(props) {
     }
 
     const renderValue = (property, value) => {
-        if (property.type === 'datetime') {
+        if (property == null) {
+            return value != null ? value.toString() : '';
+        } else if (property.type === 'datetime') {
             return moment(value).format('DD.MM.yyyy, HH:mm:ss');
         } else if (property.type === 'date') {
             return moment(value).format('DD.MM.yyyy');
@@ -169,10 +174,11 @@ export default function ActionPropertiesTable(props) {
     }
 
     return (
-        <div>
+        <div style={{height: props.height}}>
             <ListGrid
                 title={'Modify properties:'}
-                height={getListHeight(props.parentContentRef)}
+                height={props.height ?? getListHeight(props.parentContentRef)}
+                readOnly={props.readOnly}
                 onMoveRow={(from, to) => setData(movedRow(data, from, to))}
                 columns={[
                     {

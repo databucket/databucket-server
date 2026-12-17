@@ -1,241 +1,109 @@
-import React, {useContext, useEffect, useMemo, useState} from "react";
+import React, {useContext, useRef, useState} from "react";
+import {Box} from "@mui/material";
+import {ViewStream as DuplicateIcon} from "@mui/icons-material";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import CloneIcon from '@mui/icons-material/ViewStream';
-import {
-    getDeleteOptions,
-    getPostOptions,
-    getPutOptions
-} from "../../utils/TableHelper";
-import {handleErrors} from "../../utils/FetchHelper";
-import {
-    convertNullValuesInObject,
-    getClassById,
-    getObjectLengthStr,
-    isItemChanged,
-    validateItem
-} from "../../utils/JsonHelper";
-import {MessageBox} from "../utils/MessageBox";
-import {
-    getColumnClass,
-    getColumnCreatedAt,
-    getColumnCreatedBy,
-    getColumnDescription,
-    getColumnModifiedAt,
-    getColumnModifiedBy,
-    getColumnName
-} from "../utils/StandardColumns";
-import {getFiltersMapper} from "../../utils/NullValueMappers";
+import {getClassById, getObjectLengthStr} from "../../utils/JsonHelper";
 import FiltersContext from "../../context/filters/FiltersContext";
-import EditFilterRulesDialog from "../dialogs/EditFilterRulesDialog";
 import ClassesContext from "../../context/classes/ClassesContext";
 import TagsContext from "../../context/tags/TagsContext";
 import UsersContext from "../../context/users/UsersContext";
-import {getBaseUrl} from "../../utils/UrlBuilder";
 import EnumsContext from "../../context/enums/EnumsContext";
-import SettingsGrid from "../utils/SettingsGrid";
+import MasterDetail from "../utils/MasterDetail";
+import RulesBuilder, {treeOfLogic, useBuilderConfig} from "../utils/RulesBuilder";
+import {toOptions} from "../utils/DetailFields";
+import {DESCRIPTION_FIELD, detailsTab, NAME_FIELD, OwnProperties, propertiesCount, useProperties} from "../utils/ItemTabs";
+import useItemRequests from "../utils/useItemRequests";
+import useLoaded from "../utils/useLoaded";
+
+// the tree is the same logic as the builder draws it
+const FIELDS = ['name', 'description', 'classId',
+    {field: 'configuration', by: ({properties, logic}) => ({properties: properties ?? [], logic: logic ?? null})}];
+const getMapper = () => ({description: '', configuration: {properties: [], logic: null}, classId: 'none'});
+const EMPTY = {name: '', ...getMapper()};
+
+// the properties in the rules: they can't be removed
+const usedProperties = ({logic}, properties) => {
+    const text = JSON.stringify(logic ?? null);
+    return properties.filter(({path}) => text.includes(`"prop.${path.replaceAll('.', '*')}"`) || text.includes(`"${path}"`))
+        .map(({uuid}) => uuid);
+};
+
+const FilterRules = ({item, dataClass, editing, change, tags, users, enums}) => {
+    // as when the tab was opened: every change of the rules saves the properties with them, and a new list of the same ones
+    // would start the builder again
+    const merged = useProperties(item.configuration.properties, dataClass);
+    const [properties] = useState(merged);
+    const config = useBuilderConfig({properties, tags, users, enums, readOnly: !editing});
+    const [startTree] = useState(() => treeOfLogic(item.configuration.logic, item.configuration.tree, config));
+    const start = useRef(item.configuration).current;
+    return (
+        <Box sx={{p: 1}}>
+            <RulesBuilder config={config} startTree={startTree}
+                          onChange={editing ? ({tree, logic, isStart}) => change({configuration: isStart
+                              ? {...start, tree} : {properties, logic, tree}}) : undefined}/>
+        </Box>
+    );
+};
 
 export default function FiltersTab() {
 
-    const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const classesContext = useContext(ClassesContext);
-    const {classes, fetchClasses, classesLookup} = classesContext;
-    const tagsContext = useContext(TagsContext);
-    const {tags, fetchTags} = tagsContext;
-    const usersContext = useContext(UsersContext);
-    const {users, fetchUsers} = usersContext;
-    const enumsContext = useContext(EnumsContext);
-    const {enums, fetchEnums} = enumsContext;
-    const filtersContext = useContext(FiltersContext);
-    const {filters, fetchFilters, addFilter, editFilter, removeFilter} = filtersContext;
-    const changeableFields = ['name', 'description', 'classId', 'configuration'];
-    const fieldsSpecification = {
-        name: {title: 'Name', check: ['notEmpty', 'min1', 'max30']},
-        description: {title: 'Description', check: ['max250']}
-    };
+    const {classes, fetchClasses} = useContext(ClassesContext);
+    const {tags, fetchTags} = useContext(TagsContext);
+    const {users, fetchUsers} = useContext(UsersContext);
+    const {enums, fetchEnums} = useContext(EnumsContext);
+    const {filters, fetchFilters, addFilter, editFilter, removeFilter} = useContext(FiltersContext);
+    useLoaded(filters, fetchFilters);
+    useLoaded(classes, fetchClasses);
+    useLoaded(tags, fetchTags);
+    useLoaded(users, fetchUsers);
+    useLoaded(enums, fetchEnums);
 
-    useEffect(() => {
-        if (filters == null)
-            fetchFilters();
-    }, [filters]);
+    const {save, remove, duplicate, messageBox} = useItemRequests({
+        path: 'filters', fields: FIELDS, getMapper,
+        onAdded: addFilter, onEdited: editFilter, onRemoved: removeFilter
+    });
 
-    useEffect(() => {
-        if (classes == null)
-            fetchClasses();
-    }, [classes]);
-
-    useEffect(() => {
-        if (tags == null)
-            fetchTags();
-    }, [tags]);
-
-    useEffect(() => {
-        if (enums == null)
-            fetchEnums();
-    }, [enums]);
-
-    useEffect(() => {
-        if (users == null)
-            fetchUsers();
-    }, [users]);
-    const cloneItem = (rowData) => {
-        fetch(getBaseUrl('filters'), getPostOptions(rowData))
-            .then(handleErrors)
-            .catch(error => {
-                setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-            })
-            .then((filters) => {
-                if (filters != null) {
-                    addFilter(convertNullValuesInObject(filters, getFiltersMapper()));
-                }
-            });
-    }
-
-    const tableColumns = useMemo(() => [
-        getColumnName(),
-        getColumnDescription(),
-        getColumnClass(classesLookup ?? {}, 'The class whose properties can be chosen in the rules.'),
-        {
-            title: 'Rules',
-            field: 'configuration',
-            filtering: false,
-            searchable: false,
-            sorting: false,
-            initialEditValue: {properties: [], logic: null},
-            render: rowData => getObjectLengthStr(rowData['configuration']),
-            editComponent: props => (
-                <EditFilterRulesDialog
-                    configuration={props.rowData.configuration}
-                    name={props.rowData.name != null ? props.rowData.name : ''}
-                    dataClass={getClassById(classes, props.rowData.classId)}
-                    tags={tags}
-                    users={users}
-                    onChange={props.onChange}
-                />
-            )
-        },
-        getColumnCreatedBy(),
-        getColumnCreatedAt(),
-        getColumnModifiedBy(),
-        getColumnModifiedAt()
-    ], [classes, classesLookup, tags, users]);
+    const details = [
+        NAME_FIELD,
+        DESCRIPTION_FIELD,
+        {title: 'Class', field: 'classId', type: 'select', emptyValue: 'none', options: toOptions(classes),
+            help: 'The class whose properties can be chosen in the rules.'}
+    ];
+    const classOf = item => getClassById(classes, item.classId);
+    const loaded = [classes, tags, users, enums].every(list => list != null);
 
     return (
-        <div>
-            <SettingsGrid
-                title='Filters'
+        <>
+            <MasterDetail
+                title="Filters"
+                itemName="filter"
                 tableKey={getProjectTableKey('settings-filters')}
-                columns={tableColumns}
                 data={filters}
-                height='100vh'
-                onRefresh={() => fetchFilters()}
-                rowActions={[{title: 'Duplicate', icon: CloneIcon, onClick: cloneItem}]}
-                editable={{
-                    onRowAdd: newData =>
-                        new Promise((resolve, reject) => {
-                            let message = validateItem(newData, fieldsSpecification);
-                            if (message != null) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'warning',
-                                    title: 'Item is not valid',
-                                    message: message
-                                });
-                                reject();
-                                return;
-                            }
-
-                            fetch(getBaseUrl('filters'), getPostOptions(newData))
-                                .then(handleErrors)
-                                .catch(error => {
-                                    reject();
-                                    setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                                })
-                                .then((filter) => {
-                                    if (filter != null) {
-                                        addFilter(convertNullValuesInObject(filter, getFiltersMapper()));
-                                        resolve();
-                                    }
-                                });
-                        }),
-
-                    onRowUpdate: (newData, oldData) =>
-                        new Promise((resolve, reject) => {
-                            if (!isItemChanged(oldData, newData, changeableFields)) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'info',
-                                    title: 'Nothing changed',
-                                    message: ''
-                                });
-                                reject();
-                                return;
-                            }
-
-                            let message = validateItem(newData, fieldsSpecification);
-                            if (message != null) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'error',
-                                    title: 'Item is not valid',
-                                    message: message
-                                });
-                                reject();
-                                return;
-                            }
-
-                            fetch(getBaseUrl('filters'), getPutOptions(newData))
-                                .then(handleErrors)
-                                .catch(error => {
-                                    setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                                    reject();
-                                })
-                                .then((filter) => {
-                                    if (filter != null) {
-                                        editFilter(convertNullValuesInObject(filter, getFiltersMapper()));
-                                        resolve();
-                                    }
-                                });
-                        }),
-
-                    onRowDelete: oldData =>
-                        new Promise((resolve, reject) => {
-                            setTimeout(() => {
-                                let e = false;
-                                fetch(getBaseUrl(`filters/${oldData.id}`), getDeleteOptions())
-                                    .then(handleErrors)
-                                    .catch(error => {
-                                        e = true;
-                                        if (error.includes('already used by items'))
-                                            setMessageBox({
-                                                open: true,
-                                                severity: 'warning',
-                                                title: 'Item can not be removed',
-                                                message: error
-                                            });
-                                        else
-                                            setMessageBox({
-                                                open: true,
-                                                severity: 'error',
-                                                title: 'Error',
-                                                message: error
-                                            });
-                                        reject();
-                                    })
-                                    .then(() => {
-                                        if (!e) {
-                                            removeFilter(oldData.id);
-                                            resolve();
-                                        }
-                                    });
-
-                            }, 100);
-                        }),
-                }}
+                emptyItem={EMPTY}
+                fields={FIELDS}
+                tabs={[
+                    detailsTab(details),
+                    {
+                        key: 'rules', label: 'Rules',
+                        count: item => getObjectLengthStr(item.configuration.logic),
+                        render: props => loaded &&
+                            <FilterRules {...props} dataClass={classOf(props.item)} tags={tags} users={users} enums={enums}/>
+                    },
+                    {
+                        key: 'properties', label: 'Properties',
+                        count: item => propertiesCount(item.configuration.properties, classOf(item)),
+                        render: ({item, editing, change}) =>
+                            <OwnProperties properties={item.configuration.properties} dataClass={classOf(item)} editing={editing}
+                                           used={usedProperties(item.configuration, item.configuration.properties ?? [])}
+                                           onChange={properties => change({configuration: {...item.configuration, properties}})}/>
+                    }
+                ]}
+                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, onClick: duplicate}]}
+                onRefresh={() => [fetchFilters, fetchClasses, fetchTags, fetchUsers, fetchEnums].forEach(read => read())}
+                onSave={save}
+                onDelete={remove}
             />
-            <MessageBox
-                config={messageBox}
-                onClose={() => setMessageBox({...messageBox, open: false})}
-            />
-        </div>
+            {messageBox}
+        </>
     );
 }

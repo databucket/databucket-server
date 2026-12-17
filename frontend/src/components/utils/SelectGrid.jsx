@@ -123,7 +123,7 @@ export default function SelectGrid({title, columns, data, selectedIds = NO_IDS, 
         field: fieldOf(column, index),
         headerName: column.title ?? '',
         // an icon
-        ...(column.searchable === false && column.sorting === false ? {width: 70} : columnWidth(column)),
+        ...(column.searchable === false && column.sorting === false ? {width: column.width ?? 70} : columnWidth(column)),
         sortable: column.sorting !== false,
         renderCell: ({row}) => column.render != null ? column.render(row)
             : column.type === 'boolean' ? <BooleanCell value={row[column.field]}/> : cellText(column, row)

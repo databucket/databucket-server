@@ -245,11 +245,6 @@ export const getSettingsTableHeight = () => {
     return `calc(100vh - ${staticElements}px)`;
 }
 
-export const getDialogTableHeight = (custom) => {
-    const staticElements = 64 + 64 + 52 + 2;
-    return `calc(100vh - ${staticElements}px - ${custom}vh)`;
-}
-
 // the whole table (with its toolbar) in its parent
 export const getListHeight = parentRef => getTableBodyHeight(parentRef, 2);
 

@@ -5,6 +5,7 @@ import SettingsGrid from './SettingsGrid';
 // so the headers don't sort, there are no pages and, with onMoveRow(from, to), a row can be dragged onto another one to
 // move it there. The rows need no id: they are known by their positions in data.
 // columns, toolbarActions and the rest: as in SettingsGrid; the column # (the position) is added here.
+// readOnly: the list is only shown.
 // editable: {onRowAdd(newRow), onRowUpdate(newRow, oldRow, index), onRowDelete(oldRow, index)}
 
 const POSITION = {
@@ -12,7 +13,7 @@ const POSITION = {
     render: row => row.id + 1
 };
 
-export default function ListGrid({columns, data, editable, ...props}) {
+export default function ListGrid({columns, data, editable, readOnly = false, onMoveRow, ...props}) {
 
     const rows = useMemo(() => data.map((item, index) => ({...item, id: index})), [data]);
     const listColumns = [POSITION, ...columns].map(column => ({...column, sorting: false}));
@@ -24,7 +25,8 @@ export default function ListGrid({columns, data, editable, ...props}) {
             {...props}
             columns={listColumns}
             data={rows}
-            editable={{
+            onMoveRow={readOnly ? undefined : onMoveRow}
+            editable={readOnly ? {} : {
                 onRowAdd: editable.onRowAdd != null ? row => editable.onRowAdd(withoutPosition(row)) : undefined,
                 onRowUpdate: (row, old) => editable.onRowUpdate(withoutPosition(row), data[old.id], old.id),
                 onRowDelete: old => editable.onRowDelete(data[old.id], old.id)

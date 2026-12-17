@@ -1,4 +1,4 @@
-import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import React, {useContext, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {DataGrid, GridRowModes, useGridApiContext, useGridApiRef, useGridSelector} from '@mui/x-data-grid';
 import {
     Box,
@@ -32,6 +32,7 @@ import {
 } from '../../utils/TableHelper';
 import {selectCellText} from '../../utils/TableCellSelect';
 import RowMenu, {useRowMenu} from './RowMenu';
+import {EditedRowContext} from './EditedRow';
 
 // A table of Settings and Management (all its rows are in the browser) in MUI X DataGrid. It takes
 // the same definitions: columns (StandardColumns: title, field, type, editable, lookup, render, editComponent, filtering,
@@ -399,6 +400,16 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
         setOtherValues(null);
     }, [data, active, working]);
 
+    // the panel the list is in (MasterDetail) waits for the row
+    const reportEdited = useContext(EditedRowContext);
+    const isActive = active != null;
+    useEffect(() => {
+        if (!isActive || reportEdited == null)
+            return;
+        reportEdited(true);
+        return () => reportEdited(false);
+    }, [isActive, reportEdited]);
+
     const changePage = newPage => {
         setPage(newPage);
         save({page: newPage});
@@ -670,6 +681,9 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
         return active?.id === row.id ? <div className="row-confirm">{confirmButtons}</div> : null;
     };
 
+    // a list that is only shown has none
+    const hasActions = rowActions.length > 0 || Object.values(editable).some(action => action != null);
+
     const actionsColumn = {
         field: ACTIONS,
         headerName: 'Actions',
@@ -685,11 +699,13 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
         <Box sx={{height, display: 'flex', flexDirection: 'column'}}>
             <Box sx={{display: 'flex', alignItems: 'center', gap: 1, height: TABLE_TOOLBAR_HEIGHT, flexShrink: 0, pl: 3, pr: 1, ...TOOLBAR_ICONS,
                 backgroundColor: getTableToolbarBackgroundColor(theme)}}>
-                <Typography variant="h6" noWrap sx={{mr: 1}}>{title}</Typography>
+                {title !== '' && <Typography variant="h6" noWrap sx={{mr: 1}}>{title}</Typography>}
                 {selectedRow != null && actionButtons(actionsOf(selectedRow))}
                 <Box sx={{flexGrow: 1}}/>
                 {searchable && <TextField size="small" variant="standard" placeholder="Search" value={search}
-                           onChange={event => setSearch(event.target.value)} sx={{width: 250}}
+                           onChange={event => setSearch(event.target.value)}
+                           // without a title (a list in a tab) it is the first
+                           sx={{width: 250, order: title === '' ? -1 : undefined}}
                            inputProps={{'aria-label': 'Search'}}
                            InputProps={{
                                startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" sx={{color: 'text.secondary'}}/></InputAdornment>,
@@ -722,7 +738,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                 {...GRID_SCROLLBARS.props}
                 apiRef={apiRef}
                 rows={rows}
-                columns={[...gridColumns, actionsColumn]}
+                columns={inColumn && !hasActions ? gridColumns : [...gridColumns, actionsColumn]}
                 density="compact"
                 columnHeaderHeight={filtering ? 100 : 56}
                 editMode="row"

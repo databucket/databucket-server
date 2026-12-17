@@ -1,199 +1,69 @@
-import React, {useContext, useEffect, useMemo, useState} from "react";
+import React, {useContext} from "react";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import {
-    getDeleteOptions,
-    getPostOptions,
-    getPutOptions
-} from "../../utils/TableHelper";
-import {handleErrors} from "../../utils/FetchHelper";
-import {
-    arraysEquals,
-    convertNullValuesInObject,
-    isItemChanged,
-    validateItem
-} from "../../utils/JsonHelper";
-import {MessageBox} from "../utils/MessageBox";
-import {
-    getColumnBuckets,
-    getColumnClasses,
-    getColumnCreatedAt,
-    getColumnCreatedBy,
-    getColumnDescription,
-    getColumnId,
-    getColumnModifiedAt,
-    getColumnModifiedBy,
-    getColumnName
-} from "../utils/StandardColumns";
 import BucketsContext from "../../context/buckets/BucketsContext";
-import {getTagMapper} from "../../utils/NullValueMappers";
 import ClassesContext from "../../context/classes/ClassesContext";
 import TagsContext from "../../context/tags/TagsContext";
-import {getBaseUrl} from "../../utils/UrlBuilder";
-import SettingsGrid from "../utils/SettingsGrid";
+import {getTagMapper} from "../../utils/NullValueMappers";
+import MasterDetail from "../utils/MasterDetail";
+import {BUCKET_COLUMNS, linkedTab, NAME_COLUMNS} from "../utils/LinkedItems";
+import {DESCRIPTION_FIELD, detailsTab, NAME_FIELD} from "../utils/ItemTabs";
+import useItemRequests from "../utils/useItemRequests";
+import useLoaded from "../utils/useLoaded";
+
+const FIELDS = ['name', 'description', 'bucketsIds', 'classesIds'];
+const DETAILS = [
+    {title: 'Id', field: 'id', editable: false, existing: true, help: 'The id of the tag in the API.'},
+    NAME_FIELD,
+    DESCRIPTION_FIELD
+];
+const EMPTY = {name: '', ...getTagMapper()};
 
 export default function TagsTab() {
 
-    const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const tagsContext = useContext(TagsContext);
-    const {tags, fetchTags, addTag, editTag, removeTag} = tagsContext;
-    const bucketsContext = useContext(BucketsContext);
-    const {buckets, fetchBuckets, notifyBuckets} = bucketsContext;
-    const classesContext = useContext(ClassesContext);
-    const {classes, fetchClasses} = classesContext;
-    const changeableFields = ['name', 'description', 'bucketsIds', 'classesIds'];
-    const fieldsSpecification = {
-        name: {title: 'Name', check: ['notEmpty', 'min1', 'max30']},
-        description: {title: 'Description', check: ['max250']}
-    };
+    const {tags, fetchTags, addTag, editTag, removeTag} = useContext(TagsContext);
+    const {buckets, fetchBuckets, notifyBuckets} = useContext(BucketsContext);
+    const {classes, fetchClasses} = useContext(ClassesContext);
+    useLoaded(tags, fetchTags);
+    useLoaded(buckets, fetchBuckets);
+    useLoaded(classes, fetchClasses);
 
-    useEffect(() => {
-        if (tags == null)
-            fetchTags();
-    }, [tags]);
-
-    useEffect(() => {
-        if (classes == null)
-            fetchClasses();
-    }, [classes]);
-
-    useEffect(() => {
-        if (buckets == null)
-            fetchBuckets();
-    }, [buckets]);
-
-    const columns = useMemo(() => [
-        getColumnId(),
-        getColumnName(),
-        getColumnDescription(),
-        getColumnBuckets(buckets, 'The tag can be used in these buckets.'),
-        getColumnClasses(classes, 'The tag can be used in every bucket of these classes.'),
-        getColumnCreatedBy(),
-        getColumnCreatedAt(),
-        getColumnModifiedBy(),
-        getColumnModifiedAt()
-    ], [buckets, classes]);
+    const {save, remove, messageBox} = useItemRequests({
+        path: 'tags', fields: FIELDS, getMapper: getTagMapper,
+        onAdded: tag => {
+            addTag(tag);
+            notifyBuckets('TAG', tag.id, tag.bucketsIds);
+        },
+        onEdited: tag => {
+            editTag(tag);
+            notifyBuckets('TAG', tag.id, tag.bucketsIds);
+        },
+        onRemoved: id => {
+            removeTag(id);
+            notifyBuckets('TAG', id, []);
+        }
+    });
 
     return (
-        <div>
-            <SettingsGrid
-                title='Tags'
+        <>
+            <MasterDetail
+                title="Tags"
+                itemName="tag"
                 tableKey={getProjectTableKey('settings-tags')}
-                columns={columns}
                 data={tags}
-                height='100vh'
-                onRefresh={() => fetchTags()}
-                editable={{
-                    onRowAdd: newData =>
-                        new Promise((resolve, reject) => {
-                            let message = validateItem(newData, fieldsSpecification);
-                            if (message != null) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'warning',
-                                    title: 'Item is not valid',
-                                    message: message
-                                });
-                                reject();
-                                return;
-                            }
-
-                            fetch(getBaseUrl('tags'), getPostOptions(newData))
-                                .then(handleErrors)
-                                .catch(error => {
-                                    reject();
-                                    setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                                })
-                                .then((tag) => {
-                                    if (tag != null) {
-                                        addTag(convertNullValuesInObject(tag, getTagMapper()));
-                                        notifyBuckets('TAG', tag.id, tag['bucketsIds']);
-                                        resolve();
-                                    }
-                                });
-                        }),
-
-                    onRowUpdate: (newData, oldData) =>
-                        new Promise((resolve, reject) => {
-
-                            if (!isItemChanged(oldData, newData, changeableFields)) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'info',
-                                    title: 'Nothing changed',
-                                    message: ''
-                                });
-                                reject();
-                                return;
-                            }
-
-                            let message = validateItem(newData, fieldsSpecification);
-                            if (message != null) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'error',
-                                    title: 'Item is not valid',
-                                    message: message
-                                });
-                                reject();
-                                return;
-                            }
-
-                            fetch(getBaseUrl('tags'), getPutOptions(newData))
-                                .then(handleErrors)
-                                .catch(error => {
-                                    setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                                    reject();
-                                })
-                                .then((tag) => {
-                                    if (tag != null) {
-                                        editTag(convertNullValuesInObject(tag, getTagMapper()));
-                                        if (!arraysEquals(newData, oldData, 'bucketsIds'))
-                                            notifyBuckets('TAG', tag.id, tag['bucketsIds']);
-                                        resolve();
-                                    }
-                                });
-                        }),
-
-                    onRowDelete: oldData =>
-                        new Promise((resolve, reject) => {
-                            setTimeout(() => {
-                                let e = false;
-                                fetch(getBaseUrl(`tags/${oldData.id}`), getDeleteOptions())
-                                    .then(handleErrors)
-                                    .catch(error => {
-                                        e = true;
-                                        if (error.includes('already used by items'))
-                                            setMessageBox({
-                                                open: true,
-                                                severity: 'warning',
-                                                title: 'Item can not be removed',
-                                                message: error
-                                            });
-                                        else
-                                            setMessageBox({
-                                                open: true,
-                                                severity: 'error',
-                                                title: 'Error',
-                                                message: error
-                                            });
-                                        reject();
-                                    })
-                                    .then(() => {
-                                        if (!e) {
-                                            removeTag(oldData.id);
-                                            notifyBuckets('TAG', oldData.id, []);
-                                            resolve();
-                                        }
-                                    });
-
-                            }, 100);
-                        }),
-                }}
+                emptyItem={EMPTY}
+                fields={FIELDS}
+                tabs={[
+                    detailsTab(DETAILS),
+                    linkedTab({field: 'bucketsIds', label: 'Buckets', columns: BUCKET_COLUMNS, data: buckets,
+                        hint: 'The tag can be used in these buckets.', emptyText: 'No buckets chosen.'}),
+                    linkedTab({field: 'classesIds', label: 'Classes', columns: NAME_COLUMNS, data: classes,
+                        hint: 'The tag can be used in every bucket of these classes.', emptyText: 'No classes chosen.'})
+                ]}
+                onRefresh={() => [fetchTags, fetchBuckets, fetchClasses].forEach(read => read())}
+                onSave={save}
+                onDelete={remove}
             />
-            <MessageBox
-                config={messageBox}
-                onClose={() => setMessageBox({...messageBox, open: false})}
-            />
-        </div>
+            {messageBox}
+        </>
     );
 }

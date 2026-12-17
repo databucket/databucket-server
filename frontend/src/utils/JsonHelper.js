@@ -145,7 +145,7 @@ export const convertNullValuesInObject = (inputObject, mappers) => {
 export const convertPropertiesDates = (actionProperties, defProperties) => {
     return actionProperties.map(property => {
         const propertyDef = defProperties.filter(propDef => propDef.uuid === property.uuid)[0];
-        if (['date', 'datetime', 'time'].includes(propertyDef.type)) {
+        if (property.value != null && ['date', 'datetime', 'time'].includes(propertyDef?.type)) {
             return {...property, value: new Date(property.value)};
         } else
             return property;
@@ -185,27 +185,6 @@ export const getItemName = (objectCollection, id) => {
         return objectCollection.find(item => item.id === id).name;
     } else
         return '';
-}
-
-export const getRoleName = (roles, roleId) => {
-    if (roles != null && roleId != null && roleId > 0) {
-        return roles.find(r => r.id === parseInt(roleId)).name;
-    } else
-        return '- none -';
-}
-
-export const getAdminMemberRolesLookup = (roles) => {
-    let lookup = {0: ' - none -'}
-    if (roles != null) {
-        return roles.filter(role => ['ADMIN', 'MEMBER'].includes(role.name))
-            .reduce((obj, item) => {
-                return {
-                    ...obj,
-                    [item.id]: item.name,
-                };
-            }, lookup);
-    } else
-        return {};
 }
 
 export const createEnumLookup = (enumObj) => {

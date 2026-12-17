@@ -1,48 +1,29 @@
-import React, {useContext, useEffect, useMemo, useRef, useState} from "react";
-import {getProjectTableKey} from "../../utils/ConfigurationStorage";
+import React, {useContext, useRef} from "react";
 import FileOpen from "@mui/icons-material/FileOpen";
-import {IconButton, useTheme} from "@mui/material";
-import {
-    getButtonColor,
-    getDeleteOptions,
-    getPostOptions,
-    getPutOptions
-} from "../../utils/TableHelper";
+import {Box, useTheme} from "@mui/material";
+import {getProjectTableKey} from "../../utils/ConfigurationStorage";
+import {getButtonColor, getPostOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
-import {isItemChanged, validateItem} from "../../utils/JsonHelper";
-import {MessageBox} from "../utils/MessageBox";
-import {
-    getColumnCreatedAt,
-    getColumnCreatedBy,
-    getColumnModifiedAt,
-    getColumnModifiedBy,
-    getColumnName
-} from "../utils/StandardColumns";
 import {getBaseUrl} from "../../utils/UrlBuilder";
 import SvgContext from "../../context/svgs/SvgContext";
 import {parseCustomSvg, prepareSvgIcon} from "../utils/SvgHelper";
-import SettingsGrid from "../utils/SettingsGrid";
+import MasterDetail from "../utils/MasterDetail";
+import {detailsTab} from "../utils/ItemTabs";
+import useItemRequests from "../utils/useItemRequests";
+import useLoaded from "../utils/useLoaded";
+
+const FIELDS = ['name', 'structure'];
 
 export default function SvgTab() {
 
     const theme = useTheme();
     const inputRef = useRef(null);
-    const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const svgContext = useContext(SvgContext);
-    const {svgs, fetchSvgs, editSvg, removeSvg} = svgContext;
-    const changeableFields = ['name', 'structure'];
-    const fieldsSpecification = {
-        name: {title: 'Name', check: ['notEmpty', 'min3', 'max200']},
-        structure: {title: 'Svg content', check: ['notEmpty']}
-    };
+    const {svgs, fetchSvgs, editSvg, removeSvg} = useContext(SvgContext);
+    useLoaded(svgs, fetchSvgs);
 
-    useEffect(() => {
-        if (svgs == null)
-            fetchSvgs();
-    }, [svgs]);
-    const onLoadSvgFromFile = () => {
-        inputRef.current.click();
-    }
+    const {save, remove, showMessage, messageBox} = useItemRequests({
+        path: 'svg', fields: FIELDS, onEdited: editSvg, onRemoved: removeSvg
+    });
 
     // any number of SVG files of any size; each becomes an icon named after its file
     const onFileInputChange = async (event) => {
@@ -66,137 +47,40 @@ export default function SvgTab() {
         if (added > 0)
             fetchSvgs();
         if (failed.length > 0)
-            setMessageBox({
-                open: true,
-                severity: added > 0 ? 'warning' : 'error',
-                title: added > 0 ? `${added} of ${files.length} icons added` : 'No icon added',
-                message: failed.join('\n')
-            });
-    }
+            showMessage(added > 0 ? 'warning' : 'error', added > 0 ? `${added} of ${files.length} icons added` : 'No icon added',
+                failed.join('\n'));
+    };
 
-    const tableColumns = useMemo(() => [
-        {
-            title: 'Image',
-            width: 90,
-            sorting: false,
-            field: 'structure',
-            searchable: false,
-            filtering: false,
-            editable: "never",
-            render: rowData => <IconButton size="small">{parseCustomSvg(rowData.structure, getButtonColor(theme))}</IconButton>,
-        },
-        getColumnName(),
-        getColumnCreatedBy(),
-        getColumnCreatedAt(),
-        getColumnModifiedBy(),
-        getColumnModifiedAt()
-    ], [theme]);
+    const image = (svg, size) => (
+        <Box component="span" sx={{display: 'inline-flex', verticalAlign: 'middle', '& svg': {width: size, height: size}}}>
+            {parseCustomSvg(svg.structure, getButtonColor(theme))}
+        </Box>
+    );
 
     return (
-        <div>
-            <SettingsGrid
-                title='Svg icons'
+        <>
+            <MasterDetail
+                title="Icons"
+                itemName="icon"
                 tableKey={getProjectTableKey('settings-svg')}
-                columns={tableColumns}
+                columns={[
+                    {field: 'structure', sorting: false, searchable: false, width: 50, render: svg => image(svg, 24)},
+                    {title: 'Name', field: 'name'}
+                ]}
                 data={svgs}
-                height='100vh'
-                onRefresh={() => fetchSvgs()}
-                toolbarActions={[{title: 'Load from file', icon: FileOpen, onClick: onLoadSvgFromFile}]}
-                editable={{
-                    // onRowAdd: newData =>
-                    //     new Promise((resolve, reject) => {
-                    //         let message = validateItem(newData, fieldsSpecification);
-                    //         if (message != null) {
-                    //             setMessageBox({
-                    //                 open: true,
-                    //                 severity: 'warning',
-                    //                 title: 'Item is not valid',
-                    //                 message: message
-                    //             });
-                    //             reject();
-                    //             return;
-                    //         }
-                    //
-                    //         fetch(getBaseUrl('svg'), getPostOptions(newData))
-                    //             .then(handleErrors)
-                    //             .catch(error => {
-                    //                 setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                    //             })
-                    //             .then((svgItem) => {
-                    //                 if (svgItem != null) {
-                    //                     addSvg(svgItem);
-                    //                     resolve();
-                    //                 }
-                    //             });
-                    //     }),
-
-                    onRowUpdate: (newData, oldData) =>
-                        new Promise((resolve, reject) => {
-
-                            if (!isItemChanged(oldData, newData, changeableFields)) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'info',
-                                    title: 'Nothing changed',
-                                    message: ''
-                                });
-                                reject();
-                                return;
-                            }
-
-                            let message = validateItem(newData, fieldsSpecification);
-                            if (message != null) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'error',
-                                    title: 'Item is not valid',
-                                    message: message
-                                });
-                                reject();
-                                return;
-                            }
-
-                            fetch(getBaseUrl('svg'), getPutOptions(newData))
-                                .then(handleErrors)
-                                .catch(error => {
-                                    setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                                    reject();
-                                })
-                                .then((svgItem) => {
-                                    if (svgItem != null) {
-                                        editSvg(svgItem);
-                                        resolve();
-                                    }
-                                });
-                        }),
-
-                    // objects that use the icon keep their copy of it
-                    onRowDelete: oldData =>
-                        new Promise((resolve, reject) => {
-                            setTimeout(() => {
-                                let e = false;
-                                fetch(getBaseUrl(`svg/${oldData.id}`), getDeleteOptions())
-                                    .then(handleErrors)
-                                    .catch(error => {
-                                        e = true;
-                                        setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                                        reject();
-                                    })
-                                    .then(() => {
-                                        if (!e) {
-                                            removeSvg(oldData.id);
-                                            resolve();
-                                        }
-                                    });
-
-                            }, 100);
-                        }),
-                }}
+                fields={FIELDS}
+                tabs={[detailsTab([
+                    {title: 'Image', field: 'structure', editable: false, render: svg => image(svg, 96)},
+                    {title: 'Name', field: 'name', required: true, min: 3, max: 200}
+                ])]}
+                toolbarActions={[{title: 'Load from file', icon: FileOpen, onClick: () => inputRef.current.click()}]}
+                onRefresh={fetchSvgs}
+                canAdd={false}
+                onSave={save}
+                onDelete={remove}
+                deleteText={() => 'The objects that use it keep their copy.'}
             />
-            <MessageBox
-                config={messageBox}
-                onClose={() => setMessageBox({...messageBox, open: false})}
-            />
+            {messageBox}
             <input
                 ref={inputRef}
                 accept="image/svg+xml,.svg"
@@ -204,8 +88,8 @@ export default function SvgTab() {
                 type="file"
                 onChange={onFileInputChange}
                 id="icon-button-file"
-                style={{display: 'none',}}
+                style={{display: 'none'}}
             />
-        </div>
+        </>
     );
 }

@@ -50,7 +50,9 @@ TaskActions.propTypes = {
     // clear history: false in the task execution of a bucket that keeps no history
     historyType: PropTypes.bool,
     // the users an admin can reserve for (target owner); null: only for the current user
-    owners: PropTypes.array
+    owners: PropTypes.array,
+    // in a tab of the settings: the list takes the rest of the height
+    fill: PropTypes.bool
 }
 
 // the most data rows reserved at once
@@ -100,8 +102,8 @@ export default function TaskActions(props) {
     }
 
     return (
-        <Root style={{height: '95%'}}>
-            <div className={classes.settingsContainer}>
+        <Root style={props.fill ? {height: '100%', display: 'flex', flexDirection: 'column'} : {height: '95%'}}>
+            <div className={classes.settingsContainer} style={props.fill ? {height: 'auto', flexShrink: 0, margin: '12px 24px'} : undefined}>
                 <FormControl component="fieldset">
                     <RadioGroup
                         row
@@ -221,11 +223,13 @@ export default function TaskActions(props) {
                 </FormControl>
             </div>
             {props.actions.type === 'modify' &&
-            <div ref={actionsPropertiesContentRef} className={classes.propertiesContainer}>
+            <div ref={actionsPropertiesContentRef} className={classes.propertiesContainer}
+                 style={props.fill ? {height: 'auto', flex: 1, minHeight: 200} : undefined}>
                 <ActionPropertiesTable
-                    data={props.actions.properties}
+                    data={props.actions.properties ?? []}
                     properties={props.properties}
                     onChange={onActionPropertiesChange}
+                    height={props.fill ? '100%' : undefined}
                     parentContentRef={actionsPropertiesContentRef}
                 />
             </div>

@@ -23,7 +23,7 @@ export default function ColumnsTable(props) {
     };
 
     // This timeout allows to set dialog size before first rendering
-    const [delay, setDelay] = useState(true);
+    const [delay, setDelay] = useState(props.height == null);
     useEffect(() => {
         setTimeout(() => setDelay(false), 1)
     }, []);
@@ -35,10 +35,11 @@ export default function ColumnsTable(props) {
     const titles = Object.fromEntries(properties.concat(commonFields).map(property => [property.uuid, property.title]));
 
     return !delay && (
-        <div>
+        <div style={{height: props.height}}>
             <ListGrid
-                title={'Class origin or defined properties:'}
-                height={getListHeight(props.parentContentRef)}
+                title={props.title ?? 'Class origin or defined properties:'}
+                height={props.height ?? getListHeight(props.parentContentRef)}
+                readOnly={props.readOnly}
                 onMoveRow={(from, to) => setData(movedRow(columns, from, to))}
                 columns={[
                     {
@@ -68,6 +69,7 @@ export default function ColumnsTable(props) {
                     {
                         title: 'Width',
                         field: 'width',
+                        minWidth: 80,
                         type: 'string',
                         editable: 'always',
                         emptyValue: ''
