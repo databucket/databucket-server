@@ -85,7 +85,7 @@ export default function ColumnsTab() {
     const tableColumns = useMemo(() => [
         getColumnName(),
         getColumnDescription(),
-        getColumnClass(classesLookup ?? {}, 'Class support'),
+        getColumnClass(classesLookup ?? {}, 'The class whose properties can be chosen for the columns.'),
         {
             title: 'Columns',
             field: 'configuration',

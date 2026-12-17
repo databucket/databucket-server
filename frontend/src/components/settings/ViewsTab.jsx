@@ -23,9 +23,7 @@ import {
     getColumnModifiedAt,
     getColumnModifiedBy,
     getColumnName,
-    getColumnRole,
-    getColumnTeams,
-    getColumnUsers
+    getAccessColumns
 } from "../utils/StandardColumns";
 import {getViewsMapper} from "../../utils/NullValueMappers";
 import ViewsContext from "../../context/views/ViewsContext";
@@ -162,11 +160,9 @@ export default function ViewsTab() {
                 sortableColumns={getSortableColumns(getViewColumns(props.rowData))}
                 onChange={props.onChange}/>
         },
-        getColumnBuckets(buckets, 'Show in buckets'),
-        getColumnClasses(classes, 'Show by classes'),
-        getColumnUsers(users, roles, 'Access for user'),
-        getColumnRole(roles, 'Access via role'),
-        getColumnTeams(teams, 'Access via team'),
+        getColumnBuckets(buckets, 'The view is shown in these buckets.'),
+        getColumnClasses(classes, 'The view is shown in every bucket of these classes.'),
+        ...getAccessColumns(users, roles, teams),
         {
             title: 'Enabled features', field: 'featuresIds', filtering: false, searchable: false, sorting: false,// initialEditValue: [],
             render: rowData => `[${knownFeatures(rowData.featuresIds).length}]`,

@@ -19,10 +19,8 @@ import {
     getColumnModifiedAt,
     getColumnModifiedBy,
     getColumnName,
-    getColumnRole,
     getColumnShortName,
-    getColumnTeams,
-    getColumnUsers
+    getAccessColumns
 } from "../utils/StandardColumns";
 import BucketsContext from "../../context/buckets/BucketsContext";
 import GroupsContext from "../../context/groups/GroupsContext";
@@ -82,10 +80,8 @@ export default function GroupsTab() {
         getColumnShortName(),
         getColumnName(),
         getColumnDescription(),
-        getColumnBuckets(buckets, 'Assigned buckets'),
-        getColumnUsers(users, roles, 'Access for user'),
-        getColumnRole(roles, 'Access via role'),
-        getColumnTeams(teams, 'Access via team'),
+        getColumnBuckets(buckets, 'The buckets shown in the group.'),
+        ...getAccessColumns(users, roles, teams),
         getColumnModifiedBy(),
         getColumnModifiedAt()
     ], [buckets, users, roles, teams]);

@@ -93,7 +93,7 @@ export default function FiltersTab() {
     const tableColumns = useMemo(() => [
         getColumnName(),
         getColumnDescription(),
-        getColumnClass(classesLookup ?? {}, 'Class support'),
+        getColumnClass(classesLookup ?? {}, 'The class whose properties can be chosen in the rules.'),
         {
             title: 'Rules',
             field: 'configuration',
@@ -128,7 +128,7 @@ export default function FiltersTab() {
                 data={filters}
                 height='100vh'
                 onRefresh={() => fetchFilters()}
-                rowActions={[{title: 'Clone', icon: CloneIcon, onClick: cloneItem}]}
+                rowActions={[{title: 'Duplicate', icon: CloneIcon, onClick: cloneItem}]}
                 editable={{
                     onRowAdd: newData =>
                         new Promise((resolve, reject) => {

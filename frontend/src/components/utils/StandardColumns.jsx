@@ -82,10 +82,12 @@ export const getColumnEnabled = () => {
     };
 };
 
+// the columns of the linked objects: short titles, what the link means is in the tooltip of the header
 const CLASS_DEFAULT = 'none';
-export const getColumnClass = (classesLookup, customTitle) => {
+export const getColumnClass = (classesLookup, tooltip) => {
     return {
-        title: customTitle != null ? customTitle : 'Class',
+        title: 'Class',
+        tooltip,
         field: 'classId',
         initialEditValue: CLASS_DEFAULT,
         emptyValue: CLASS_DEFAULT,
@@ -121,9 +123,10 @@ export const getColumnFilter = (filters) => {
     };
 };
 
-export const getColumnClasses = (classes, customTitle) => {
+export const getColumnClasses = (classes, tooltip) => {
     return {
-        title: customTitle != null ? customTitle : 'Classes',
+        title: 'Classes',
+        tooltip,
         field: 'classesIds',
         filtering: false,
         searchable: false,
@@ -139,9 +142,10 @@ export const getColumnClasses = (classes, customTitle) => {
     };
 };
 
-export const getColumnBuckets = (buckets, customTitle) => {
+export const getColumnBuckets = (buckets, tooltip) => {
     return {
-        title: customTitle != null ? customTitle : 'Buckets',
+        title: 'Buckets',
+        tooltip,
         field: 'bucketsIds',
         filtering: false,
         searchable: false,
@@ -157,9 +161,10 @@ export const getColumnBuckets = (buckets, customTitle) => {
     };
 };
 
-export const getColumnUsers = (users, roles, customTitle) => {
+export const getColumnUsers = (users, roles, tooltip) => {
     return {
-        title: customTitle != null ? customTitle : 'Users',
+        title: 'Users',
+        tooltip,
         field: 'usersIds',
         filtering: false,
         searchable: false,
@@ -176,9 +181,10 @@ export const getColumnUsers = (users, roles, customTitle) => {
     };
 };
 
-export const getColumnTeams = (teams, customTitle) => {
+export const getColumnTeams = (teams, tooltip) => {
     return {
-        title: customTitle != null ? customTitle : 'Teams',
+        title: 'Teams',
+        tooltip,
         field: 'teamsIds',
         filtering: false,
         searchable: false,
@@ -194,9 +200,10 @@ export const getColumnTeams = (teams, customTitle) => {
     };
 };
 
-export const getColumnRole = (roles, customTitle) => {
+export const getColumnRole = (roles, tooltip) => {
     return {
-        title: customTitle != null ? customTitle : 'Role',
+        title: 'Role',
+        tooltip,
         type: 'numeric',
         initialEditValue: 0,
         field: 'roleId',
@@ -207,9 +214,10 @@ export const getColumnRole = (roles, customTitle) => {
     }
 };
 
-export const getColumnGroups = (groups, customTitle) => {
+export const getColumnGroups = (groups, tooltip) => {
     return {
-        title: customTitle != null ? customTitle : 'Groups',
+        title: 'Groups',
+        tooltip,
         field: 'groupsIds',
         filtering: false,
         searchable: false,
@@ -286,3 +294,10 @@ export const getColumnModifiedBy = () => {
         editable: 'never'
     };
 };
+
+// who has access (buckets, groups, views): a user of the list, or the role and the teams together
+export const getAccessColumns = (users, roles, teams) => [
+    getColumnUsers(users, roles, 'These users have access, whatever their role and teams.'),
+    getColumnRole(roles, 'Everyone with at least this role has access; if teams are chosen too, only their members.'),
+    getColumnTeams(teams, 'The members of these teams have access; if a role is chosen too, only those with at least that role.')
+];

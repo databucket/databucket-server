@@ -98,10 +98,10 @@ export default function TasksTab() {
         getColumnId(),
         getColumnName("20%"),
         getColumnDescription("20%"),
-        getColumnClass(classesLookup ?? {}, 'Class support'),
+        getColumnClass(classesLookup ?? {}, 'The class whose properties can be chosen in the actions.'),
         getColumnFilter(filters),
-        getColumnBuckets(buckets, 'Show in buckets'),
-        getColumnClasses(classes, 'Show by classes'),
+        getColumnBuckets(buckets, 'The task is shown in these buckets.'),
+        getColumnClasses(classes, 'The task is shown in every bucket of these classes.'),
         {
             title: 'Action',
             field: 'configuration',

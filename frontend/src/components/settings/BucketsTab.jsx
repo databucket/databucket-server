@@ -22,9 +22,7 @@ import {
     getColumnModifiedAt,
     getColumnModifiedBy,
     getColumnName,
-    getColumnRole,
-    getColumnTeams,
-    getColumnUsers
+    getAccessColumns
 } from "../utils/StandardColumns";
 import BucketsContext from "../../context/buckets/BucketsContext";
 import GroupsContext from "../../context/groups/GroupsContext";
@@ -149,8 +147,8 @@ export default function BucketsTab() {
         },
         getColumnName("20%"),
         getColumnDescription("20%"),
-        getColumnClass(classesLookup ?? {}, 'Class support'),
-        getColumnGroups(groups, 'Show in groups'),
+        getColumnClass(classesLookup ?? {}, 'The class with the properties of the data. The tags, tasks and views of the class are also in the bucket.'),
+        getColumnGroups(groups, 'The groups the bucket is shown in.'),
         {title: 'Protect orphaned data', field: 'protectedData', type: 'boolean'},
         {title: 'Collect data history', field: 'history', type: 'boolean'},
         // the latest history entries kept for each data row, older ones are removed every night; empty: no limit
@@ -172,9 +170,7 @@ export default function BucketsTab() {
                                                                  onChange={props.onChange}/>},
         // listed on the Overview page also for users without access, who can ask for it
         {title: 'Visible in Overview', field: 'overviewVisible', type: 'boolean', initialEditValue: true},
-        getColumnUsers(users, roles, 'Access for users'),
-        getColumnRole(roles, 'Access via role'),
-        getColumnTeams(teams, 'Access via teams'),
+        ...getAccessColumns(users, roles, teams),
         // getColumnCreatedBy(),
         // getColumnCreatedAt(),
         getColumnModifiedBy(),
