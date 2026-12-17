@@ -23,7 +23,7 @@ export default function ViewMenuSelector({views, activeView, onChange}) {
         onChange(view);
     };
 
-    const name = <Typography variant="h6" component="span" noWrap>{activeView.name}</Typography>;
+    const name = <Typography variant="h6" component="span" noWrap sx={{fontSize: '1.1rem'}}>{activeView.name}</Typography>;
 
     return (
         <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5, pl: 1}}>
@@ -33,7 +33,7 @@ export default function ViewMenuSelector({views, activeView, onChange}) {
                     aria-haspopup="menu"
                     aria-expanded={open}
                     sx={{
-                        pl: 2, pr: 1, py: 0.25, gap: 0.5, maxWidth: MAX_WIDTH,
+                        pl: 2, pr: 1, py: 0.5, gap: 0.5, maxWidth: MAX_WIDTH,
                         border: 1, borderColor: 'text.disabled', borderRadius: 5,
                         backgroundColor: open ? 'action.selected' : undefined,
                         '&:hover, &.Mui-focusVisible': {backgroundColor: 'action.hover'}
