@@ -181,9 +181,11 @@ export const prepareSvgIcon = (text) => {
 // An icon with short texts at the top, in the center and/or at the bottom (e.g. DOP), each in its font and size, with
 // or without a picture, all in one <svg> of 24x24: the picture is an inner <svg> with PICTURE_ID, the texts <text>
 // elements with the ids of TEXT_IDS (their font and size in FONT_ATTRIBUTE and SIZE_ATTRIBUTE, only when not the
-// default), so that they can be read back and changed. The text in the center lies on the picture, which is cut away in
-// a narrow band around its letters (a mask), or is only cut out of the picture (cutOut: for a filled shape, as the B of
-// Databucket); then its <text> stays hidden, to keep the text.
+// default), so that they can be read back and changed. The texts at the top and the bottom take room from the picture,
+// or lie on it (over, OVER_ATTRIBUTE); the picture has its size (%) of the room left (PICTURE_SIZE_ATTRIBUTE). A text on
+// the picture (the center one always) is drawn with the picture cut away in a narrow band around its letters (a mask);
+// the one in the center can be only cut out of the picture (cutOut: for a filled shape, as the B of Databucket), then
+// its <text> stays hidden, to keep the text.
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PICTURE_ID = 'db-picture';
 const TEXT_IDS = {top: 'db-text-top', center: 'db-text-center', bottom: 'db-text-bottom'};
@@ -205,7 +207,10 @@ const DEFAULT_FONT = 'roboto';
 const DEFAULT_SIZE = 100;
 const FONT_ATTRIBUTE = 'data-db-font';
 const SIZE_ATTRIBUTE = 'data-db-size';
-const NO_TEXT = {text: '', font: DEFAULT_FONT, size: DEFAULT_SIZE};
+const OVER_ATTRIBUTE = 'data-db-over';
+const PICTURE_SIZE_ATTRIBUTE = 'data-db-size';
+export const ICON_PICTURE_SIZES = [30, 40, 50, 60, 70, 80, 90, 100];
+const NO_TEXT = {text: '', font: DEFAULT_FONT, size: DEFAULT_SIZE, over: false};
 
 // a non-breaking space would be written as &nbsp;, which isn't XML
 const cleanText = text => (text ?? '').replace(/\s+/g, ' ').trim().slice(0, ICON_TEXT_MAX);
@@ -218,26 +223,29 @@ const textOf = element => {
     const font = element.getAttribute(FONT_ATTRIBUTE);
     const size = Number(element.getAttribute(SIZE_ATTRIBUTE));
     return {text: element.textContent ?? '', font: ICON_FONTS.some(({value}) => value === font) ? font : DEFAULT_FONT,
-        size: ICON_TEXT_SIZES.includes(size) ? size : DEFAULT_SIZE};
+        size: ICON_TEXT_SIZES.includes(size) ? size : DEFAULT_SIZE, over: element.getAttribute(OVER_ATTRIBUTE) === 'true'};
 };
 
 /**
- * The parts of an icon: {picture (its markup, '' when the icon is only texts), top, center, bottom ({text, font, size}),
- * cutOut}; an icon without texts is all picture.
+ * The parts of an icon: {picture (its markup, '' when the icon is only texts), pictureSize (%), top, center, bottom
+ * ({text, font, size, over}), cutOut}; an icon that isn't made here is all picture.
  */
 export const iconParts = (markup) => {
     const svg = toSvgElement(markup);
     const texts = Object.fromEntries(PLACES.map(place => [place, byId(svg, TEXT_IDS[place])]));
     const picture = byId(svg, PICTURE_ID);
     if (picture == null && PLACES.every(place => texts[place] == null))
-        return {picture: markup ?? '', top: NO_TEXT, center: NO_TEXT, bottom: NO_TEXT, cutOut: false};
+        return {picture: markup ?? '', pictureSize: 100, top: NO_TEXT, center: NO_TEXT, bottom: NO_TEXT, cutOut: false};
     let own = '';
+    let pictureSize = 100;
     if (picture != null) {
         const copy = picture.cloneNode(true);
-        ['id', 'x', 'y', 'width', 'height'].forEach(name => copy.removeAttribute(name));
+        const size = Number(copy.getAttribute(PICTURE_SIZE_ATTRIBUTE));
+        pictureSize = ICON_PICTURE_SIZES.includes(size) ? size : 100;
+        ['id', 'x', 'y', 'width', 'height', PICTURE_SIZE_ATTRIBUTE].forEach(name => copy.removeAttribute(name));
         own = copy.outerHTML;
     }
-    return {picture: own, ...Object.fromEntries(PLACES.map(place => [place, textOf(texts[place])])),
+    return {picture: own, pictureSize, ...Object.fromEntries(PLACES.map(place => [place, textOf(texts[place])])),
         cutOut: texts.center?.getAttribute('visibility') === 'hidden'};
 };
 
@@ -256,6 +264,8 @@ const textElement = (part, attributes, fontSize, width) => {
         text.setAttribute(FONT_ATTRIBUTE, part.font);
     if (part.size !== DEFAULT_SIZE)
         text.setAttribute(SIZE_ATTRIBUTE, String(part.size));
+    if (part.over)
+        text.setAttribute(OVER_ATTRIBUTE, 'true');
     // a rough width of bold capitals
     if (part.text.length > FREE_LENGTH || part.text.length * fontSize * 0.68 > width) {
         text.setAttribute('textLength', String(width));
@@ -266,61 +276,74 @@ const textElement = (part, attributes, fontSize, width) => {
 };
 
 const partOf = part => ({text: cleanText(part?.text), font: part?.font ?? DEFAULT_FONT,
-    size: ICON_TEXT_SIZES.includes(part?.size) ? part.size : DEFAULT_SIZE});
+    size: ICON_TEXT_SIZES.includes(part?.size) ? part.size : DEFAULT_SIZE, over: part?.over === true});
 
-/** The markup of an icon from its parts (as iconParts gives them): without texts the picture itself, '' when nothing. */
+/** The markup of an icon from its parts (as iconParts gives them): the picture itself when nothing is set, '' when nothing. */
 export const iconWithTexts = (picture, parts) => {
     const {top, center, bottom} = Object.fromEntries(PLACES.map(place => [place, partOf(parts?.[place])]));
+    const pictureSize = ICON_PICTURE_SIZES.includes(parts?.pictureSize) ? parts.pictureSize : 100;
     const source = toSvgElement(picture);
-    if (top.text === '' && center.text === '' && bottom.text === '')
+    if (top.text === '' && center.text === '' && bottom.text === '' && (source == null || pictureSize === 100))
         return source != null ? picture : '';
 
     // a whole SVG file: its markup can be saved as a file and opened elsewhere
     const svg = element('svg', {xmlns: SVG_NS, viewBox: '0 0 24 24'});
     const topSize = FONT_SIZE * top.size / 100;
     const bottomSize = FONT_SIZE * bottom.size / 100;
-    // the room the texts at the top and bottom leave for the picture, or the text in the center (at least a quarter)
-    const y = top.text !== '' ? topSize * 0.93 : 0;
-    const size = Math.max(6, 24 - y - (bottom.text !== '' ? bottomSize : 0));
+    // the room the texts at the top and bottom leave (unless they lie on the picture): at least a quarter of the icon
+    const y = top.text !== '' && !top.over ? topSize * 0.93 : 0;
+    const room = Math.max(6, 24 - y - (bottom.text !== '' && !bottom.over ? bottomSize : 0));
+    // the picture in the middle of the room, at its size
+    const size = room * pictureSize / 100;
 
     let inner = null;
     if (source != null) {
         inner = source.cloneNode(true);
         inner.removeAttribute('xmlns');
-        Object.entries({id: PICTURE_ID, x: (24 - size) / 2, y, width: size, height: size})
+        Object.entries({id: PICTURE_ID, x: (24 - size) / 2, y: y + (room - size) / 2, width: size, height: size})
             .forEach(([name, value]) => inner.setAttribute(name, String(value)));
+        if (pictureSize !== 100)
+            inner.setAttribute(PICTURE_SIZE_ATTRIBUTE, String(pictureSize));
     }
 
+    // [part, attributes, font size, width, on the picture]
+    const texts = [];
+    if (top.text !== '')
+        texts.push([top, {id: TEXT_IDS.top, x: 12, y: topSize * 0.827}, topSize, 23, top.over]);
+    const cutOut = inner != null && center.text !== '' && parts?.cutOut === true;
     if (center.text !== '') {
         // within the middle of the picture (the inside of a bucket): one letter as large as the B of Databucket (0.62
         // of the picture), a longer text smaller, as wide as it can be (bold capitals: about 0.68 of the size each),
         // then its own size; without a picture the text has the whole room
+        const box = inner != null ? size : room;
         const scale = center.size / 100;
-        const room = inner != null ? 0.62 : 0.92;
-        const width = Math.min(23, size * room * Math.max(scale, 1));
-        const fontSize = scale * Math.min(size * (inner != null ? 0.62 : 0.75), size * room / (center.text.length * 0.68));
+        const share = inner != null ? 0.62 : 0.92;
+        const width = Math.min(23, box * share * Math.max(scale, 1));
+        const fontSize = scale * Math.min(box * (inner != null ? 0.62 : 0.75), box * share / (center.text.length * 0.68));
         // the middle of capitals (0.71 of the size high) in the middle of the room
-        const place = {x: 12, y: y + size / 2 + fontSize * 0.355};
-        const cutOut = inner != null && parts?.cutOut === true;
-        if (inner != null) {
-            const mask = element('mask', {id: GAP_ID, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 24, height: 24});
-            mask.appendChild(element('rect', {width: 24, height: 24, fill: 'white'}));
-            mask.appendChild(textElement(center, {...place, fill: 'black',
-                ...(!cutOut && {stroke: 'black', 'stroke-width': size * 0.09, 'stroke-linejoin': 'round'})}, fontSize, width));
-            const defs = element('defs', {});
-            defs.appendChild(mask);
-            svg.appendChild(defs);
-            const masked = element('g', {mask: `url(#${GAP_ID})`});
-            masked.appendChild(inner);
-            svg.appendChild(masked);
-        }
-        svg.appendChild(textElement(center, {id: TEXT_IDS.center, ...place, ...(cutOut && {visibility: 'hidden'})}, fontSize, width));
+        texts.push([center, {id: TEXT_IDS.center, x: 12, y: y + room / 2 + fontSize * 0.355}, fontSize, width, true]);
+    }
+    if (bottom.text !== '')
+        texts.push([bottom, {id: TEXT_IDS.bottom, x: 12, y: 24 - bottomSize * 0.133}, bottomSize, 23, bottom.over]);
+
+    // the texts on the picture cut it away around their letters, the one cut out only its letters
+    const onPicture = inner == null ? [] : texts.filter(([, , , , over]) => over);
+    if (onPicture.length > 0) {
+        const mask = element('mask', {id: GAP_ID, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 24, height: 24});
+        mask.appendChild(element('rect', {width: 24, height: 24, fill: 'white'}));
+        onPicture.forEach(([part, {id, ...place}, fontSize, width]) => mask.appendChild(textElement(part, {...place, fill: 'black',
+            ...(!(cutOut && part === center) && {stroke: 'black', 'stroke-width': Math.max(size * 0.09, fontSize * 0.25),
+                'stroke-linejoin': 'round'})}, fontSize, width)));
+        const defs = element('defs', {});
+        defs.appendChild(mask);
+        svg.appendChild(defs);
+        const masked = element('g', {mask: `url(#${GAP_ID})`});
+        masked.appendChild(inner);
+        svg.appendChild(masked);
     } else if (inner != null)
         svg.appendChild(inner);
 
-    if (top.text !== '')
-        svg.appendChild(textElement(top, {id: TEXT_IDS.top, x: 12, y: topSize * 0.827}, topSize, 23));
-    if (bottom.text !== '')
-        svg.appendChild(textElement(bottom, {id: TEXT_IDS.bottom, x: 12, y: 24 - bottomSize * 0.133}, bottomSize, 23));
+    texts.forEach(([part, attributes, fontSize, width]) => svg.appendChild(textElement(part,
+        {...attributes, ...(cutOut && part === center && {visibility: 'hidden'})}, fontSize, width)));
     return svg.outerHTML;
 };

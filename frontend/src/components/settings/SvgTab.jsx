@@ -1,10 +1,10 @@
 import React, {useContext, useRef, useState} from "react";
 import {CollectionsBookmark, UploadFile} from "@mui/icons-material";
-import {Box, Button, Checkbox, FormHelperText, ListItemIcon, ListItemText, Menu, MenuItem, TextField, useTheme} from "@mui/material";
+import {Box, Button, Checkbox, FormControlLabel, FormHelperText, ListItemIcon, ListItemText, Menu, MenuItem, TextField, useTheme} from "@mui/material";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
 import {getButtonColor} from "../../utils/TableHelper";
 import SvgContext from "../../context/svgs/SvgContext";
-import {ICON_FONTS, ICON_TEXT_MAX, ICON_TEXT_SIZES, iconParts, iconWithTexts, parseCustomSvg, prepareSvgIcon, SVG_MAX_LENGTH, toSvgElement} from "../utils/SvgHelper";
+import {ICON_FONTS, ICON_PICTURE_SIZES, ICON_TEXT_MAX, ICON_TEXT_SIZES, iconParts, iconWithTexts, parseCustomSvg, prepareSvgIcon, SVG_MAX_LENGTH, toSvgElement} from "../utils/SvgHelper";
 import MasterDetail from "../utils/MasterDetail";
 import DetailFields, {fieldErrors} from "../utils/DetailFields";
 import useItemRequests from "../utils/useItemRequests";
@@ -76,9 +76,11 @@ function LoadControl({item, change, image}) {
 
 const SIZE_OPTIONS = ICON_TEXT_SIZES.map(size => ({value: size, text: `${size}%`}));
 
-// a text at the top, in the center or at the bottom, with its font and size, written into the markup of the icon
-const textField = (title, place) => ({
-    title, field: place, help: `Up to ${ICON_TEXT_MAX} characters, e.g. DOP.`,
+// a text at the top, in the center or at the bottom, with its font and size, and at the top and the bottom whether it
+// lies on the picture (over) or makes it smaller; written into the markup of the icon
+const textField = (title, place, checkColor) => ({
+    title, field: place, help: `Up to ${ICON_TEXT_MAX} characters, e.g. DOP.` + (place !== 'center'
+        ? ' Over picture: the text lies on the picture, otherwise the picture is made smaller for it.' : ''),
     edit: ({item, change, readOnly}) => {
         const {picture, ...parts} = iconParts(item.structure);
         const part = parts[place];
@@ -96,6 +98,12 @@ const textField = (title, place) => ({
                        placeholder={readOnly ? '–' : 'None'} onChange={event => set({text: event.target.value})}/>
             {select('font', 'font', ICON_FONTS, 150)}
             {select('size', 'size', SIZE_OPTIONS, 100)}
+            {/* the center text lies on the picture anyway: only its room, so that the selects stay in columns */}
+            <FormControlLabel sx={{mr: 0, ml: 0.5, whiteSpace: 'nowrap', flexShrink: 0,
+                ...(place === 'center' && {visibility: 'hidden'})}} label="Over picture" aria-hidden={place === 'center'}
+                              control={<Checkbox size="small" color={checkColor} checked={part.over}
+                                                 disabled={readOnly || place === 'center'}
+                                                 onChange={event => set({over: event.target.checked})}/>}/>
         </Box>;
     }
 });
@@ -119,8 +127,8 @@ export default function SvgTab() {
 
     const details = [
         {title: 'Name', field: 'name', required: true, min: 3, max: 200},
-        textField('Text top', 'top'),
-        textField('Text center', 'center'),
+        textField('Text top', 'top', checkColor),
+        textField('Text center', 'center', checkColor),
         {
             title: 'Cut out', field: 'cutOut', help: 'The text in the center is cut out of the picture, as the B of Databucket: for a filled shape.',
             edit: ({item, change, readOnly}) => {
@@ -130,8 +138,19 @@ export default function SvgTab() {
                                  onChange={event => change({structure: iconWithTexts(picture, {...texts, cutOut: event.target.checked})})}/>;
             }
         },
-        textField('Text bottom', 'bottom'),
+        textField('Text bottom', 'bottom', checkColor),
         {title: 'Load', field: 'load', edit: props => <LoadControl {...props} image={image}/>},
+        {
+            title: 'Picture size', field: 'pictureSize', help: 'Of the room the texts leave for it.',
+            edit: ({item, change, readOnly}) => {
+                const {picture, ...parts} = iconParts(item.structure);
+                return <TextField select size="small" variant="outlined" sx={{width: 100}} value={parts.pictureSize}
+                                  disabled={!readOnly && picture === ''} InputProps={{readOnly}} inputProps={{'aria-label': 'Picture size'}}
+                                  onChange={event => change({structure: iconWithTexts(picture, {...parts, pictureSize: event.target.value})})}>
+                    {ICON_PICTURE_SIZES.map(size => <MenuItem key={size} value={size}>{`${size}%`}</MenuItem>)}
+                </TextField>;
+            }
+        },
         // in a dashed frame: only a frame, not a part of the picture
         {title: 'Image', field: 'structure', edit: ({item, error}) => <>
             <Box role="img" aria-label="Icon preview" sx={{width: 120, height: 120, display: 'flex', alignItems: 'center', justifyContent: 'center',
