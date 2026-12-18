@@ -1,6 +1,6 @@
-import React, {useContext, useRef} from "react";
-import FileOpen from "@mui/icons-material/FileOpen";
-import {Box, Button, FormHelperText, TextField, useTheme} from "@mui/material";
+import React, {useContext, useRef, useState} from "react";
+import {CollectionsBookmark, UploadFile} from "@mui/icons-material";
+import {Box, Button, FormHelperText, ListItemIcon, ListItemText, Menu, MenuItem, TextField, useTheme} from "@mui/material";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
 import {getButtonColor} from "../../utils/TableHelper";
 import SvgContext from "../../context/svgs/SvgContext";
@@ -9,6 +9,7 @@ import MasterDetail from "../utils/MasterDetail";
 import DetailFields, {fieldErrors} from "../utils/DetailFields";
 import useItemRequests from "../utils/useItemRequests";
 import useLoaded from "../utils/useLoaded";
+import {ICON_LIBRARY} from "../../utils/IconLibrary";
 
 const FIELDS = ['name', 'structure'];
 const EMPTY = {name: '', structure: ''};
@@ -22,37 +23,60 @@ const structureError = structure => {
     return toSvgElement(structure) == null ? 'Not an SVG picture' : null;
 };
 
-// the picture of the icon and, when edited, a file to load in its place (the texts stay)
+// the picture of the icon in a dashed frame (only a frame, not a part of it) and, when edited, where to load another
+// one from: a file or the library of Databucket; another load replaces the picture, the texts stay
 function PictureControl({item, change, error, readOnly, image}) {
     const inputRef = useRef(null);
+    const [libraryAnchor, setLibraryAnchor] = useState(null);
 
-    const load = async event => {
+    const takePicture = (picture, name) => {
+        const {above, below} = iconParts(item.structure);
+        change({structure: iconWithTexts(picture, above, below), pictureError: null,
+            ...((item.name ?? '').trim() === '' && {name})});
+    };
+
+    const loadFile = async event => {
         const file = event.target.files[0];
         // the same file can be chosen again
         event.target.value = '';
         if (file == null)
             return;
-        let picture;
         try {
-            picture = prepareSvgIcon(await file.text());
+            takePicture(prepareSvgIcon(await file.text()), file.name.replace(/\.svg$/i, ''));
         } catch (problem) {
             change({structure: item.structure, pictureError: `${file.name}: ${typeof problem === 'string' ? problem : problem.message}`});
-            return;
         }
-        const {above, below} = iconParts(item.structure);
-        change({structure: iconWithTexts(picture, above, below), pictureError: null,
-            ...((item.name ?? '').trim() === '' && {name: file.name.replace(/\.svg$/i, '')})});
     };
 
     return <>
-        <Box sx={{display: 'flex', alignItems: 'center', gap: 2}}>
-            {image(item, 96)}
-            {!readOnly && <Button variant="outlined" startIcon={<FileOpen/>} onClick={() => inputRef.current.click()}>
-                Load from file
-            </Button>}
+        <Box sx={{display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 2}}>
+            <Box sx={{width: 120, height: 120, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                border: '1px dashed', borderColor: 'text.disabled', borderRadius: 1}}>
+                {image(item, 96)}
+            </Box>
+            {!readOnly && <Box sx={{display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end'}}>
+                <Button size="small" variant="outlined" startIcon={<UploadFile/>} onClick={() => inputRef.current.click()}>
+                    From file
+                </Button>
+                <Button size="small" variant="outlined" startIcon={<CollectionsBookmark/>}
+                        onClick={event => setLibraryAnchor(event.currentTarget)}>
+                    From library
+                </Button>
+            </Box>}
         </Box>
         {(item.pictureError ?? error) != null && <FormHelperText error>{item.pictureError ?? error}</FormHelperText>}
-        <input ref={inputRef} accept="image/svg+xml,.svg" type="file" onChange={load} style={{display: 'none'}}/>
+        <input ref={inputRef} accept="image/svg+xml,.svg" type="file" onChange={loadFile} style={{display: 'none'}}/>
+        <Menu anchorEl={libraryAnchor} open={libraryAnchor != null} onClose={() => setLibraryAnchor(null)}
+              anchorOrigin={{vertical: 'bottom', horizontal: 'right'}} transformOrigin={{vertical: 'top', horizontal: 'right'}}>
+            {ICON_LIBRARY.map(({name, svg}) =>
+                <MenuItem key={name} onClick={() => {
+                    setLibraryAnchor(null);
+                    takePicture(prepareSvgIcon(svg), name);
+                }}>
+                    <ListItemIcon>{image({structure: svg}, 24)}</ListItemIcon>
+                    <ListItemText>{name}</ListItemText>
+                </MenuItem>)}
+        </Menu>
     </>;
 }
 
