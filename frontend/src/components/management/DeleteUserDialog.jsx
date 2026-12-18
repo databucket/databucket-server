@@ -15,7 +15,7 @@ import {handleErrors} from "../../utils/FetchHelper";
 import {getBaseUrl} from "../../utils/UrlBuilder";
 
 /**
- * Deletes a user (soft delete) after the user name is typed, as in ResetPasswordTab.
+ * Deletes a user (soft delete) after the user name is typed.
  * props: open, user ({id, username}), onClose(), onDeleted(user)
  */
 export default function DeleteUserDialog(props) {

@@ -34,13 +34,11 @@ const generatePassword = () => {
 };
 
 /**
- * The tab Password of a user in Management -> Users: sets a random password after the user name is typed, as in
- * DeleteUserDialog, and shows it once. Given a key per user, so nothing is left of another one.
+ * The tab Password of a user in Management -> Users: sets a random password and shows it once. Given a key per user, so nothing is left of another one.
  * props: username, forceChange (is a change at the next sign-in proposed)
  */
 export default function ResetPasswordTab({username, forceChange}) {
     const checkColor = useCheckColor();
-    const [confirmedUserName, setConfirmedUserName] = useState('');
     const [changePassword, setChangePassword] = useState(forceChange);
     const [password, setPassword] = useState('');
     const [message, setMessage] = useState(null);
@@ -88,20 +86,12 @@ export default function ResetPasswordTab({username, forceChange}) {
                     {'The password stays valid until it is changed. It suits the accounts of scripts and AI agents.'}
                 </Typography>}
 
-            <Typography style={{marginTop: '15px', marginBottom: '4px'}}>{'Please type the user name to confirm.'}</Typography>
-            <FormControl variant="outlined" fullWidth={true} size="small">
-                <OutlinedInput
-                    value={confirmedUserName}
-                    onChange={event => setConfirmedUserName(event.target.value)}
-                    inputProps={{'aria-label': 'user name'}}
-                    disabled={done}
-                />
-            </FormControl>
-
-            <Button variant="contained" color="secondary" onClick={resetPassword} sx={{mt: 2}}
-                    disabled={done || resetting || username == null || confirmedUserName !== username}>
-                Reset password
-            </Button>
+            <Box>
+                <Button variant="contained" color="secondary" onClick={resetPassword} sx={{mt: 2}}
+                        disabled={done || resetting || username == null}>
+                    Reset password
+                </Button>
+            </Box>
 
             {done && <>
                 <Typography style={{marginTop: '15px', marginBottom: '4px'}}>{'New password'}</Typography>
