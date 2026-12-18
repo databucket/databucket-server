@@ -14,13 +14,14 @@ export const LightTheme = {
     },
     palette: {
         mode: 'light',
+        // light neutral greys, no yellow tint (the tables, toolbars and headers are made darker from them)
         background: {
-            default: '#f7f7f7',
-            paper: '#eeeeee'
+            default: '#fbfbfb',
+            paper: '#f3f3f3'
         },
         primary: {
             main: '#0d47a1',
-            contrastText: '#eeeee4'
+            contrastText: '#ffffff'
         },
         secondary: {
             main: '#eb9414'

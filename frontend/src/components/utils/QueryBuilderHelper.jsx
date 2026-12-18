@@ -93,8 +93,19 @@ const StyledBuilder = styled('div')(({theme}) => ({
             backgroundColor: alpha(theme.palette.secondary.main, theme.palette.action.hoverOpacity)
         }
     },
-    // query-builder-styles.css has the light colours of the library; in the dark theme the groups take the colour of
-    // the dialog (a little lighter) and the tree lines the colour of the text
+    // query-builder-styles.css has the colours of the library (beige groups): in the light theme the groups are tinted
+    // with the primary blue instead, in the dark one they take the colour of the dialog (a little lighter) and the tree
+    // lines the colour of the text
+    ...(theme.palette.mode === 'light' && {
+        "&.query-builder-container .group": {
+            backgroundColor: alpha(theme.palette.primary.main, 0.05),
+            borderColor: alpha(theme.palette.primary.main, 0.3)
+        },
+        "&.query-builder-container .rule_group": {
+            backgroundColor: alpha(theme.palette.primary.main, 0.03),
+            borderColor: alpha(theme.palette.primary.main, 0.15)
+        }
+    }),
     ...(theme.palette.mode === 'dark' && {
         "&.query-builder-container .group": {
             backgroundColor: alpha(theme.palette.text.primary, 0.06),
