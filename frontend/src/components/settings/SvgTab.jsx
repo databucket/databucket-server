@@ -18,7 +18,7 @@ const EMPTY = {name: '', structure: ''};
 // what is wrong with the markup of an icon, or null
 const structureError = structure => {
     if ((structure ?? '').trim() === '')
-        return 'Load an SVG file or paste its markup in the tab SVG';
+        return 'Write a text, load a picture or paste the markup of an SVG in the tab SVG';
     if (structure.length > SVG_MAX_LENGTH)
         return `Up to ${SVG_MAX_LENGTH / 1024} KB`;
     return toSvgElement(structure) == null ? 'Not an SVG picture' : null;
@@ -74,30 +74,29 @@ function LoadControl({item, change, image}) {
     </>;
 }
 
-// a text at the top, in the center or at the bottom of the picture, written into the markup of the icon
-const textField = (title, place) => ({
-    title, field: place, help: `Up to ${ICON_TEXT_MAX} characters, e.g. DOP. Written into the SVG of the icon.`,
-    edit: ({item, change, readOnly}) => {
-        const {picture, ...texts} = iconParts(item.structure);
-        return <TextField fullWidth size="small" variant="outlined" value={texts[place]}
-                          disabled={!readOnly && toSvgElement(item.structure) == null}
-                          InputProps={{readOnly}} inputProps={{maxLength: ICON_TEXT_MAX, 'aria-label': title}}
-                          placeholder={readOnly ? '–' : 'None'}
-                          onChange={event => change({structure: iconWithTexts(picture, {...texts, [place]: event.target.value})})}/>;
-    }
-});
+const SIZE_OPTIONS = ICON_TEXT_SIZES.map(size => ({value: size, text: `${size}%`}));
 
-// the font or the size of all the texts, written into the markup of the icon
-const optionField = (title, key, options) => ({
-    title, field: key,
+// a text at the top, in the center or at the bottom, with its font and size, written into the markup of the icon
+const textField = (title, place) => ({
+    title, field: place, help: `Up to ${ICON_TEXT_MAX} characters, e.g. DOP.`,
     edit: ({item, change, readOnly}) => {
-        const {picture, ...texts} = iconParts(item.structure);
-        return <TextField select size="small" variant="outlined" sx={{minWidth: 160}} value={texts[key]}
-                          disabled={!readOnly && toSvgElement(item.structure) == null} InputProps={{readOnly}}
-                          inputProps={{'aria-label': title}}
-                          onChange={event => change({structure: iconWithTexts(picture, {...texts, [key]: event.target.value})})}>
-            {options.map(({value, text, family}) => <MenuItem key={value} value={value} sx={{fontFamily: family}}>{text}</MenuItem>)}
-        </TextField>;
+        const {picture, ...parts} = iconParts(item.structure);
+        const part = parts[place];
+        const set = values => change({structure: iconWithTexts(picture, {...parts, [place]: {...part, ...values}})});
+        const select = (label, key, options, width) =>
+            <TextField select size="small" variant="outlined" sx={{width, flexShrink: 0}} value={part[key]}
+                       InputProps={{readOnly}} inputProps={{'aria-label': `${title}: ${label}`}}
+                       onChange={event => set({[key]: event.target.value})}>
+                {options.map(({value, text, family}) =>
+                    <MenuItem key={value} value={value} sx={{fontFamily: family}}>{text}</MenuItem>)}
+            </TextField>;
+        return <Box sx={{display: 'flex', gap: 1}}>
+            <TextField fullWidth size="small" variant="outlined" value={part.text}
+                       InputProps={{readOnly}} inputProps={{maxLength: ICON_TEXT_MAX, 'aria-label': title}}
+                       placeholder={readOnly ? '–' : 'None'} onChange={event => set({text: event.target.value})}/>
+            {select('font', 'font', ICON_FONTS, 150)}
+            {select('size', 'size', SIZE_OPTIONS, 100)}
+        </Box>;
     }
 });
 
@@ -127,13 +126,11 @@ export default function SvgTab() {
             edit: ({item, change, readOnly}) => {
                 const {picture, ...texts} = iconParts(item.structure);
                 return <Checkbox sx={{ml: -1}} color={checkColor} checked={texts.cutOut}
-                                 disabled={readOnly || texts.center === ''} inputProps={{'aria-label': 'Cut out'}}
+                                 disabled={readOnly || texts.center.text === '' || picture === ''} inputProps={{'aria-label': 'Cut out'}}
                                  onChange={event => change({structure: iconWithTexts(picture, {...texts, cutOut: event.target.checked})})}/>;
             }
         },
         textField('Text bottom', 'bottom'),
-        optionField('Font', 'font', ICON_FONTS),
-        optionField('Text size', 'size', ICON_TEXT_SIZES.map(size => ({value: size, text: `${size}%`}))),
         {title: 'Load', field: 'load', edit: props => <LoadControl {...props} image={image}/>},
         // in a dashed frame: only a frame, not a part of the picture
         {title: 'Image', field: 'structure', edit: ({item, error}) => <>
