@@ -7,20 +7,16 @@ const B = 'M32.56 47L20.38 47L20.38 17L31.16 17Q36.95 17 39.96 19.12Q42.98 21.24
     + 'Q34.31 41.44 35.36 40.54Q36.41 39.64 36.41 38.02Q36.41 34.27 32.68 34.25ZM27.61 22.58L27.61 29.51'
     + 'L31.38 29.51Q33.75 29.49 34.76 28.64Q35.77 27.8 35.77 26.15Q35.77 24.25 34.68 23.42Q33.59 22.58 31.16 22.58Z';
 
+const OUTLINE = '<path d="M8.5 6.5H55.5L49.6 54.6Q49.2 57.5 46.3 57.5H17.7Q14.8 57.5 14.4 54.6Z" fill="none"'
+    + ' stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>';
+const SOLID = 'M6 4L58 4L51.96 55Q51.56 60 46.56 60L17.44 60Q12.44 60 12.04 55Z';
+const svg = content => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 68 68">${content}</svg>`;
+
 export const ICON_LIBRARY = [
-    {
-        // the outline of the bucket of the favicon with a solid B
-        name: 'databucket-outlined',
-        svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 68 68">'
-            + '<path d="M8.5 6.5H55.5L49.6 54.6Q49.2 57.5 46.3 57.5H17.7Q14.8 57.5 14.4 54.6Z" fill="none"'
-            + ' stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>'
-            + `<path fill="currentColor" fill-rule="evenodd" d="${B}"/></svg>`
-    },
-    {
-        // a solid bucket with the B cut out
-        name: 'databucket-filled',
-        svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 68 68">'
-            + '<path fill="currentColor" fill-rule="evenodd" d="M6 4L58 4L51.96 55Q51.56 60 46.56 60L17.44 60'
-            + `Q12.44 60 12.04 55Z${B}"/></svg>`
-    }
+    // the bucket of the favicon with a B
+    {name: 'databucket-outlined', svg: svg(`${OUTLINE}<path fill="currentColor" fill-rule="evenodd" d="${B}"/>`)},
+    {name: 'databucket-filled', svg: svg(`<path fill="currentColor" fill-rule="evenodd" d="${SOLID}${B}"/>`)},
+    // the same bucket without the B: for a text in its center
+    {name: 'bucket-outlined', svg: svg(OUTLINE)},
+    {name: 'bucket-filled', svg: svg(`<path fill="currentColor" d="${SOLID}"/>`)}
 ];

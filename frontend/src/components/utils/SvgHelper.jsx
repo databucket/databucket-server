@@ -178,69 +178,99 @@ export const prepareSvgIcon = (text) => {
     return structure;
 }
 
-// An icon with a short text above and/or below its picture (e.g. DOP), all in one <svg> of 24x24: the picture is an
-// inner <svg> with PICTURE_ID, the texts <text> elements with these ids, so that they can be read back and changed.
+// An icon with short texts at the top, in the center and/or at the bottom of its picture (e.g. DOP), all in one <svg>
+// of 24x24: the picture is an inner <svg> with PICTURE_ID, the texts <text> elements with the ids of TEXT_IDS, so that
+// they can be read back and changed. The text in the center lies on the picture, which is cut away in a narrow band
+// around its letters (a mask), or is only cut out of the picture (cutOut: for a filled shape, as the B of Databucket);
+// then its <text> stays hidden, to keep the text.
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PICTURE_ID = 'db-picture';
-const ABOVE_ID = 'db-text-above';
-const BELOW_ID = 'db-text-below';
+const TEXT_IDS = {top: 'db-text-top', center: 'db-text-center', bottom: 'db-text-bottom'};
+const GAP_ID = 'db-text-center-gap';
 export const ICON_TEXT_MAX = 8;
 const FONT_SIZE = 7.5;
-// up to this many characters the text has its own width, a longer one is squeezed into the icon
+// up to this many characters a text has its own width, a longer one is squeezed into its room
 const FREE_LENGTH = 4;
+const NO_TEXTS = {top: '', center: '', bottom: ''};
+const PLACES = Object.keys(NO_TEXTS);
 
 // a non-breaking space would be written as &nbsp;, which isn't XML
 const cleanText = text => (text ?? '').replace(/\s+/g, ' ').trim().slice(0, ICON_TEXT_MAX);
 
-/** The picture of an icon (its markup) and its texts above and below (empty when it has none). */
+const byId = (svg, id) => svg == null ? null : [...svg.getElementsByTagName('*')].find(element => element.getAttribute('id') === id);
+
+/** The picture of an icon (its markup) and its texts: {picture, top, center, bottom, cutOut} (empty when it has none). */
 export const iconParts = (markup) => {
-    const none = {picture: markup ?? '', above: '', below: ''};
     const svg = toSvgElement(markup);
-    const child = id => svg == null ? null : [...svg.children].find(element => element.getAttribute('id') === id);
-    const picture = child(PICTURE_ID);
+    const picture = byId(svg, PICTURE_ID);
     if (picture == null)
-        return none;
+        return {picture: markup ?? '', ...NO_TEXTS, cutOut: false};
     const own = picture.cloneNode(true);
     ['id', 'x', 'y', 'width', 'height'].forEach(name => own.removeAttribute(name));
-    return {picture: own.outerHTML, above: child(ABOVE_ID)?.textContent ?? '', below: child(BELOW_ID)?.textContent ?? ''};
+    const texts = Object.fromEntries(Object.entries(TEXT_IDS).map(([place, id]) => [place, byId(svg, id)?.textContent ?? '']));
+    return {picture: own.outerHTML, ...texts, cutOut: byId(svg, TEXT_IDS.center)?.getAttribute('visibility') === 'hidden'};
 };
 
-/** The markup of an icon: the picture with the texts above and below it; without texts the picture itself. */
-export const iconWithTexts = (picture, above, below) => {
-    above = cleanText(above);
-    below = cleanText(below);
+const element = (name, attributes) => {
+    const created = document.createElementNS(SVG_NS, name);
+    Object.entries(attributes).forEach(([key, value]) => created.setAttribute(key, String(value)));
+    return created;
+};
+
+const textElement = (value, attributes, fontSize, width) => {
+    const text = element('text', {'text-anchor': 'middle', 'font-size': fontSize, 'font-weight': 'bold',
+        'font-family': 'Roboto, Helvetica, Arial, sans-serif', ...attributes});
+    // a rough width of bold capitals: a longer text is squeezed into its room
+    if (value.length > FREE_LENGTH || value.length * fontSize * 0.68 > width) {
+        text.setAttribute('textLength', String(width));
+        text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+    }
+    text.textContent = value;
+    return text;
+};
+
+/** The markup of an icon: the picture with the texts {top, center, bottom, cutOut}; without texts the picture itself. */
+export const iconWithTexts = (picture, texts) => {
+    const {top, center, bottom} = Object.fromEntries(PLACES.map(place => [place, cleanText(texts?.[place])]));
+    const cutOut = texts?.cutOut === true;
     const source = toSvgElement(picture);
-    if ((above === '' && below === '') || source == null)
+    if ((top === '' && center === '' && bottom === '') || source == null)
         return picture;
 
-    const svg = document.createElementNS(SVG_NS, 'svg');
     // a whole SVG file: its markup can be saved as a file and opened elsewhere
-    svg.setAttribute('xmlns', SVG_NS);
-    svg.setAttribute('viewBox', '0 0 24 24');
-    // the room the texts leave for the picture
-    const top = above !== '' ? 7 : 0;
-    const size = 24 - top - (below !== '' ? 7.5 : 0);
+    const svg = element('svg', {xmlns: SVG_NS, viewBox: '0 0 24 24'});
+    // the room the texts at the top and bottom leave for the picture
+    const y = top !== '' ? 7 : 0;
+    const size = 24 - y - (bottom !== '' ? 7.5 : 0);
+    const x = (24 - size) / 2;
     const inner = source.cloneNode(true);
     inner.removeAttribute('xmlns');
-    Object.entries({id: PICTURE_ID, x: (24 - size) / 2, y: top, width: size, height: size})
-        .forEach(([name, value]) => inner.setAttribute(name, String(value)));
-    svg.appendChild(inner);
+    Object.entries({id: PICTURE_ID, x, y, width: size, height: size}).forEach(([name, value]) => inner.setAttribute(name, String(value)));
 
-    const text = (id, value, baseline) => {
-        if (value === '')
-            return;
-        const element = document.createElementNS(SVG_NS, 'text');
-        Object.entries({id, x: 12, y: baseline, 'text-anchor': 'middle', 'font-size': FONT_SIZE, 'font-weight': 'bold',
-            'font-family': 'Roboto, Helvetica, Arial, sans-serif'})
-            .forEach(([name, value]) => element.setAttribute(name, String(value)));
-        if (value.length > FREE_LENGTH) {
-            element.setAttribute('textLength', '23');
-            element.setAttribute('lengthAdjust', 'spacingAndGlyphs');
-        }
-        element.textContent = value;
-        svg.appendChild(element);
-    };
-    text(ABOVE_ID, above, 6.2);
-    text(BELOW_ID, below, 23);
+    if (center !== '') {
+        // within the middle of the picture (the inside of a bucket): one letter as large as the B of Databucket (0.62
+        // of the picture), a longer text smaller, as wide as it can be (bold capitals: about 0.68 of the size each)
+        const width = size * 0.62;
+        const fontSize = Math.min(size * 0.62, width / (center.length * 0.68));
+        // the middle of capitals (0.71 of the size high) in the middle of the picture
+        const place = {x: 12, y: y + size / 2 + fontSize * 0.355};
+        const mask = element('mask', {id: GAP_ID, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 24, height: 24});
+        mask.appendChild(element('rect', {width: 24, height: 24, fill: 'white'}));
+        mask.appendChild(textElement(center, {...place, fill: 'black',
+            ...(!cutOut && {stroke: 'black', 'stroke-width': size * 0.09, 'stroke-linejoin': 'round'})}, fontSize, width));
+        const defs = element('defs', {});
+        defs.appendChild(mask);
+        svg.appendChild(defs);
+        const masked = element('g', {mask: `url(#${GAP_ID})`});
+        masked.appendChild(inner);
+        svg.appendChild(masked);
+        svg.appendChild(textElement(center, {id: TEXT_IDS.center, ...place, ...(cutOut && {visibility: 'hidden'})}, fontSize, width));
+    } else
+        svg.appendChild(inner);
+
+    if (top !== '')
+        svg.appendChild(textElement(top, {id: TEXT_IDS.top, x: 12, y: 6.2}, FONT_SIZE, 23));
+    if (bottom !== '')
+        svg.appendChild(textElement(bottom, {id: TEXT_IDS.bottom, x: 12, y: 23}, FONT_SIZE, 23));
     return svg.outerHTML;
 };

@@ -1,6 +1,6 @@
 import React, {useContext, useRef, useState} from "react";
 import {CollectionsBookmark, UploadFile} from "@mui/icons-material";
-import {Box, Button, FormHelperText, ListItemIcon, ListItemText, Menu, MenuItem, TextField, useTheme} from "@mui/material";
+import {Box, Button, Checkbox, FormHelperText, ListItemIcon, ListItemText, Menu, MenuItem, TextField, useTheme} from "@mui/material";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
 import {getButtonColor} from "../../utils/TableHelper";
 import SvgContext from "../../context/svgs/SvgContext";
@@ -9,6 +9,7 @@ import MasterDetail from "../utils/MasterDetail";
 import DetailFields, {fieldErrors} from "../utils/DetailFields";
 import useItemRequests from "../utils/useItemRequests";
 import useLoaded from "../utils/useLoaded";
+import {useCheckColor} from "../utils/SettingsGrid";
 import {ICON_LIBRARY} from "../../utils/IconLibrary";
 
 const FIELDS = ['name', 'structure'];
@@ -23,15 +24,14 @@ const structureError = structure => {
     return toSvgElement(structure) == null ? 'Not an SVG picture' : null;
 };
 
-// the picture of the icon in a dashed frame (only a frame, not a part of it) and, when edited, where to load another
-// one from: a file or the library of Databucket; another load replaces the picture, the texts stay
-function PictureControl({item, change, error, readOnly, image}) {
+// where to load the picture from, when edited: a file or the library of Databucket; another load replaces the picture,
+// the texts stay
+function LoadControl({item, change, image}) {
     const inputRef = useRef(null);
     const [libraryAnchor, setLibraryAnchor] = useState(null);
 
     const takePicture = (picture, name) => {
-        const {above, below} = iconParts(item.structure);
-        change({structure: iconWithTexts(picture, above, below), pictureError: null,
+        change({structure: iconWithTexts(picture, iconParts(item.structure)), pictureError: null,
             ...((item.name ?? '').trim() === '' && {name})});
     };
 
@@ -49,12 +49,7 @@ function PictureControl({item, change, error, readOnly, image}) {
     };
 
     return <>
-        <Box sx={{display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 2}}>
-            <Box sx={{width: 120, height: 120, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                border: '1px dashed', borderColor: 'text.disabled', borderRadius: 1}}>
-                {image(item, 96)}
-            </Box>
-            {!readOnly && <Box sx={{display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end'}}>
+        <Box sx={{display: 'flex', gap: 1, flexWrap: 'wrap', pt: '6px'}}>
                 <Button size="small" variant="outlined" startIcon={<UploadFile/>} onClick={() => inputRef.current.click()}>
                     From file
                 </Button>
@@ -62,9 +57,8 @@ function PictureControl({item, change, error, readOnly, image}) {
                         onClick={event => setLibraryAnchor(event.currentTarget)}>
                     From library
                 </Button>
-            </Box>}
         </Box>
-        {(item.pictureError ?? error) != null && <FormHelperText error>{item.pictureError ?? error}</FormHelperText>}
+        {item.pictureError != null && <FormHelperText error>{item.pictureError}</FormHelperText>}
         <input ref={inputRef} accept="image/svg+xml,.svg" type="file" onChange={loadFile} style={{display: 'none'}}/>
         <Menu anchorEl={libraryAnchor} open={libraryAnchor != null} onClose={() => setLibraryAnchor(null)}
               anchorOrigin={{vertical: 'bottom', horizontal: 'right'}} transformOrigin={{vertical: 'top', horizontal: 'right'}}>
@@ -80,23 +74,23 @@ function PictureControl({item, change, error, readOnly, image}) {
     </>;
 }
 
-// a text above or below the picture, written into the markup of the icon
-const textField = (title, part) => ({
-    title, field: part, help: `Up to ${ICON_TEXT_MAX} characters, e.g. DOP. Written into the SVG of the icon.`,
+// a text at the top, in the center or at the bottom of the picture, written into the markup of the icon
+const textField = (title, place) => ({
+    title, field: place, help: `Up to ${ICON_TEXT_MAX} characters, e.g. DOP. Written into the SVG of the icon.`,
     edit: ({item, change, readOnly}) => {
-        const parts = iconParts(item.structure);
-        return <TextField fullWidth size="small" variant="outlined" value={parts[part]} disabled={!readOnly && toSvgElement(item.structure) == null}
+        const {picture, ...texts} = iconParts(item.structure);
+        return <TextField fullWidth size="small" variant="outlined" value={texts[place]}
+                          disabled={!readOnly && toSvgElement(item.structure) == null}
                           InputProps={{readOnly}} inputProps={{maxLength: ICON_TEXT_MAX, 'aria-label': title}}
                           placeholder={readOnly ? '–' : 'None'}
-                          onChange={event => change({structure: iconWithTexts(parts.picture,
-                              part === 'above' ? event.target.value : parts.above,
-                              part === 'below' ? event.target.value : parts.below)})}/>;
+                          onChange={event => change({structure: iconWithTexts(picture, {...texts, [place]: event.target.value})})}/>;
     }
 });
 
 export default function SvgTab() {
 
     const theme = useTheme();
+    const checkColor = useCheckColor();
     const {svgs, fetchSvgs, addSvg, editSvg, removeSvg} = useContext(SvgContext);
     useLoaded(svgs, fetchSvgs);
 
@@ -111,10 +105,28 @@ export default function SvgTab() {
     );
 
     const details = [
-        {title: 'Image', field: 'structure', edit: props => <PictureControl {...props} image={image}/>},
-        textField('Text above', 'above'),
-        textField('Text below', 'below'),
-        {title: 'Name', field: 'name', required: true, min: 3, max: 200}
+        {title: 'Name', field: 'name', required: true, min: 3, max: 200},
+        textField('Text top', 'top'),
+        textField('Text center', 'center'),
+        {
+            title: 'Cut out', field: 'cutOut', help: 'The text in the center is cut out of the picture, as the B of Databucket: for a filled shape.',
+            edit: ({item, change, readOnly}) => {
+                const {picture, ...texts} = iconParts(item.structure);
+                return <Checkbox sx={{ml: -1}} color={checkColor} checked={texts.cutOut}
+                                 disabled={readOnly || texts.center === ''} inputProps={{'aria-label': 'Cut out'}}
+                                 onChange={event => change({structure: iconWithTexts(picture, {...texts, cutOut: event.target.checked})})}/>;
+            }
+        },
+        textField('Text bottom', 'bottom'),
+        {title: 'Load', field: 'load', edit: props => <LoadControl {...props} image={image}/>},
+        // in a dashed frame: only a frame, not a part of the picture
+        {title: 'Image', field: 'structure', edit: ({item, error}) => <>
+            <Box role="img" aria-label="Icon preview" sx={{width: 120, height: 120, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                border: '1px dashed', borderColor: 'text.disabled', borderRadius: 1}}>
+                {image(item, 96)}
+            </Box>
+            {error != null && <FormHelperText error>{error}</FormHelperText>}
+        </>}
     ];
 
     return (
@@ -138,7 +150,8 @@ export default function SvgTab() {
                         const problem = structureError(draft.structure);
                         return problem != null ? {...errors, structure: problem} : errors;
                     },
-                    render: props => <DetailFields fields={details} {...props}/>
+                    // Load only when edited
+                    render: props => <DetailFields fields={props.editing ? details : details.filter(({field}) => field !== 'load')} {...props}/>
                 }, {
                     key: 'svg', label: 'SVG',
                     errors: draft => {
