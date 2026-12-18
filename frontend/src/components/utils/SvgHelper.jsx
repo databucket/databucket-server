@@ -177,3 +177,70 @@ export const prepareSvgIcon = (text) => {
         throw `It is larger than ${SVG_MAX_LENGTH / 1024} KB`;
     return structure;
 }
+
+// An icon with a short text above and/or below its picture (e.g. DOP), all in one <svg> of 24x24: the picture is an
+// inner <svg> with PICTURE_ID, the texts <text> elements with these ids, so that they can be read back and changed.
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const PICTURE_ID = 'db-picture';
+const ABOVE_ID = 'db-text-above';
+const BELOW_ID = 'db-text-below';
+export const ICON_TEXT_MAX = 8;
+const FONT_SIZE = 7.5;
+// up to this many characters the text has its own width, a longer one is squeezed into the icon
+const FREE_LENGTH = 4;
+
+// a non-breaking space would be written as &nbsp;, which isn't XML
+const cleanText = text => (text ?? '').replace(/\s+/g, ' ').trim().slice(0, ICON_TEXT_MAX);
+
+/** The picture of an icon (its markup) and its texts above and below (empty when it has none). */
+export const iconParts = (markup) => {
+    const none = {picture: markup ?? '', above: '', below: ''};
+    const svg = toSvgElement(markup);
+    const child = id => svg == null ? null : [...svg.children].find(element => element.getAttribute('id') === id);
+    const picture = child(PICTURE_ID);
+    if (picture == null)
+        return none;
+    const own = picture.cloneNode(true);
+    ['id', 'x', 'y', 'width', 'height'].forEach(name => own.removeAttribute(name));
+    return {picture: own.outerHTML, above: child(ABOVE_ID)?.textContent ?? '', below: child(BELOW_ID)?.textContent ?? ''};
+};
+
+/** The markup of an icon: the picture with the texts above and below it; without texts the picture itself. */
+export const iconWithTexts = (picture, above, below) => {
+    above = cleanText(above);
+    below = cleanText(below);
+    const source = toSvgElement(picture);
+    if ((above === '' && below === '') || source == null)
+        return picture;
+
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    // a whole SVG file: its markup can be saved as a file and opened elsewhere
+    svg.setAttribute('xmlns', SVG_NS);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    // the room the texts leave for the picture
+    const top = above !== '' ? 7 : 0;
+    const size = 24 - top - (below !== '' ? 7.5 : 0);
+    const inner = source.cloneNode(true);
+    inner.removeAttribute('xmlns');
+    Object.entries({id: PICTURE_ID, x: (24 - size) / 2, y: top, width: size, height: size})
+        .forEach(([name, value]) => inner.setAttribute(name, String(value)));
+    svg.appendChild(inner);
+
+    const text = (id, value, baseline) => {
+        if (value === '')
+            return;
+        const element = document.createElementNS(SVG_NS, 'text');
+        Object.entries({id, x: 12, y: baseline, 'text-anchor': 'middle', 'font-size': FONT_SIZE, 'font-weight': 'bold',
+            'font-family': 'Roboto, Helvetica, Arial, sans-serif'})
+            .forEach(([name, value]) => element.setAttribute(name, String(value)));
+        if (value.length > FREE_LENGTH) {
+            element.setAttribute('textLength', '23');
+            element.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+        }
+        element.textContent = value;
+        svg.appendChild(element);
+    };
+    text(ABOVE_ID, above, 6.2);
+    text(BELOW_ID, below, 23);
+    return svg.outerHTML;
+};
