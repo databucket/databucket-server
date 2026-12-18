@@ -1,6 +1,6 @@
 import React, {useContext, useRef, useState} from "react";
 import {CollectionsBookmark, UploadFile} from "@mui/icons-material";
-import {Box, Button, Checkbox, FormControlLabel, FormHelperText, ListItemIcon, ListItemText, Menu, MenuItem, TextField, useTheme} from "@mui/material";
+import {Box, Button, Checkbox, FormControlLabel, FormHelperText, Typography, ListItemIcon, ListItemText, Menu, MenuItem, TextField, useTheme} from "@mui/material";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
 import {getButtonColor} from "../../utils/TableHelper";
 import SvgContext from "../../context/svgs/SvgContext";
@@ -125,11 +125,22 @@ export default function SvgTab() {
         path: 'svg', fields: FIELDS, onAdded: addSvg, onEdited: editSvg, onRemoved: removeSvg
     });
 
-    const image = (svg, size) => (
+    const image = (svg, size, color = getButtonColor(theme)) => (
         <Box component="span" sx={{display: 'inline-flex', verticalAlign: 'middle', '& svg': {width: size, height: size}}}>
-            {parseCustomSvg(svg.structure, getButtonColor(theme))}
+            {parseCustomSvg(svg.structure, color)}
         </Box>
     );
+
+    // the icon as large as in the application (24 px): in a list or a table, and in the tab of a bucket on the bar
+    const smallPreview = (item, label, color, backgroundColor) =>
+        <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5}}>
+            <Box role="img" aria-label={`Icon preview ${label}`} sx={{width: 48, height: 48, display: 'flex',
+                alignItems: 'center', justifyContent: 'center', borderRadius: 1, backgroundColor,
+                ...(backgroundColor == null && {border: '1px dashed', borderColor: 'text.disabled'})}}>
+                {image(item, 24, color)}
+            </Box>
+            <Typography variant="caption" color="text.secondary">{label}</Typography>
+        </Box>;
 
     const details = [
         {title: 'Name', field: 'name', required: true, min: 3, max: 200},
@@ -150,9 +161,13 @@ export default function SvgTab() {
         },
         // in a dashed frame: only a frame, not a part of the picture
         {title: 'Image', field: 'structure', edit: ({item, error}) => <>
-            <Box role="img" aria-label="Icon preview" sx={{width: 120, height: 120, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                border: '1px dashed', borderColor: 'text.disabled', borderRadius: 1}}>
-                {image(item, 96)}
+            <Box sx={{display: 'flex', alignItems: 'flex-end', gap: 2}}>
+                <Box role="img" aria-label="Icon preview" sx={{width: 120, height: 120, display: 'flex', alignItems: 'center',
+                    justifyContent: 'center', border: '1px dashed', borderColor: 'text.disabled', borderRadius: 1}}>
+                    {image(item, 96)}
+                </Box>
+                {smallPreview(item, 'in a list', getButtonColor(theme))}
+                {smallPreview(item, 'on the bar', theme.palette.primary.contrastText, 'primary.main')}
             </Box>
             {error != null && <FormHelperText error>{error}</FormHelperText>}
         </>}

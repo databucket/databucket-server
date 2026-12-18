@@ -11,6 +11,7 @@ const OUTLINE = '<path d="M8.5 6.5H55.5L49.6 54.6Q49.2 57.5 46.3 57.5H17.7Q14.8 
     + ' stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>';
 const SOLID = 'M6 4L58 4L51.96 55Q51.56 60 46.56 60L17.44 60Q12.44 60 12.04 55Z';
 const svg = content => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 68 68">${content}</svg>`;
+const square = content => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${content}</svg>`;
 
 export const ICON_LIBRARY = [
     // the bucket of the favicon with a B
@@ -18,5 +19,10 @@ export const ICON_LIBRARY = [
     {name: 'databucket-filled', svg: svg(`<path fill="currentColor" fill-rule="evenodd" d="${SOLID}${B}"/>`)},
     // the same bucket without the B: for a text in its center
     {name: 'bucket-outlined', svg: svg(OUTLINE)},
-    {name: 'bucket-filled', svg: svg(`<path fill="currentColor" d="${SOLID}"/>`)}
+    {name: 'bucket-filled', svg: svg(`<path fill="currentColor" d="${SOLID}"/>`)},
+    // shapes over the whole icon: for texts on them (also cut out of them)
+    {name: 'square-outlined', svg: square('<rect x="2" y="2" width="20" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>')},
+    {name: 'square-filled', svg: square('<rect x="1" y="1" width="22" height="22" rx="5" fill="currentColor"/>')},
+    {name: 'circle-outlined', svg: square('<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>')},
+    {name: 'circle-filled', svg: square('<circle cx="12" cy="12" r="11" fill="currentColor"/>')}
 ];
