@@ -1,6 +1,6 @@
 import React, {useReducer} from 'react';
 import EventsReducer from "./EventsReducer";
-import {getGetOptions} from "../../utils/MaterialTableHelper";
+import {getGetOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {convertNullValuesInCollection} from "../../utils/JsonHelper";
 import {getEventsMapper} from "../../utils/NullValueMappers";

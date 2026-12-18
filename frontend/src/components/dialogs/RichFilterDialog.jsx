@@ -1,4 +1,4 @@
-import React, {useCallback, useContext, useEffect, useRef, useState} from 'react';
+import React, {useContext, useEffect, useState} from 'react';
 import {
     Box,
     Button,
@@ -11,18 +11,14 @@ import {
     styled,
     Tab,
     Tabs,
-    Typography,
     useTheme
 } from '@mui/material';
 import {Close as CloseIcon} from '@mui/icons-material';
 import PropTypes from "prop-types";
-import {getPostOptions} from "../../utils/MaterialTableHelper";
 import {MessageBox} from "../utils/MessageBox";
 import PropertiesTable from "../utils/PropertiesTable";
 import {getBucketFilters, getBucketTags} from "../data/BucketDataTableHelper";
 import EnumsProvider from "../../context/enums/EnumsProvider";
-import {handleErrors} from "../../utils/FetchHelper";
-import {getDataUrl} from "../../utils/UrlBuilder";
 import {getClassById} from "../../utils/JsonHelper";
 import {Query, Utils as QbUtils} from "@react-awesome-query-builder/mui";
 import {
@@ -37,7 +33,7 @@ import {
     getDataFilterDialogSize,
     setDataFilterDialogSize
 } from "../../utils/ConfigurationStorage";
-import {debounce} from "../utils/Debouncer";
+import {MatchingCount, useMatchingCount} from "../utils/MatchingCount";
 import ApiRequestPanel from "../utils/ApiRequestPanel";
 
 const PREFIX = 'RichFilterDialog';
@@ -99,7 +95,7 @@ const StyledDialog = styled(Dialog)(({theme}) => ({
 
 const StyledDialogTitle = styled(MuiDialogTitle)(({theme}) => ({
     margin: 0,
-    padding: theme.spacing(2),
+    padding: theme.spacing(0, 2),
 }));
 
 const DialogTitleGrid = (props => {
@@ -145,7 +141,7 @@ const DialogTitleGrid = (props => {
 });
 
 const TopPaddedGridItem = styled(Grid)(({theme}) => ({
-    padding: theme.spacing(1)
+    padding: theme.spacing(0, 1)
 }));
 
 const DialogContent = MuiDialogContent;
@@ -171,9 +167,6 @@ export default function RichFilterDialog(props) {
     const bucketTags = getBucketTags(props.bucket, accessContext.tags);
     const [activeTab, setActiveTab] = useState(0);
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const [appliesCount, setAppliesCount] = useState(0);
-    // the number of the last change of the rules: an answer for earlier ones may come later and is ignored
-    const countVersion = useRef(0);
     const [state, setState] = useState({properties: [], logic: {}, tree: {}, config: {}});
     const [dialogSize, setDialogSize] = useState('md');
     const dialogContentRef = React.useRef(null);
@@ -266,29 +259,12 @@ export default function RichFilterDialog(props) {
         });
     }
 
-    useEffect(() => {
-        countVersion.current += 1;
-        refreshAppliesCount({open: props.open, bucket: props.bucket, logic: state.logic, version: countVersion.current});
-    }, [props.open, state.logic]);
-
-    const refreshAppliesCount = useCallback(
-        debounce(({open, bucket, logic, version}) => {
-            if (open) {
-                const isCurrent = () => version === countVersion.current;
-                fetch(getDataUrl(bucket) + '/get?limit=0',
-                    getPostOptions({logic}))
-                    .then(handleErrors)
-                    .then(result => isCurrent() && setAppliesCount(result.total))
-                    .catch(error => isCurrent() && setMessageBox({
-                        open: true,
-                        severity: 'error',
-                        title: 'Error',
-                        message: error
-                    }));
-            }
-        }, 1000),
-        []
-    );
+    const [matchingCount] = useMatchingCount({
+        open: props.open,
+        bucket: props.bucket,
+        logic: state.logic,
+        onError: error => setMessageBox({open: true, severity: 'error', title: 'Error', message: error})
+    });
 
     const handleChangedTab = (event, newActiveTab) => {
         setActiveTab(newActiveTab);
@@ -401,7 +377,6 @@ export default function RichFilterDialog(props) {
                             enums={accessContext.enums}
                             onChange={setProperties}
                             title={'Class origin and defined properties:'}
-                            pageSize={null}
                             parentContentRef={dialogContentRef}
                         />}
 
@@ -414,10 +389,7 @@ export default function RichFilterDialog(props) {
                 classes={{
                     root: classes.root2
                 }}>
-                <Typography
-                    color={'primary'}>{`${appliesCount} data ${appliesCount > 1
-                    ? 'rows' : 'row'} ${appliesCount > 1 ? 'match'
-                    : 'matches'} the rules`}</Typography>
+                <MatchingCount count={matchingCount}/>
                 <div className={classes.divActionGrabSpace}/>
                 {props.onReset != null &&
                     <Button

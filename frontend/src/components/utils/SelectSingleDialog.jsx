@@ -1,4 +1,4 @@
-import React, {createRef, useState} from 'react';
+import React, {useState} from 'react';
 import {
     Box,
     Button,
@@ -8,28 +8,11 @@ import {
     IconButton,
     styled,
     Tooltip,
-    Typography,
-    useTheme
+    Typography
 } from '@mui/material';
-import {
-    Close as CloseIcon,
-    MoreHoriz,
-    RadioButtonChecked as RadioChecked,
-    RadioButtonUnchecked as RadioUnchecked
-} from '@mui/icons-material';
-import {
-    getDialogTableHeight,
-    getPageSizeOptionsOnDialog,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
-} from "../../utils/MaterialTableHelper";
-import MaterialTable from '@material-table/core';
-import {
-    getLastPageSizeOnDialog,
-    setLastPageSizeOnDialog
-} from "../../utils/ConfigurationStorage";
+import {Close as CloseIcon, MoreHoriz} from '@mui/icons-material';
 import PropTypes from 'prop-types';
-import TableContainer from "./TableContainer";
+import SelectGrid from "./SelectGrid";
 
 const PREFIX = 'SelectSingleDialog';
 
@@ -65,7 +48,7 @@ const Root = styled('div')((
 const DialogTitle = (props) => {
     const { children, onClose, ...other } = props;
     return (
-        <MuiDialogTitle disableTypography className={classes.bar} {...other}>
+        <MuiDialogTitle disableTypography className={classes.bar} sx={{py: 0.5}} {...other}>
             <Box display="flex" justifyContent="space-between" alignItems="center">
                 <Typography variant="h6">{children}</Typography>
                 {onClose && (
@@ -100,12 +83,9 @@ SelectSingleDialog.propTypes = {
 
 export default function SelectSingleDialog(props) {
 
-    const theme = useTheme();
     const [open, setOpen] = useState(false);
     // the list as it is now: it may be loaded only after the row is edited or the dialog opened
     const data = props.data;
-    const tableRef = createRef();
-    const [pageSize, setPageSize] = useState(getLastPageSizeOnDialog);
 
     const handleClickOpen = () => {
         setOpen(true);
@@ -115,11 +95,6 @@ export default function SelectSingleDialog(props) {
         setOpen(false);
     }
 
-    const onChangeRowsPerPage = (pageSize) => {
-        setPageSize(pageSize);
-        setLastPageSizeOnDialog(pageSize);
-    }
-
     const getSelectionName = () => {
         if (props.id > 0) {
             return data.find(item => item.id === props.id)?.name ?? '';
@@ -127,20 +102,6 @@ export default function SelectSingleDialog(props) {
             return '';
         }
     }
-
-    const getColumnSelection = () => {
-        return {
-            title: '',
-            field: '',
-            type: 'numeric',
-            editable: 'never',
-            filtering: false,
-            cellStyle: {width: '1%'},
-            render: rowData => (rowData['id'] === props.id ? <RadioChecked
-                    color={'secondary'} fontSize={'small'}/> :
-                <RadioUnchecked fontSize={'small'}/>)
-        };
-    };
 
     return (
         <Root>
@@ -169,39 +130,12 @@ export default function SelectSingleDialog(props) {
                     classes={{
                         root: classes.root
                     }}>
-                    <MaterialTable
-                        title={props.tableTitle != null ? props.tableTitle
-                            : '-'}
-                        tableRef={tableRef}
-                        columns={[getColumnSelection(), ...props.columns]}
+                    <SelectGrid
+                        title={props.tableTitle != null ? props.tableTitle : '-'}
+                        columns={props.columns}
                         data={data}
-                        onRowsPerPageChange={onChangeRowsPerPage}
-                        onRowClick={(event, rowData) => props.onChange(
-                            rowData.id !== props.id ? rowData.id : -1)}
-                        options={{
-                            paging: true,
-                            pageSize: pageSize,
-                            paginationType: 'stepped',
-                            pageSizeOptions: getPageSizeOptionsOnDialog(),
-                            actionsColumnIndex: -1,
-                            maxColumnSort: 0,
-                            selection: false,
-                            filtering: false,
-                            padding: 'dense',
-                            headerStyle: {
-                                backgroundColor: getTableHeaderBackgroundColor(
-                                    theme)
-                            },
-                            maxBodyHeight: getDialogTableHeight(30),
-                            minBodyHeight: getDialogTableHeight(30),
-                            rowStyle: rowData => ({
-                                backgroundColor: getTableRowBackgroundColor(
-                                    rowData, theme)
-                            })
-                        }}
-                        components={{
-                            Container: TableContainer
-                        }}
+                        selectedIds={[props.id]}
+                        onSelect={([id], checked) => props.onChange(checked ? id : -1)}
                     />
                 </DialogContent>
             </Dialog>

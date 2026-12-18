@@ -20,7 +20,7 @@ import {
 } from '@mui/material';
 import {iconsNames} from "../utils/AvailableIcons";
 import StyledIconButton from "../utils/StyledIconButton";
-import {getButtonColor} from "../../utils/MaterialTableHelper";
+import {getButtonColor} from "../../utils/TableHelper";
 import SvgContext from "../../context/svgs/SvgContext";
 import {MessageBox} from "../utils/MessageBox";
 import {parseCustomSvg} from "../utils/SvgHelper";
@@ -47,7 +47,7 @@ function SimpleDialog(props) {
     useEffect(() => {
         if (svgs == null)
             fetchSvgs();
-    }, [svgs, fetchSvgs]);
+    }, [svgs]);
 
     function handleClose() {
         onClose(currentIcon);
@@ -233,7 +233,9 @@ function SimpleDialog(props) {
 
 SelectIconDialog.propTypes = {
     icon: PropTypes.object.isRequired,
-    onChange: PropTypes.func
+    onChange: PropTypes.func,
+    // the icon is only shown, in the same place
+    readOnly: PropTypes.bool
 };
 
 const TooltipIconButton = forwardRef((props, ref) =>
@@ -247,6 +249,15 @@ export default function SelectIconDialog(props) {
     function handleClickOpen() {
         setOpen(true);
     }
+
+    if (props.readOnly)
+        return <StyledIconButton
+            component="span"
+            tabIndex={-1}
+            style={{pointerEvents: 'none'}}
+            iconName={icon.name}
+            iconColor={icon.color != null ? icon.color : getButtonColor(theme)}
+            iconSvg={icon.svg}/>;
 
     const handleClose = newIcon => {
         setOpen(false);

@@ -1,7 +1,8 @@
 import React, {useReducer} from 'react';
+import {whenLeaving} from "../../utils/UnsavedChanges";
 import AccessContext from "./AccessContext";
 import AccessReducer from "./AccessReducer";
-import {getGetOptions} from "../../utils/MaterialTableHelper";
+import {getGetOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {getBaseUrl, getSessionUrl, getSessionUrlWithIds} from "../../utils/UrlBuilder";
 
@@ -107,18 +108,23 @@ const AccessProvider = props => {
         });
     };
 
+    // another active bucket would lose the unsaved changes of the data grid: it may ask first (whenLeaving)
+    const isActive = (bucket) => bucket != null && state.activeBucket != null && bucket.id === state.activeBucket.id;
+
     const setActiveBucket = (bucket) => {
-        dispatch({
+        const change = () => dispatch({
             type: "SET_ACTIVE_BUCKET",
             payload: bucket
         });
+        isActive(bucket) ? change() : whenLeaving(change);
     };
 
     const addTab = (bucket) => {
-        dispatch({
+        const change = () => dispatch({
             type: "ADD_TAB",
             payload: bucket
         });
+        isActive(bucket) ? change() : whenLeaving(change);
     };
 
     const moveTab = (from, to) => {
@@ -129,10 +135,11 @@ const AccessProvider = props => {
     };
 
     const removeTab = (bucket) => {
-        dispatch({
+        const change = () => dispatch({
             type: "REMOVE_TAB",
             payload: bucket
         });
+        isActive(bucket) ? whenLeaving(change) : change();
     };
 
     return (

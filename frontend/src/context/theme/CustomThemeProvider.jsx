@@ -16,7 +16,11 @@ const draggableDialogs = {
         MuiDialogTitle: {
             styleOverrides: {
                 root: {
-                    cursor: 'move'
+                    cursor: 'move',
+                    // 56 px with one line of text, as the top bar; a title with large buttons (48 px) has 4 px. A title
+                    // with tabs is as high as they are (48 px): the line under the active one lies on its bottom edge
+                    paddingTop: 12,
+                    paddingBottom: 12
                 }
             }
         }

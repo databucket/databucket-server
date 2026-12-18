@@ -1,5 +1,5 @@
 import React, {useReducer} from 'react';
-import {getGetOptions} from "../../utils/MaterialTableHelper";
+import {getGetOptions} from "../../utils/TableHelper";
 import RolesContext from "./RolesContext";
 import RolesReducer from "./RolesReducer";
 import {handleErrors} from "../../utils/FetchHelper";

@@ -50,8 +50,9 @@ export default function UserProfile(props) {
     const [anchorEl, setAnchorEl] = useState(null);
     const open = Boolean(anchorEl);
     const {toggleColorMode} = useContext(CustomThemeContext);
-    // also in Management, which has no project (and no AccessContext): then no project sections are shown
-    const projects = useContext(AccessContext)?.projects;
+    // Management has no AccessContext and gives the projects itself (read again when the menu opens: onOpen)
+    const contextProjects = useContext(AccessContext)?.projects;
+    const projects = props.projects ?? contextProjects;
     const activeProjectId = getActiveProjectId();
     const project = projects?.find(project => project.id === activeProjectId);
     const otherProjects = (projects ?? [])
@@ -66,13 +67,16 @@ export default function UserProfile(props) {
 
     const handleMenu = (event) => {
         setAnchorEl(event.currentTarget);
+        props.onOpen?.();
     };
 
     const handleClose = () => {
         setAnchorEl(null);
     };
 
-    const handleChangeProject = (projectId) => {
+    // the page of the project is loaded when the server has given the token for it, not by the link at once
+    const handleChangeProject = (event, projectId) => {
+        event.preventDefault();
         setAnchorEl(null);
         props.onChangeProject(projectId);
     }
@@ -117,7 +121,7 @@ export default function UserProfile(props) {
                     </Box>
                 }
                 {otherProjects.length > 0 && <Divider/>}
-                {otherProjects.length > 0 && <SectionTitle>Switch project</SectionTitle>}
+                {otherProjects.length > 0 && <SectionTitle>{project != null ? 'Switch project' : 'Select project'}</SectionTitle>}
                 {/* many projects: the section scrolls instead of making the menu taller than the screen */}
                 {otherProjects.length > 0 &&
                     <Box sx={{maxHeight: 320, overflowY: 'auto'}}>
@@ -126,7 +130,7 @@ export default function UserProfile(props) {
                                 key={project.id}
                                 component={Link}
                                 to={getGivenProjectDataPath(project.id)}
-                                onClick={() => handleChangeProject(project.id)}
+                                onClick={event => handleChangeProject(event, project.id)}
                             >
                                 <ListItemIcon>
                                     <SwapHoriz fontSize="small"/>

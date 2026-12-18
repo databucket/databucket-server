@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
 import {Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography} from '@mui/material';
-import {getPostOptions} from "../../utils/MaterialTableHelper";
+import {getPostOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {getBaseUrl} from "../../utils/UrlBuilder";
 

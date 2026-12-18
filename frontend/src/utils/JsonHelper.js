@@ -14,14 +14,6 @@ export const isItemChanged = (data1, data2, keys) => {
     return false;
 }
 
-export const getSelectedValues = (data, keys) => {
-    let result = {};
-    for (let key of keys)
-        result[key] = data[key];
-
-    return result;
-}
-
 const validateEmail = (email) => {
     return String(email)
         .toLowerCase()
@@ -145,7 +137,7 @@ export const convertNullValuesInObject = (inputObject, mappers) => {
 export const convertPropertiesDates = (actionProperties, defProperties) => {
     return actionProperties.map(property => {
         const propertyDef = defProperties.filter(propDef => propDef.uuid === property.uuid)[0];
-        if (['date', 'datetime', 'time'].includes(propertyDef.type)) {
+        if (property.value != null && ['date', 'datetime', 'time'].includes(propertyDef?.type)) {
             return {...property, value: new Date(property.value)};
         } else
             return property;
@@ -164,13 +156,6 @@ export const getIdsStr = (inputIdsArray) => {
         return '';
 }
 
-export const getArrayLengthStr = (inputIdsArray) => {
-    if (inputIdsArray != null && inputIdsArray.length > 0)
-        return `${inputIdsArray.length}`;
-    else
-        return '0';
-}
-
 export const getObjectLengthStr = (inputObject) => {
     if (inputObject != null) {
         const items = JSON.stringify(inputObject).trim().match(/\[{"var":/g);
@@ -185,53 +170,6 @@ export const getItemName = (objectCollection, id) => {
         return objectCollection.find(item => item.id === id).name;
     } else
         return '';
-}
-
-export const setSelectionItemById = (inputItems, itemId) => {
-    let items = JSON.parse(JSON.stringify(inputItems));
-
-    if (itemId > 0)
-        for (let item of items)
-            if (item.id === itemId) {
-                item['tableData'] = {};
-                item['tableData']['checked'] = true;
-            }
-
-    return items;
-}
-
-export const setSelectionItemsByIds = (inputItems, itemsIds) => {
-    let items = JSON.parse(JSON.stringify(inputItems));
-
-    if (itemsIds != null && itemsIds.length > 0)
-        for (let item of items)
-            if (itemsIds.indexOf(item.id) > -1) {
-                item['tableData'] = {};
-                item['tableData']['checked'] = true;
-            }
-
-    return items;
-}
-
-export const getRoleName = (roles, roleId) => {
-    if (roles != null && roleId != null && roleId > 0) {
-        return roles.find(r => r.id === parseInt(roleId)).name;
-    } else
-        return '- none -';
-}
-
-export const getAdminMemberRolesLookup = (roles) => {
-    let lookup = {0: ' - none -'}
-    if (roles != null) {
-        return roles.filter(role => ['ADMIN', 'MEMBER'].includes(role.name))
-            .reduce((obj, item) => {
-                return {
-                    ...obj,
-                    [item.id]: item.name,
-                };
-            }, lookup);
-    } else
-        return {};
 }
 
 export const createEnumLookup = (enumObj) => {
@@ -318,16 +256,6 @@ export const notifierChangeAdapter = (items, payload) => {
         });
     else
         return items;
-}
-
-export const arraysEquals = (newData, oldData, fieldName) => {
-    const newArray = newData[fieldName];
-    const oldArray = oldData[fieldName];
-
-    if (newArray == null || oldArray == null)
-        return newArray === oldArray;
-    else
-        return JSON.stringify(newArray.sort()) === JSON.stringify(oldArray.sort());
 }
 
 export const uuidV4 = () => {

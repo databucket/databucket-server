@@ -13,7 +13,7 @@ import {
     YoutubeSearchedFor as CompareIcon
 } from '@mui/icons-material';
 import {getDataHistoryPropertiesUrl} from "../../utils/UrlBuilder";
-import {getGetOptions} from "../../utils/MaterialTableHelper";
+import {getGetOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {MessageBox} from "../utils/MessageBox";
 import ReactDiffViewer, {DiffMethod} from "react-diff-viewer-continued";
@@ -27,12 +27,12 @@ const classes = {
 
 const StyledDialogTitle = styled(MuiDialogTitle)(({theme}) => ({
     margin: 0,
-    padding: theme.spacing(2),
+    padding: theme.spacing(1.5, 2),
 
     [`& .${classes.closeButton}`]: {
         position: 'absolute',
         right: theme.spacing(1),
-        top: theme.spacing(1)
+        top: theme.spacing(0.5)
     }
 }));
 

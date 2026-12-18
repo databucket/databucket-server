@@ -8,7 +8,7 @@ import 'brace/mode/json';
 import "brace/theme/monokai";
 import {logicToRules} from "../../utils/LogicToRules";
 import {getDataUrl} from "../../utils/UrlBuilder";
-import {getPostOptions} from "../../utils/MaterialTableHelper";
+import {getPostOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 
 const HEADERS = {

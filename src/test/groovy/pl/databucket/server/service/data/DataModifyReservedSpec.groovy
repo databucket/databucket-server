@@ -48,6 +48,21 @@ class DataModifyReservedSpec extends Specification {
         params.rq1_1 == 'member1'
     }
 
+    def "rows reserved by someone else are left out of a deletion"() {
+        given:
+        String sql = null
+        Map<String, Object> params = null
+
+        when:
+        dataService.deleteDataByIdsNotReservedByOthers(user, bucket, [42L, 43L])
+
+        then:
+        1 * jdbcTemplate.update(_ as String, _ as Map) >> { String s, Map p -> sql = s; params = p; 1 }
+        sql.startsWith('DELETE')
+        sql.contains('AND ((reserved = :rq1) OR (reserved_by = :rq1_1))')
+        params.rq1_1 == 'member1'
+    }
+
     def "without skipReservedByOthers the reservation doesn't limit the change"() {
         given:
         String sql = null

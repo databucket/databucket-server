@@ -1,43 +1,26 @@
-import MaterialTable from '@material-table/core';
 import React, {useCallback, useContext, useEffect, useState} from "react";
-import {Autocomplete, Box, TextField, Tooltip, useTheme} from "@mui/material";
-import {History as HistoryIcon, PlayArrow, PlaylistPlay, Refresh} from "@mui/icons-material";
+import {Autocomplete, Box, TextField} from "@mui/material";
+import {PlayArrow, PlaylistPlay} from "@mui/icons-material";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import useTableState from "../../utils/TableState";
-import {selectCellText} from "../../utils/TableCellSelect";
-import {
-    getDeleteOptions,
-    getGetOptions,
-    getPageSizeOptions,
-    getPostOptions,
-    getPutOptions,
-    getSettingsTableHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
-} from "../../utils/MaterialTableHelper";
+import {getGetOptions, getPostOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
-import {isItemChanged, validateItem} from "../../utils/JsonHelper";
-import {MessageBox} from "../utils/MessageBox";
-import {
-    getColumnDescription,
-    getColumnEnabled,
-    getColumnModifiedAt,
-    getColumnModifiedBy,
-    getColumnName
-} from "../utils/StandardColumns";
+import {getClassById} from "../../utils/JsonHelper";
 import {getBaseUrl} from "../../utils/UrlBuilder";
 import BucketsContext from "../../context/buckets/BucketsContext";
 import TasksContext from "../../context/tasks/TasksContext";
-import ScheduleRunsDialog, {StatusIcon} from "../dialogs/ScheduleRunsDialog";
-import RunKeywordDialog from "../dialogs/RunKeywordDialog";
-import EditJobRulesDialog, {RULES_PLACEHOLDER} from "../dialogs/EditJobRulesDialog";
 import ClassesContext from "../../context/classes/ClassesContext";
 import TagsContext from "../../context/tags/TagsContext";
 import UsersContext from "../../context/users/UsersContext";
 import EnumsContext from "../../context/enums/EnumsContext";
+import RunKeywordDialog from "../dialogs/RunKeywordDialog";
 import {getBucketTags} from "../data/BucketDataTableHelper";
-import {getClassById} from "../../utils/JsonHelper";
-import TableContainer from "../utils/TableContainer";
+import MasterDetail from "../utils/MasterDetail";
+import JobRules, {countRules, ownProperties, rulesProblem} from "../utils/JobRules";
+import JobExecutions, {StatusIcon} from "../utils/JobExecutions";
+import {inputSx, toOptions} from "../utils/DetailFields";
+import {DESCRIPTION_FIELD, detailsTab, NAME_FIELD, OwnProperties, propertiesCount, useProperties} from "../utils/ItemTabs";
+import useItemRequests from "../utils/useItemRequests";
+import useLoaded from "../utils/useLoaded";
 
 const browserTimeZone = () => {
     try {
@@ -47,10 +30,13 @@ const browserTimeZone = () => {
     }
 };
 
-const formatDate = value => value != null ? new Date(value).toLocaleString() : '';
+const FIELDS = ['name', 'description', 'taskId', 'bucketId', 'rules', 'properties', 'cron', 'keyword', 'timeZone', 'enabled'];
+const EMPTY = {
+    name: '', description: '', taskId: null, bucketId: null, rules: null, properties: null, cron: '', keyword: '',
+    timeZone: browserTimeZone(), enabled: true
+};
 
-// the rules of a row as text (a list; the dialog has already checked them)
-const rulesText = rules => rules == null ? '' : typeof rules === 'string' ? rules : JSON.stringify(rules);
+const formatDate = value => value != null ? new Date(value).toLocaleString() : '';
 
 // the keywords of the jobs, each once (ignoring case), sorted
 const keywordsOf = jobs => {
@@ -62,6 +48,22 @@ const keywordsOf = jobs => {
     return [...byLower.values()].sort((a, b) => a.localeCompare(b));
 };
 
+const LastRun = ({job}) => (
+    <>
+        <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
+            <StatusIcon status={job.lastStatus}/>
+            {formatDate(job.lastRunAt)}{job.lastCount != null ? ` (${job.lastCount})` : ''}
+        </Box>
+        {job.lastMessage}
+    </>
+);
+
+const RulesTab = ({bucket, dataClass, tags, ...props}) => {
+    const properties = useProperties(props.item.properties, dataClass);
+    const [bucketTags] = useState(() => bucket != null ? getBucketTags(bucket, tags) : []);
+    return <JobRules {...props} properties={properties} tags={bucketTags}/>;
+};
+
 /**
  * Jobs: a saved task run on a bucket by cron (as the admin who saved the job: Cron runs as), by its keyword (all the
  * jobs of the keyword, as the caller) or by Run (as the caller). No cron and no keyword: only Run. Saving checks the
@@ -69,299 +71,120 @@ const keywordsOf = jobs => {
  */
 export default function JobsTab() {
 
-    const theme = useTheme();
-    const tableRef = React.createRef();
-    const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const [schedules, setSchedules] = useState(null);
-    const [historyOf, setHistoryOf] = useState(null);
+    const [jobs, setJobs] = useState(null);
     const [keywordOpen, setKeywordOpen] = useState(false);
-    const tableState = useTableState(getProjectTableKey('settings-schedules'));
     const {buckets, fetchBuckets} = useContext(BucketsContext);
     const {tasks, fetchTasks} = useContext(TasksContext);
     const {classes, fetchClasses} = useContext(ClassesContext);
     const {tags, fetchTags} = useContext(TagsContext);
     const {users, fetchUsers} = useContext(UsersContext);
     const {enums, fetchEnums} = useContext(EnumsContext);
-    const changeableFields = ['name', 'description', 'taskId', 'bucketId', 'rules', 'properties', 'cron', 'keyword', 'timeZone', 'enabled'];
-    const fieldsSpecification = {
-        name: {title: 'Name', check: ['notEmpty', 'min1', 'max30']},
-        description: {title: 'Description', check: ['max250']}
-    };
+    useLoaded(buckets, fetchBuckets);
+    useLoaded(tasks, fetchTasks);
+    useLoaded(classes, fetchClasses);
+    useLoaded(tags, fetchTags);
+    useLoaded(users, fetchUsers);
+    useLoaded(enums, fetchEnums);
 
-    const showError = error => setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
+    const replace = job => setJobs(current => current.map(item => item.id === job.id ? job : item));
 
-    const fetchSchedules = useCallback(() => {
+    const {save, remove, refused, showMessage, messageBox} = useItemRequests({
+        path: 'task-schedules', fields: FIELDS,
+        onAdded: job => setJobs(current => [...(current ?? []), job]),
+        onEdited: replace,
+        onRemoved: id => setJobs(current => current.filter(item => item.id !== id))
+    });
+
+    const fetchJobs = useCallback(() => {
         fetch(getBaseUrl('task-schedules'), getGetOptions())
             .then(handleErrors)
-            .then(setSchedules)
-            .catch(showError);
+            .then(setJobs)
+            .catch(error => refused(error).catch(() => undefined));
     }, []);
 
     useEffect(() => {
-        if (buckets == null)
-            fetchBuckets();
-    }, [buckets, fetchBuckets]);
+        fetchJobs();
+    }, [fetchJobs]);
 
-    useEffect(() => {
-        if (tasks == null)
-            fetchTasks();
-    }, [tasks, fetchTasks]);
+    const runNow = ({id}) => fetch(getBaseUrl(`task-schedules/${id}/run`), getPostOptions({}))
+        .then(handleErrors)
+        .then(job => {
+            replace(job);
+            const ok = job.lastStatus === 'OK';
+            showMessage(ok ? 'success' : 'error', ok ? `"${job.name}" has run` : `"${job.name}" failed`, job.lastMessage);
+        })
+        .catch(refused);
 
-    // for the rules builder
-    useEffect(() => {
-        if (classes == null)
-            fetchClasses();
-    }, [classes, fetchClasses]);
+    const bucketOf = job => (buckets ?? []).find(({id}) => id === job.bucketId);
+    const classOf = job => getClassById(classes, bucketOf(job)?.classId);
+    const loaded = [buckets, classes, tags, users, enums].every(list => list != null);
 
-    useEffect(() => {
-        if (tags == null)
-            fetchTags();
-    }, [tags, fetchTags]);
-
-    useEffect(() => {
-        if (users == null)
-            fetchUsers();
-    }, [users, fetchUsers]);
-
-    useEffect(() => {
-        if (enums == null)
-            fetchEnums();
-    }, [enums, fetchEnums]);
-
-    // the fields of the rules builder: the class of the bucket chosen in the edited row, its tags
-    const builderProps = bucketId => {
-        const bucket = (buckets || []).find(item => item.id === Number(bucketId));
-        const dataClass = bucket != null ? getClassById(classes, bucket.classId) : null;
-        return {
-            classProperties: dataClass?.configuration || [],
-            tags: bucket != null ? getBucketTags(bucket, tags || []) : [],
-            users: users || [],
-            enums: enums || []
-        };
-    };
-
-    useEffect(() => {
-        fetchSchedules();
-    }, [fetchSchedules]);
-
-    const lookup = items => items != null
-        ? Object.fromEntries(items.map(item => [item.id, item.name]))
-        : {};
-
-    // the row as sent to the server: the rules from their text
-    const toPayload = row => {
-        const text = rulesText(row.rules).trim();
-        let rules = null;
-        if (text !== '') {
-            rules = JSON.parse(text); // a SyntaxError is shown by the caller
-            if (!Array.isArray(rules))
-                throw new Error('The rules are a list: ' + RULES_PLACEHOLDER);
-        }
-        return {
-            id: row.id, name: row.name, description: row.description,
-            taskId: row.taskId != null ? Number(row.taskId) : null,
-            bucketId: row.bucketId != null ? Number(row.bucketId) : null,
-            rules, properties: row.properties || null, cron: row.cron, keyword: row.keyword, timeZone: row.timeZone, enabled: row.enabled === true
-        };
-    };
-
-    const replace = schedule => setSchedules(current => current.map(item => item.id === schedule.id ? schedule : item));
-
-    const save = (row, create) => new Promise((resolve, reject) => {
-        const message = validateItem(row, fieldsSpecification);
-        if (message != null) {
-            setMessageBox({open: true, severity: 'warning', title: 'Item is not valid', message});
-            reject();
-            return;
-        }
-        let payload;
-        try {
-            payload = toPayload(row);
-        } catch (e) {
-            setMessageBox({open: true, severity: 'warning', title: 'The rules are not valid JSON', message: e.message});
-            reject();
-            return;
-        }
-        fetch(getBaseUrl('task-schedules'), create ? getPostOptions(payload) : getPutOptions(payload))
-            .then(handleErrors)
-            .then(schedule => {
-                if (create)
-                    setSchedules(current => [...(current || []), schedule]);
-                else
-                    replace(schedule);
-                resolve();
-            })
-            .catch(error => {
-                showError(error);
-                reject();
-            });
-    });
-
-    const runNow = row => {
-        fetch(getBaseUrl(`task-schedules/${row.id}/run`), getPostOptions({}))
-            .then(handleErrors)
-            .then(schedule => {
-                replace(schedule);
-                setMessageBox({
-                    open: true,
-                    severity: schedule.lastStatus === 'OK' ? 'success' : 'error',
-                    title: schedule.lastStatus === 'OK' ? `"${schedule.name}" has run` : `"${schedule.name}" failed`,
-                    message: schedule.lastMessage
-                });
-            })
-            .catch(showError);
-    };
+    const details = [
+        NAME_FIELD,
+        DESCRIPTION_FIELD,
+        {title: 'Task', field: 'taskId', type: 'select', required: true, options: toOptions(tasks)},
+        {title: 'Bucket', field: 'bucketId', type: 'select', required: true, options: toOptions(buckets)},
+        {title: 'Cron', field: 'cron', placeholder: '0 2 * * *', help: 'Minute hour day month weekday. Empty: no cron.'},
+        {title: 'Time zone', field: 'timeZone', help: 'Of the cron.'},
+        {title: 'Enabled', field: 'enabled', type: 'boolean', help: 'The cron runs the job. Run and the keyword work also without it.'},
+        {
+            title: 'Keyword', field: 'keyword', help: 'All the jobs of a keyword can be run at once.',
+            edit: ({value, onChange, readOnly}) =>
+                <Autocomplete
+                    readOnly={readOnly} fullWidth size="small" freeSolo options={keywordsOf(jobs)} inputValue={value || ''}
+                    onInputChange={(event, text) => event != null && onChange(text)}
+                    renderInput={params => <TextField {...params} placeholder={readOnly ? '–' : 'DEV cleaning'}
+                                                      InputProps={{...params.InputProps, sx: inputSx(readOnly)}}
+                                                      inputProps={{...params.inputProps, 'aria-label': 'Keyword'}}/>}
+                />
+        },
+        {title: 'Cron runs as', field: 'runAs', editable: false, existing: true, help: 'Who saved the job last.'},
+        {title: 'Next run', field: 'nextRunAt', editable: false, existing: true, render: job => formatDate(job.nextRunAt)},
+        {title: 'Last run', field: 'lastRunAt', editable: false, existing: true,
+            render: job => job.lastRunAt != null && <LastRun job={job}/>}
+    ];
 
     return (
-        <div onDoubleClick={selectCellText}>
-            <MaterialTable
-                title='Jobs'
-                tableRef={tableRef}
-                columns={tableState.columns([
-                    getColumnName(),
-                    getColumnDescription(),
-                    {title: 'Task', field: 'taskId', lookup: lookup(tasks)},
-                    {title: 'Bucket', field: 'bucketId', lookup: lookup(buckets)},
+        <>
+            <MasterDetail
+                title="Jobs"
+                help="A job runs a task on a bucket without anyone clicking: on a schedule (cron), or together with other jobs by a keyword, for example before a test run. It can also be run by hand."
+                itemName="job"
+                tableKey={getProjectTableKey('settings-schedules')}
+                data={jobs}
+                emptyItem={EMPTY}
+                fields={FIELDS}
+                tabs={[
+                    detailsTab(details),
                     {
-                        title: 'Rules', field: 'rules', sorting: false, filtering: false,
-                        // the number of conditions, the rules in the tooltip; edited in a dialog
-                        render: rowData => <EditJobRulesDialog rules={rowData.rules}/>,
-                        editComponent: props => (
-                            <EditJobRulesDialog
-                                rules={props.value}
-                                properties={props.rowData.properties}
-                                onChange={({rules, properties}) =>
-                                    props.onRowDataChange({...props.rowData, rules, properties})}
-                                {...builderProps(props.rowData.bucketId)}/>
-                        )
-
+                        key: 'rules', label: 'Rules',
+                        count: job => countRules(job.rules),
+                        problem: rulesProblem,
+                        render: props => loaded &&
+                            <RulesTab {...props} bucket={bucketOf(props.item)} dataClass={classOf(props.item)} tags={tags}
+                                      users={users} enums={enums}/>
                     },
                     {
-                        title: 'Cron', field: 'cron', filtering: false,
-                        editComponent: props => (
-                            <TextField variant='standard' placeholder='0 2 * * *' value={props.value || ''}
-                                       helperText='minute hour day month weekday; empty = no cron'
-                                       onChange={e => props.onChange(e.target.value)}
-                                       InputProps={{style: {fontFamily: 'monospace'}}}/>
-                        )
+                        key: 'properties', label: 'Properties',
+                        count: job => propertiesCount(job.properties, classOf(job)),
+                        render: ({item, editing, change}) =>
+                            <OwnProperties properties={item.properties} dataClass={classOf(item)} editing={editing}
+                                           onChange={properties => change({properties: ownProperties(properties, classOf(item))})}/>
                     },
                     {
-                        title: 'Keyword', field: 'keyword',
-                        editComponent: props => (
-                            <Autocomplete
-                                freeSolo
-                                options={keywordsOf(schedules)}
-                                inputValue={props.value || ''}
-                                onInputChange={(event, value) => props.onChange(value)}
-                                renderInput={params => <TextField {...params} variant='standard'
-                                                                  placeholder='DEV cleaning'
-                                                                  sx={{minWidth: 160}}/>}
-                            />
-                        )
-                    },
-                    {title: 'Time zone', field: 'timeZone', filtering: false, initialEditValue: browserTimeZone()},
-                    {...getColumnEnabled(), initialEditValue: true},
-                    {title: 'Cron runs as', field: 'runAs', editable: 'never'},
-                    {
-                        title: 'Next run', field: 'nextRunAt', editable: 'never', filtering: false,
-                        render: rowData => formatDate(rowData.nextRunAt)
-                    },
-                    {
-                        title: 'Last run', field: 'lastRunAt', editable: 'never', filtering: false,
-                        render: rowData => rowData.lastRunAt == null ? '' : (
-                            <Tooltip title={rowData.lastMessage || ''}>
-                                <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                                    <StatusIcon status={rowData.lastStatus}/>
-                                    {formatDate(rowData.lastRunAt)}
-                                    {rowData.lastCount != null ? ` (${rowData.lastCount})` : ''}
-                                </Box>
-                            </Tooltip>
-                        )
-                    },
-                    getColumnModifiedBy(),
-                    getColumnModifiedAt()
-                ])}
-                data={tableState.data(schedules != null ? schedules : [])}
-                key={tableState.key}
-                {...tableState.callbacks}
-                options={{
-                    ...tableState.options,
-                    pageSizeOptions: getPageSizeOptions(),
-                    paginationType: 'stepped',
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 1,
-                    search: true,
-                    filtering: tableState.filtering,
-                    debounceInterval: 700,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    cellStyle: {whiteSpace: 'nowrap'},
-                    maxBodyHeight: getSettingsTableHeight(),
-                    minBodyHeight: getSettingsTableHeight(),
-                    rowStyle: rowData => ({backgroundColor: getTableRowBackgroundColor(rowData, theme)})
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-                actions={[
-                    {
-                        icon: () => <Refresh/>,
-                        tooltip: 'Refresh',
-                        isFreeAction: true,
-                        onClick: () => fetchSchedules()
-                    },
-                    {
-                        icon: tableState.filterIcon,
-                        tooltip: 'Enable/disable filter',
-                        isFreeAction: true,
-                        onClick: tableState.toggleFiltering
-                    },
-                    {
-                        icon: () => <PlaylistPlay/>,
-                        tooltip: 'Run keyword',
-                        isFreeAction: true,
-                        onClick: () => setKeywordOpen(true)
-                    },
-                    {
-                        icon: () => <PlayArrow/>,
-                        tooltip: 'Run',
-                        onClick: (event, rowData) => runNow(rowData)
-                    },
-                    {
-                        icon: () => <HistoryIcon/>,
-                        tooltip: 'Executions',
-                        onClick: (event, rowData) => setHistoryOf(rowData)
+                        key: 'executions', label: 'Executions', existing: true,
+                        render: ({item}) => <JobExecutions job={item}/>
                     }
                 ]}
-                editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: schedules == null ? undefined : newData => save(newData, true),
-                    onRowUpdate: (newData, oldData) => {
-                        if (!isItemChanged(oldData, newData, changeableFields)) {
-                            setMessageBox({open: true, severity: 'info', title: 'Nothing changed', message: ''});
-                            return Promise.reject();
-                        }
-                        return save(newData, false);
-                    },
-                    onRowDelete: oldData =>
-                        fetch(getBaseUrl(`task-schedules/${oldData.id}`), getDeleteOptions())
-                            .then(handleErrors)
-                            .then(() => setSchedules(current => current.filter(item => item.id !== oldData.id)))
-                            .catch(showError)
-                }}
+                rowActions={[{title: 'Run', icon: PlayArrow, onClick: runNow}]}
+                toolbarActions={[{title: 'Run keyword', icon: PlaylistPlay, onClick: () => setKeywordOpen(true)}]}
+                onRefresh={() => [fetchJobs, fetchTasks, fetchBuckets, fetchClasses, fetchTags].forEach(read => read())}
+                onSave={save}
+                onDelete={remove}
             />
-            <ScheduleRunsDialog schedule={historyOf} onClose={() => setHistoryOf(null)}/>
-            <RunKeywordDialog open={keywordOpen} keywords={keywordsOf(schedules)}
-                              onClose={() => setKeywordOpen(false)} onRun={fetchSchedules}/>
-            <MessageBox
-                config={messageBox}
-                onClose={() => setMessageBox({...messageBox, open: false})}
-            />
-        </div>
+            <RunKeywordDialog open={keywordOpen} keywords={keywordsOf(jobs)}
+                              onClose={() => setKeywordOpen(false)} onRun={fetchJobs}/>
+            {messageBox}
+        </>
     );
 }

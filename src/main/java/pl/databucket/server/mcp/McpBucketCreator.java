@@ -45,8 +45,8 @@ import java.util.stream.IntStream;
 @Service
 public class McpBucketCreator {
 
-    /** All the features of a view: search, details, creation, modifying, removal, history, tasks, reservation, ... */
-    private static final Short[] ALL_FEATURES = IntStream.rangeClosed(1, 17).mapToObj(i -> (short) i).toArray(Short[]::new);
+    /** All the features of a view: search, details, creation, modifying, removal, history, tasks, reservation, ... (15 is no longer used). */
+    private static final Short[] ALL_FEATURES = IntStream.rangeClosed(1, 17).filter(i -> i != 15).mapToObj(i -> (short) i).toArray(Short[]::new);
 
     private final BucketService bucketService;
     private final DataClassService dataClassService;

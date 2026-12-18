@@ -1,4 +1,4 @@
-import React, {useCallback, useContext, useEffect, useState} from 'react';
+import React, {useContext, useEffect, useState} from 'react';
 import {
     Box,
     Button,
@@ -21,7 +21,7 @@ import {
     getDeleteOptions,
     getPostOptions,
     getPatchOptions
-} from "../../utils/MaterialTableHelper";
+} from "../../utils/TableHelper";
 import {MessageBox} from "../utils/MessageBox";
 import TaskActions, {isReserveValid, reserveActions} from "../utils/TaskActions";
 import PropertiesTable from "../utils/PropertiesTable";
@@ -49,7 +49,7 @@ import {
     hasAdminRole,
     setTaskExecutionDialogSize
 } from "../../utils/ConfigurationStorage";
-import {debounce} from "../utils/Debouncer";
+import {MatchingCount, useMatchingCount} from "../utils/MatchingCount";
 import ApiRequestPanel from "../utils/ApiRequestPanel";
 
 const PREFIX = 'TaskExecutionDialog';
@@ -79,7 +79,8 @@ const StyledDialog = styled(Dialog)(({theme}) => ({
         position: 'relative',
         display: 'flex',
         alignItems: 'center',
-        padding: theme.spacing(2)
+        height: 48,
+        padding: theme.spacing(0, 2)
     },
 
     // the tabs in the middle of the title bar, whatever is left (title, task / filter menu) and right (size, close) of them
@@ -109,17 +110,17 @@ const StyledDialog = styled(Dialog)(({theme}) => ({
     [`& .${classes.closeButton}`]: {
         position: 'absolute',
         right: theme.spacing(1),
-        top: theme.spacing(1)
+        top: 0
     },
     [`& .${classes.smallerButton}`]: {
         position: 'absolute',
         right: theme.spacing(15),
-        top: theme.spacing(1)
+        top: 0
     },
     [`& .${classes.largerButton}`]: {
         position: 'absolute',
         right: theme.spacing(10),
-        top: theme.spacing(1)
+        top: 0
     }
 }));
 
@@ -187,7 +188,6 @@ export default function TaskExecutionDialog(props) {
     const startActions = () => tasksEnabled ? initialActions : reserveActions(getUsername());
     const [activeTab, setActiveTab] = useState(0);
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const [appliesCount, setAppliesCount] = useState(0);
     const [state, setState] = useState({
         actions: initialActions,
         properties: [],
@@ -255,31 +255,13 @@ export default function TaskExecutionDialog(props) {
     // returns only the user's own rows)
     const freeOnly = state.actions.type === 'reserve';
 
-    useEffect(() => {
-        refreshAppliesCount({open: props.open, bucket: props.bucket, logic: state.logic, freeOnly});
-    }, [props.open, state.logic, freeOnly]);
-
-    const refreshAppliesCount = useCallback(
-        debounce(({open, bucket, logic, freeOnly}) => {
-            if (open) {
-                let resultOk = true;
-                const request = freeOnly
-                    ? fetch(getDataReserveUrl(bucket, 0, false), getPostOptions({logic}))
-                    : fetch(getDataUrl(bucket) + '/get?limit=0', getPostOptions({logic}));
-                request
-                    .then(handleErrors)
-                    .catch(error => {
-                        setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                        resultOk = false;
-                    })
-                    .then(result => {
-                        if (resultOk)
-                            setAppliesCount(freeOnly ? result.available : result.total);
-                    });
-            }
-        }, 1000),
-        []
-    );
+    const [matchingCount, refreshMatchingCount] = useMatchingCount({
+        open: props.open,
+        bucket: props.bucket,
+        logic: state.logic,
+        freeOnly,
+        onError: error => setMessageBox({open: true, severity: 'error', title: 'Error', message: error})
+    });
 
     // the changes of the "modify" action: what the request sets or removes besides the rules (empty: nothing defined)
     const getModifyChanges = () => {
@@ -352,7 +334,7 @@ export default function TaskExecutionDialog(props) {
                     });
                 } else
                     setMessageBox({open: true, severity: 'info', title: 'No free data row matches the rules', message: null});
-                refreshAppliesCount({open: props.open, bucket: props.bucket, logic: state.logic, freeOnly: true});
+                refreshMatchingCount();
                 props.reload();
             })
             .catch(error => {
@@ -377,7 +359,7 @@ export default function TaskExecutionDialog(props) {
                     setState({...state, processing: false});
                     if (resultOk) {
                         setMessageBox({open: true, severity: 'success', title: result.message, message: null});
-                        refreshAppliesCount({open: props.open, bucket: props.bucket, logic: state.logic, freeOnly});
+                        refreshMatchingCount();
                         props.reload();
                     }
                 });
@@ -412,7 +394,7 @@ export default function TaskExecutionDialog(props) {
                         setState({...state, processing: false});
                         if (resultOk) {
                             setMessageBox({open: true, severity: 'success', title: result.message, message: null});
-                            refreshAppliesCount({open: props.open, bucket: props.bucket, logic: state.logic, freeOnly});
+                            refreshMatchingCount();
                             props.reload();
                         }
                     });
@@ -565,7 +547,6 @@ export default function TaskExecutionDialog(props) {
                             properties={state.properties}
                             tags={getBucketTags(props.bucket, accessContext.tags)}
                             onChange={setActions}
-                            pageSize={null}
                             taskTypes={tasksEnabled}
                             reserveType={reservationEnabled}
                             historyType={props.bucket.history === true}
@@ -591,7 +572,6 @@ export default function TaskExecutionDialog(props) {
                             enums={accessContext.enums}
                             onChange={setProperties}
                             title={'Class origin and defined properties:'}
-                            pageSize={null}
                             parentContentRef={dialogContentRef}
                         />}
 
@@ -603,8 +583,7 @@ export default function TaskExecutionDialog(props) {
                 classes={{
                     root: classes.root2
                 }}>
-                <Typography
-                    color={'primary'}>{`${appliesCount} ${freeOnly ? 'free ' : ''}data ${appliesCount === 1 ? 'row matches' : 'rows match'} the rules`}</Typography>
+                <MatchingCount count={matchingCount} freeOnly={freeOnly}/>
                 <div className={classes.divActionGrabSpace}/>
                 <Button
                     variant="contained"

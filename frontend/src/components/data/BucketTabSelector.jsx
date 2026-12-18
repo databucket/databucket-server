@@ -2,13 +2,12 @@ import React, {useContext, useState} from 'react';
 import {IconButton, styled, Tabs, Tooltip} from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import AccessContext from "../../context/access/AccessContext";
-import {getIconColor} from "../../utils/MaterialTableHelper";
+import {getIconColor} from "../../utils/TableHelper";
 import StyledIcon from "../utils/StyledIcon";
 import {CustomTab} from "../common/CustomAppBar";
 
 const StyledTabs = styled(Tabs)(() => ({
-    flex: 1,
-    textTransform: "initial",
+    flex: 1
 }));
 
 export default function BucketTabSelector() {
@@ -99,7 +98,8 @@ export default function BucketTabSelector() {
                            onDragOver={(event) => handleDragOver(event, index)}
                            onDrop={handleDrop}
                            onDragEnd={() => setDrag(null)}
-                           sx={{opacity: drag?.from === index ? 0.5 : undefined, ...dropMarker(index)}}
+                           // the name as it was written: MUI shows the text of a tab in capital letters
+                           sx={{textTransform: 'none', opacity: drag?.from === index ? 0.5 : undefined, ...dropMarker(index)}}
                            onClick={(event) => handleChangedTab(event, bucket)}
                            iconPosition="start"
                            icon={<StyledIcon iconName={bucket.iconName}
@@ -112,7 +112,8 @@ export default function BucketTabSelector() {
                                    <span>
                                        {getBucketVisibleName(bucket.name)}
                                        <IconButton color="inherit"
-                                                   onClick={(event) => handleRemovedTab(event, bucket)} size="large">
+                                                   sx={{ml: 0.5, p: "5px"}}
+                                                   onClick={(event) => handleRemovedTab(event, bucket)} size="small">
                                            <CloseIcon sx={{fontSize: 18}}/>
                                        </IconButton>
                                    </span>

@@ -1,4 +1,4 @@
-import React, {createRef, useEffect, useRef, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
     Box,
     Button,
@@ -16,13 +16,7 @@ import {
     useTheme
 } from '@mui/material';
 import PropTypes from 'prop-types';
-import MaterialTable from '@material-table/core';
 import {Close as CloseIcon} from '@mui/icons-material';
-import {createTagLookup} from "../../utils/JsonHelper";
-import {
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
-} from "../../utils/MaterialTableHelper";
 import {
     getDataDetailsDialogSize,
     setDataDetailsDialogSize
@@ -37,7 +31,7 @@ import Ajv from 'ajv';
 import ace from 'brace';
 import 'brace/mode/json';
 import "brace/theme/monokai";
-import TableContainer from "../utils/TableContainer";
+import DataRowTable from "../utils/DataRowTable";
 
 const PREFIX = 'DataDetailsDialog';
 
@@ -77,7 +71,7 @@ const DialogTitle = (props) => {
     } = props;
 
     return (
-        <MuiDialogTitle disableTypography className={classes.root}>
+        <MuiDialogTitle disableTypography className={classes.root} sx={{py: 0.5}}>
             <Box display="flex" alignItems="center" justifyContent="space-between" width="100%">
                 <Typography variant="h6">{children}</Typography>
                 <Box>
@@ -155,13 +149,11 @@ export default function DataDetailsDialog(props) {
 
     const theme = useTheme();
 
-    const tableRef = createRef();
     const jsonEditorRef = useRef(null);
     const [messageBox, setMessageBox] = useState(
         {open: false, severity: 'error', title: '', message: ''});
     const [state, setState] = useState(
         {open: false, changed: false, changedProperties: null});
-    const tagsLookup = createTagLookup(props.tags);
     const [dialogSize, setDialogSize] = useState('lg');
     const [jsonPath, setJsonPath] = useState(null);
     const [jsonPathFilled, setJsonPathFilled] = useState(false);
@@ -323,52 +315,7 @@ export default function DataDetailsDialog(props) {
                 Data details
             </DialogTitle>
             <Divider/>
-            <MaterialTable
-                tableRef={tableRef}
-                columns={[
-                    {title: 'Id', field: 'id', type: 'numeric'},
-                    {
-                        title: 'Tag name',
-                        field: 'tagId',
-                        type: 'numeric',
-                        lookup: tagsLookup
-                    },
-                    {title: 'Tag id', field: 'tagId', type: 'numeric'},
-                    {title: 'Reserved', field: 'reserved', type: 'boolean'},
-                    {title: 'Owner', field: 'owner', type: 'string'},
-                    {title: 'Created at', field: 'createdAt', type: 'datetime'},
-                    {title: 'Created by', field: 'createdBy', type: 'string'},
-                    {
-                        title: 'Modified at',
-                        field: 'modifiedAt',
-                        type: 'datetime'
-                    },
-                    {title: 'Modified by', field: 'modifiedBy', type: 'string'}
-                ]}
-                data={[props.dataRow]}
-                options={{
-                    paging: false,
-                    toolbar: false,
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 0,
-                    search: false,
-                    filtering: false,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    rowStyle: rowData => ({
-                        backgroundColor: getTableRowBackgroundColor(rowData,
-                            theme)
-                    })
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-            />
+            <DataRowTable dataRow={props.dataRow} tags={props.tags}/>
             <DialogContent
                 style={{height: '75vh', padding: 0}}
                 classes={{

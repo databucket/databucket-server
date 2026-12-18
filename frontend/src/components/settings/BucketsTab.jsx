@@ -1,345 +1,147 @@
-import MaterialTable from '@material-table/core';
-import React, {useContext, useEffect, useState} from "react";
+import React, {useContext, useState} from "react";
+import {alpha, Box, LinearProgress, Typography} from "@mui/material";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import useTableState from "../../utils/TableState";
-import {selectCellText} from "../../utils/TableCellSelect";
-import {Refresh} from "@mui/icons-material";
-import {Box, LinearProgress, Tooltip, Typography, useTheme} from "@mui/material";
-import {
-    getDeleteOptions,
-    getPageSizeOptions,
-    getPostOptions,
-    getPutOptions,
-    getSettingsTableHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
-} from "../../utils/MaterialTableHelper";
-import {handleErrors} from "../../utils/FetchHelper";
-import {
-    arraysEquals,
-    convertNullValuesInObject,
-    getArrayLengthStr,
-    isItemChanged,
-    validateItem
-} from "../../utils/JsonHelper";
-import {MessageBox} from "../utils/MessageBox";
-import {
-    getColumnClass,
-    getColumnDescription,
-    getColumnGroups,
-    getColumnModifiedAt,
-    getColumnModifiedBy,
-    getColumnName,
-    getColumnRole,
-    getColumnTeams,
-    getColumnUsers
-} from "../utils/StandardColumns";
 import BucketsContext from "../../context/buckets/BucketsContext";
 import GroupsContext from "../../context/groups/GroupsContext";
-import SelectIconDialog from "../dialogs/SelectIconDialog";
 import RolesContext from "../../context/roles/RolesContext";
 import UsersContext from "../../context/users/UsersContext";
-import {getBucketMapper} from "../../utils/NullValueMappers";
-import ConfirmRemovingDialog from "../utils/ConfirmRemovingDialog";
 import ClassesContext from "../../context/classes/ClassesContext";
 import TeamsContext from "../../context/teams/TeamsContext";
-import {getBaseUrl} from "../../utils/UrlBuilder";
-import SvgContext from "../../context/svgs/SvgContext";
-import StyledIcon from "../utils/StyledIcon";
-import EditIndexedPropertiesDialog from "../dialogs/EditIndexedPropertiesDialog";
-import TableContainer from "../utils/TableContainer";
+import SelectIconDialog from "../dialogs/SelectIconDialog";
+import {getBucketMapper} from "../../utils/NullValueMappers";
+import {getClassById} from "../../utils/JsonHelper";
+import ConfirmRemovingDialog from "../utils/ConfirmRemovingDialog";
+import MasterDetail from "../utils/MasterDetail";
+import IndexedProperties from "../utils/IndexedProperties";
+import {accessTab, BUCKET_COLUMNS, GROUP_COLUMNS, linkedTab} from "../utils/LinkedItems";
+import {toOptions} from "../utils/DetailFields";
+import {DESCRIPTION_FIELD, detailsTab, NAME_FIELD} from "../utils/ItemTabs";
+import useItemRequests from "../utils/useItemRequests";
+import useLoaded from "../utils/useLoaded";
 
-const EditComponent = props => <SelectIconDialog icon={props.value} onChange={props.onChange}/>;
+const FIELDS = ['name', 'icon', 'description', 'classId', 'protectedData', 'history', 'historyLimit', 'overviewVisible', 'groupsIds',
+    'indexedProperties', 'usersIds', 'roleId', 'teamsIds'];
+const EMPTY = {
+    name: '', icon: {name: 'trip_origin', color: null, svg: null}, protectedData: false, history: false, historyLimit: null,
+    overviewVisible: true, ...getBucketMapper()
+};
+const COLUMNS = BUCKET_COLUMNS.slice(0, 2);
+const SEARCH_COLUMNS = [{field: 'name'}, {field: 'description'}];
+
+const indexesOf = bucket => JSON.stringify(bucket?.indexedProperties ?? []);
 
 export default function BucketsTab() {
 
-    const theme = useTheme();
-    const tableRef = React.createRef();
-    const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const [confirmRemove, setConfirmRemove] = useState({open: false, id: 0, name: ''});
+    // the bucket to delete and what to do with the answer: {bucket, resolve, reject}
+    const [removed, setRemoved] = useState(null);
     // the name of the bucket whose indexes are being built: saving it waits for CREATE/DROP INDEX CONCURRENTLY
     const [buildingIndexes, setBuildingIndexes] = useState(null);
-    const tableState = useTableState(getProjectTableKey('settings-buckets'));
-    const rolesContext = useContext(RolesContext);
-    const {roles, fetchRoles} = rolesContext;
-    const usersContext = useContext(UsersContext);
-    const {users, fetchUsers, notifyUsers} = usersContext;
-    const groupContext = useContext(GroupsContext);
-    const {groups, fetchGroups, notifyGroups} = groupContext;
-    const bucketsContext = useContext(BucketsContext);
-    const {buckets, fetchBuckets, addBucket, editBucket, removeBucket} = bucketsContext;
-    const classesContext = useContext(ClassesContext);
-    const {classes, fetchClasses, classesLookup} = classesContext;
-    const teamsContext = useContext(TeamsContext);
-    const {teams, fetchTeams} = teamsContext;
-    const svgContext = useContext(SvgContext);
-    const {svgs, fetchSvgs} = svgContext;
-    const changeableFields = ['name', 'icon', 'history', 'protectedData', 'overviewVisible', 'historyLimit', 'indexedProperties', 'description', 'groupsIds', 'usersIds', 'classId', 'roleId', 'teamsIds'];
-    const fieldsSpecification = {
-        name: {title: 'Name', check: ['notEmpty', 'min1', 'max30']},
-        description: {title: 'Description', check: ['max250']}
+    const {roles, fetchRoles} = useContext(RolesContext);
+    const {users, fetchUsers} = useContext(UsersContext);
+    const {groups, fetchGroups, notifyGroups} = useContext(GroupsContext);
+    const {buckets, fetchBuckets, addBucket, editBucket, removeBucket} = useContext(BucketsContext);
+    const {classes, fetchClasses} = useContext(ClassesContext);
+    const {teams, fetchTeams} = useContext(TeamsContext);
+    useLoaded(roles, fetchRoles);
+    useLoaded(users, fetchUsers);
+    useLoaded(groups, fetchGroups);
+    useLoaded(buckets, fetchBuckets);
+    useLoaded(classes, fetchClasses);
+    useLoaded(teams, fetchTeams);
+
+    const {save, remove, messageBox} = useItemRequests({
+        path: 'buckets', fields: FIELDS, getMapper: getBucketMapper,
+        onAdded: bucket => {
+            addBucket(bucket);
+            notifyGroups('BUCKET', bucket.id, bucket.groupsIds);
+        },
+        onEdited: bucket => {
+            editBucket(bucket);
+            notifyGroups('BUCKET', bucket.id, bucket.groupsIds);
+        },
+        onRemoved: id => {
+            removeBucket(id);
+            notifyGroups('BUCKET', id, []);
+        }
+    });
+
+    const saveBucket = (draft, original) => {
+        if (original != null && indexesOf(draft) !== indexesOf(original))
+            setBuildingIndexes(draft.name);
+        return save(draft, original).finally(() => setBuildingIndexes(null));
     };
 
-    useEffect(() => {
-        if (roles == null)
-            fetchRoles();
-    }, [roles, fetchRoles]);
+    // the name of the bucket has to be typed: its data goes too
+    const askAndRemove = bucket => new Promise((resolve, reject) => setRemoved({bucket, resolve, reject}));
+    const onAnswer = confirmed => {
+        if (confirmed)
+            remove(removed.bucket).then(removed.resolve, removed.reject);
+        else
+            removed.reject();
+        setRemoved(null);
+    };
 
-    useEffect(() => {
-        if (groups == null)
-            fetchGroups();
-    }, [groups, fetchGroups]);
-
-    useEffect(() => {
-        if (users == null)
-            fetchUsers();
-    }, [users, fetchUsers]);
-
-    useEffect(() => {
-        if (buckets == null)
-            fetchBuckets();
-    }, [buckets, fetchBuckets]);
-
-    useEffect(() => {
-        if (classes == null)
-            fetchClasses();
-    }, [classes, fetchClasses]);
-
-    useEffect(() => {
-        if (teams == null)
-            fetchTeams();
-    }, [teams, fetchTeams]);
-
-    useEffect(() => {
-        if (svgs == null)
-            fetchSvgs();
-    }, [svgs, fetchSvgs]);
-    const onRemove = (remove) => {
-        if (remove) {
-            let e = false;
-            fetch(getBaseUrl(`buckets/${confirmRemove.id}`), getDeleteOptions())
-                .then(handleErrors)
-                .catch(error => {
-                    e = true;
-                    if (error.includes('already used by items'))
-                        setMessageBox({
-                            open: true,
-                            severity: 'warning',
-                            title: 'Item can not be removed',
-                            message: error
-                        });
-                    else
-                        setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                })
-                .then(() => {
-                    if (!e) {
-                        removeBucket(confirmRemove.id);
-                        notifyGroups('BUCKET', confirmRemove.id, []);
-                        notifyUsers('BUCKET', confirmRemove.id, []);
-                    }
-                });
-        }
-
-        setConfirmRemove({open: false, id: 0, name: ''});
-    }
-
+    const details = [
+        {title: 'Icon', field: 'icon', edit: ({value, onChange, readOnly}) =>
+            <SelectIconDialog icon={value} onChange={onChange} readOnly={readOnly}/>},
+        NAME_FIELD,
+        DESCRIPTION_FIELD,
+        {title: 'Class', field: 'classId', type: 'select', emptyValue: 'none', options: toOptions(classes),
+            help: 'The class with the properties of the data. The tags, tasks and views of the class are also in the bucket.'},
+        {title: 'Protected', field: 'protectedData', type: 'boolean',
+            help: 'Everyone but the admins sees and changes only the rows reserved by themselves.'},
+        {title: 'History', field: 'history', type: 'boolean',
+            help: 'Every change of the data rows is kept, with its time and author.'},
+        {title: 'History limit', field: 'historyLimit', type: 'number', min: 1, placeholder: 'No limit', emptyText: 'No limit',
+            help: 'The latest history entries kept for each data row; older ones are removed every night (the entry of the'
+                + ' creation of the row stays). Empty: no limit.'},
+        {title: 'In Overview', field: 'overviewVisible', type: 'boolean',
+            help: 'Listed in the Overview also for users without access, who can ask for it there.'}
+    ];
 
     return (
-        <div onDoubleClick={selectCellText} style={{position: 'relative'}}>
-            {/* above the loading overlay of the table */}
+        <div style={{position: 'relative'}}>
+            {/* over the page, until the bucket is saved */}
             {buildingIndexes != null &&
-                <Box sx={{position: 'absolute', inset: 0, zIndex: 20, pointerEvents: 'none'}}>
+                <Box sx={{position: 'absolute', inset: 0, zIndex: 20,
+                    backgroundColor: theme => alpha(theme.palette.background.default, 0.7)}}>
                     <LinearProgress color='secondary'/>
                     <Typography variant='body1' align='center'
                                 sx={{position: 'absolute', top: 'calc(50% + 40px)', left: 0, right: 0}}>
                         {`Building the indexes of ${buildingIndexes}...`}
                     </Typography>
                 </Box>}
-            <MaterialTable
-                title='Buckets'
-                tableRef={tableRef}
-                columns={tableState.columns([
+            <MasterDetail
+                title="Buckets"
+                help="A bucket stores the test data: rows of JSON properties, if needed with the history of their changes. Here you set how it looks, who has access to it and how it works."
+                itemName="bucket"
+                tableKey={getProjectTableKey('settings-buckets')}
+                columns={COLUMNS}
+                searchColumns={SEARCH_COLUMNS}
+                data={buckets}
+                emptyItem={EMPTY}
+                fields={FIELDS}
+                tabs={[
+                    detailsTab(details),
+                    linkedTab({field: 'groupsIds', label: 'Groups', columns: GROUP_COLUMNS, data: groups,
+                        emptyText: 'The bucket is in no group.'}),
+                    accessTab({users, roles, teams}),
                     {
-                        title: 'Icon',
-                        sorting: false,
-                        field: 'icon',
-                        searchable: false,
-                        filtering: false,
-                        initialEditValue: {"name": "trip_origin", "color": null, "svg": null},
-                        render: rowData => <StyledIcon iconName={rowData.icon.name}
-                                                       iconColor={rowData.icon.color}
-                                                       iconSvg={rowData.icon.svg}/>,
-                        editComponent: EditComponent
-                    },
-                    getColumnName("20%"),
-                    getColumnDescription("20%"),
-                    getColumnClass(classesLookup, 'Class support'),
-                    getColumnGroups(groups, 'Show in groups'),
-                    {title: 'Protect orphaned data', field: 'protectedData', type: 'boolean'},
-                    {title: 'Collect data history', field: 'history', type: 'boolean'},
-                    // the latest history entries kept for each data row, older ones are removed every night; empty: no limit
-                    {title: <Tooltip title="The latest history entries kept for each data row; older ones are removed every night (the entry of the creation of the row stays). Empty: no limit."><span>Limit data history</span></Tooltip>,
-                        // the title is an element: without a text placeholder the field shows [object Object]
-                        field: 'historyLimit', type: 'numeric', editPlaceholder: 'No limit',
-                        render: rowData => rowData.historyLimit == null || rowData.historyLimit === '' ? 'No limit' : rowData.historyLimit,
-                        validate: rowData => rowData.historyLimit == null || rowData.historyLimit === '' || rowData.historyLimit >= 1},
-                    // a database index for each, so that rules on them are fast in a big bucket
-                    {title: <Tooltip title="Properties with a database index, so that rules on them are fast in a big bucket (at most 5)."><span>Indexed properties</span></Tooltip>,
-                        field: 'indexedProperties', filtering: false, searchable: false, sorting: false,
-                        render: rowData => getArrayLengthStr(rowData.indexedProperties),
-                        editComponent: props => <EditIndexedPropertiesDialog rowData={props.rowData}
-                                                                             classes={classes != null ? classes : []}
-                                                                             onChange={props.onChange}/>},
-                    // listed on the Overview page also for users without access, who can ask for it
-                    {title: 'Visible in Overview', field: 'overviewVisible', type: 'boolean', initialEditValue: true},
-                    getColumnUsers(users, roles, 'Access for users'),
-                    getColumnRole(roles, 'Access via role'),
-                    getColumnTeams(teams, 'Access via teams'),
-                    // getColumnCreatedBy(),
-                    // getColumnCreatedAt(),
-                    getColumnModifiedBy(),
-                    getColumnModifiedAt()
-                ])}
-                data={tableState.data(buckets != null ? buckets : [])}
-                key={tableState.key}
-                {...tableState.callbacks}
-                options={{
-                    ...tableState.options,
-                    pageSizeOptions: getPageSizeOptions(),
-                    paginationType: 'stepped',
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 1,
-                    search: true,
-                    filtering: tableState.filtering,
-                    debounceInterval: 700,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    cellStyle: {whiteSpace: 'nowrap'},
-                    maxBodyHeight: getSettingsTableHeight(),
-                    minBodyHeight: getSettingsTableHeight(),
-                    rowStyle: rowData => ({backgroundColor: getTableRowBackgroundColor(rowData, theme)})
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-                actions={[
-                    {
-                        icon: () => <Refresh/>,
-                        tooltip: 'Refresh',
-                        isFreeAction: true,
-                        onClick: () => fetchBuckets()
-                    },
-                    {
-                        icon: tableState.filterIcon,
-                        tooltip: 'Enable/disable filter',
-                        isFreeAction: true,
-                        onClick: tableState.toggleFiltering
+                        key: 'indexes', label: 'Indexes',
+                        count: bucket => (bucket.indexedProperties ?? []).length,
+                        render: props => classes != null &&
+                            <IndexedProperties {...props} dataClass={getClassById(classes, props.item.classId)}/>
                     }
                 ]}
-                editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: buckets == null ? undefined : newData =>
-                        new Promise((resolve, reject) => {
-                            let message = validateItem(newData, fieldsSpecification);
-                            if (message != null) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'warning',
-                                    title: 'Item is not valid',
-                                    message: message
-                                });
-                                reject();
-                                return;
-                            }
-
-                            fetch(getBaseUrl('buckets'), getPostOptions(newData))
-                                .then(handleErrors)
-                                .catch(error => {
-                                    reject();
-                                    setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                                })
-                                .then((bucket) => {
-                                    if (bucket != null) {
-                                        addBucket(convertNullValuesInObject(bucket, getBucketMapper()));
-                                        notifyGroups('BUCKET', bucket.id, bucket['groupsIds']);
-                                        notifyUsers('BUCKET', bucket.id, bucket['usersIds']);
-                                        resolve();
-                                    }
-                                });
-                        }),
-
-                    onRowUpdate: (newData, oldData) =>
-                        new Promise((resolve, reject) => {
-
-                            if (!isItemChanged(oldData, newData, changeableFields)) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'info',
-                                    title: 'Nothing changed',
-                                    message: ''
-                                });
-                                reject();
-                                return;
-                            }
-
-                            let message = validateItem(newData, fieldsSpecification);
-                            if (message != null) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'error',
-                                    title: 'Item is not valid',
-                                    message: message
-                                });
-                                reject();
-                                return;
-                            }
-
-                            const indexesChanged = JSON.stringify(newData.indexedProperties || [])
-                                !== JSON.stringify(oldData.indexedProperties || []);
-                            if (indexesChanged)
-                                setBuildingIndexes(newData.name);
-
-                            fetch(getBaseUrl('buckets'), getPutOptions(newData))
-                                .then(handleErrors)
-                                .catch(error => {
-                                    setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                                    reject();
-                                })
-                                .finally(() => setBuildingIndexes(null))
-                                .then((bucket) => {
-                                    if (bucket != null) {
-                                        editBucket(convertNullValuesInObject(bucket, getBucketMapper()));
-                                        if (!arraysEquals(newData, oldData, 'groupsIds'))
-                                            notifyGroups('BUCKET', bucket.id, bucket['groupsIds']);
-                                        if (!arraysEquals(newData, oldData, 'usersIds'))
-                                            notifyUsers('BUCKET', bucket.id, bucket['usersIds']);
-                                        resolve();
-                                    }
-                                });
-                        }),
-
-                    onRowDelete: oldData =>
-                        new Promise((resolve) => {
-                            setConfirmRemove({open: true, id: oldData.id, name: oldData.name});
-                            resolve();
-                        }),
-                }}
+                onRefresh={() => [fetchBuckets, fetchGroups, fetchClasses, fetchUsers, fetchTeams].forEach(read => read())}
+                onSave={saveBucket}
+                onDelete={askAndRemove}
+                ownQuestion
             />
-            <MessageBox
-                config={messageBox}
-                onClose={() => setMessageBox({...messageBox, open: false})}
-            />
-            <ConfirmRemovingDialog
-                open={confirmRemove.open}
-                name={confirmRemove.name}
-                message={'Remove bucket:'}
-                onClose={(remove) => onRemove(remove)}
-            />
+            {messageBox}
+            {/* a new one each time: the typed name isn't kept */}
+            {removed != null &&
+                <ConfirmRemovingDialog open name={removed.bucket.name} message='Remove bucket:' onClose={onAnswer}/>}
         </div>
-    )
+    );
 }

@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import PropTypes from "prop-types";
 import ActionPropertiesTable from "./ActionPropertiesTable";
+import {useCheckColor} from "./SettingsGrid";
 import {getUsername} from "../../utils/ConfigurationStorage";
 
 // the given fields of an object that are set
@@ -42,7 +43,6 @@ TaskActions.propTypes = {
     properties: PropTypes.array,
     tags: PropTypes.array,
     onChange: PropTypes.func.isRequired,
-    pageSize: PropTypes.number,
     // remove, modify and clear history (false: only reserve, when the view has reservation but no tasks)
     taskTypes: PropTypes.bool,
     // reserve data: in the task execution of a view with reservation (not in saved tasks)
@@ -50,7 +50,9 @@ TaskActions.propTypes = {
     // clear history: false in the task execution of a bucket that keeps no history
     historyType: PropTypes.bool,
     // the users an admin can reserve for (target owner); null: only for the current user
-    owners: PropTypes.array
+    owners: PropTypes.array,
+    // in a tab of the settings: the list takes the rest of the height
+    fill: PropTypes.bool
 }
 
 // the most data rows reserved at once
@@ -63,6 +65,7 @@ export const isReserveValid = (actions) => Number.isInteger(actions.number) && a
     && actions.number <= MAX_RESERVATION;
 
 export default function TaskActions(props) {
+    const color = useCheckColor();
 
 
     const actionsPropertiesContentRef = React.useRef(null);
@@ -99,8 +102,8 @@ export default function TaskActions(props) {
     }
 
     return (
-        <Root style={{height: '95%'}}>
-            <div className={classes.settingsContainer}>
+        <Root style={props.fill ? {height: '100%', display: 'flex', flexDirection: 'column'} : {height: '95%'}}>
+            <div className={classes.settingsContainer} style={props.fill ? {height: 'auto', flexShrink: 0, margin: '12px 24px'} : undefined}>
                 <FormControl component="fieldset">
                     <RadioGroup
                         row
@@ -109,23 +112,23 @@ export default function TaskActions(props) {
                     >
                         {taskTypes && <FormControlLabel
                             value="remove"
-                            control={<Radio color="secondary" />}
+                            control={<Radio color={color} />}
                             label="Remove data"
                         />}
                         {taskTypes && <FormControlLabel
                             value="modify"
-                            control={<Radio color="secondary" />}
+                            control={<Radio color={color} />}
                             label="Modify data"
                         />}
                         {/* a saved task that clears the history still shows what it does */}
                         {taskTypes && (props.historyType !== false || props.actions.type === 'clear history') && <FormControlLabel
                             value="clear history"
-                            control={<Radio color="secondary" />}
+                            control={<Radio color={color} />}
                             label="Clear history"
                         />}
                         {props.reserveType && <FormControlLabel
                             value="reserve"
-                            control={<Radio color="secondary" />}
+                            control={<Radio color={color} />}
                             label="Reserve data"
                         />}
                     </RadioGroup>
@@ -159,7 +162,7 @@ export default function TaskActions(props) {
                         }
                         <FormControlLabel
                             label="Random data rows"
-                            control={<Checkbox checked={props.actions.random || false} color="secondary"
+                            control={<Checkbox checked={props.actions.random || false} color={color}
                                                onChange={e => props.onChange({...props.actions, random: e.target.checked})}/>}
                         />
                     </div>
@@ -170,7 +173,7 @@ export default function TaskActions(props) {
                         <FormGroup row>
                             <FormControlLabel
                                 label="Set tag"
-                                control={<Checkbox checked={props.actions.setTag || false} onChange={handleActionSetTag} color="secondary"/>}
+                                control={<Checkbox checked={props.actions.setTag || false} onChange={handleActionSetTag} color={color}/>}
                             />
                             {props.actions.setTag === true &&
                             <FormControlLabel
@@ -198,18 +201,18 @@ export default function TaskActions(props) {
                         <FormGroup row>
                             <FormControlLabel
                                 label="Set reserved"
-                                control={<Checkbox checked={props.actions.setReserved || false} onChange={handleActionSetReserved} color="secondary"/>}
+                                control={<Checkbox checked={props.actions.setReserved || false} onChange={handleActionSetReserved} color={color}/>}
                             />
                             {props.actions.setReserved === true &&
                             <RadioGroup row value={props.actions.reserved || false} onChange={handleActionReserveChange}>
                                 <FormControlLabel
                                     value={true}
-                                    control={<Radio color="secondary"/>}
+                                    control={<Radio color={color}/>}
                                     label="True"
                                 />
                                 <FormControlLabel
                                     value={false}
-                                    control={<Radio color="secondary"/>}
+                                    control={<Radio color={color}/>}
                                     label="False"
                                 />
                             </RadioGroup>
@@ -220,12 +223,13 @@ export default function TaskActions(props) {
                 </FormControl>
             </div>
             {props.actions.type === 'modify' &&
-            <div ref={actionsPropertiesContentRef} className={classes.propertiesContainer}>
+            <div ref={actionsPropertiesContentRef} className={classes.propertiesContainer}
+                 style={props.fill ? {height: 'auto', flex: 1, minHeight: 200} : undefined}>
                 <ActionPropertiesTable
-                    data={props.actions.properties}
+                    data={props.actions.properties ?? []}
                     properties={props.properties}
                     onChange={onActionPropertiesChange}
-                    pageSize={props.pageSize}
+                    height={props.fill ? '100%' : undefined}
                     parentContentRef={actionsPropertiesContentRef}
                 />
             </div>

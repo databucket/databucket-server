@@ -1,5 +1,5 @@
 import React, {useReducer} from 'react';
-import {getGetOptions} from "../../utils/MaterialTableHelper";
+import {getGetOptions} from "../../utils/TableHelper";
 import {convertNullValuesInCollection} from "../../utils/JsonHelper";
 import GroupsContext from "./GroupsContext";
 import GroupsReducer from "./GroupsReducer";

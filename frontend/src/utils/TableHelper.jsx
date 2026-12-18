@@ -119,6 +119,9 @@ export const getTableHeaderBackgroundColor = (theme) => {
     }
 }
 
+// the bar over a table: its title or view, the actions and the search
+export const TABLE_TOOLBAR_HEIGHT = 52;
+
 export const getTableToolbarBackgroundColor = (theme) => {
     if (theme.palette.mode === 'light') {
         return darken(theme.palette.background.default, 0.07);
@@ -127,27 +130,44 @@ export const getTableToolbarBackgroundColor = (theme) => {
     }
 }
 
-export const getTableRowBackgroundColor = (rowData, theme) => {
-    if (theme.palette.mode === 'light') {
-        return rowData.tableData.id % 2 === 1 ? darken(
-            theme.palette.background.default, 0.04) : darken(
-            theme.palette.background.default, 0.02);
-    } else {
-        return rowData.tableData.id % 2 === 1 ? lighten(
-            theme.palette.background.default, 0.04) : lighten(
-            theme.palette.background.default, 0.02);
-    }
-}
+// The icon buttons of the tables in the colours of the text (the default is white in the dark theme):
+// those of the toolbar a little lighter than the text, those in the rows and headers as the text
+const PLAIN_ICON_BUTTON = '.MuiIconButton-root:not(.Mui-disabled):not([class*="MuiIconButton-color"])';
+export const TOOLBAR_ICONS = {[`& > ${PLAIN_ICON_BUTTON}, & > span > ${PLAIN_ICON_BUTTON}`]: {color: 'text.secondary'}};
+export const TABLE_ICONS = {
+    [`& ${PLAIN_ICON_BUTTON}`]: {color: 'text.primary'},
+    // the grid paints a circle behind the sort arrow, in another colour than our header in the light theme
+    '& .MuiDataGrid-columnHeader .MuiDataGrid-sortButton': {backgroundColor: 'transparent'}
+};
 
-export const getTableRowForegroundColor = (rowData, theme, editable) => {
-    if (theme.palette.mode === 'light') {
-        return editable ? theme.palette.foreground.default
-            : theme.palette.color.red;
-    } else {
-        return editable ? theme.palette.foreground.default
-            : theme.palette.color.red;
+// no frame around a clicked cell, nor around one whose button or checkbox was clicked; the keyboard still shows where it is
+export const NO_CLICK_FRAME = {
+    '& .MuiDataGrid-cell:not(.MuiDataGrid-cell--editing):focus-within:not(:focus-visible):not(:has(:focus-visible))': {outline: 'none'}
+};
+
+// Firefox with the scrollbars of Windows 11 that hide (they take no room and are thin, hard to hit): CSS can't set their
+// width, so those of the tables are drawn larger, with room kept for them as for usual ones. Spread into a DataGrid
+// (props) and its sx (sx).
+const hidesScrollbars = () => {
+    if (!CSS.supports('-moz-appearance', 'none'))
+        return false;
+    const box = document.createElement('div');
+    box.style.cssText = 'position: absolute; visibility: hidden; width: 100px; height: 100px; overflow: scroll';
+    document.documentElement.appendChild(box);
+    const hides = box.offsetWidth === box.clientWidth;
+    box.remove();
+    return hides;
+};
+const OWN_WIDTH = 12;
+const SCALE = 1.8;
+export const GRID_SCROLLBARS = hidesScrollbars() ? {
+    props: {scrollbarSize: Math.ceil(OWN_WIDTH * SCALE)},
+    sx: {
+        '& .MuiDataGrid-scrollbar': {'--size': `${OWN_WIDTH}px`},
+        '& .MuiDataGrid-scrollbar--vertical': {transform: `scaleX(${SCALE})`, transformOrigin: 'right'},
+        '& .MuiDataGrid-scrollbar--horizontal': {transform: `scaleY(${SCALE})`, transformOrigin: 'bottom'}
     }
-}
+} : {props: {}, sx: {}};
 
 export const getSettingsTabsColor = (theme) => {
     if (theme.palette.mode === 'light') {
@@ -162,30 +182,6 @@ export const getSettingsTabsBackgroundColor = (theme) => {
         return darken(theme.palette.background.paper, 0.1);
     } else {
         return theme.palette.background.paper;
-    }
-}
-
-export const getSettingsTabHooverBackgroundColor = (theme) => {
-    if (theme.palette.mode === 'light') {
-        return darken(theme.palette.background.paper, 0.03);
-    } else {
-        return lighten(theme.palette.background.paper, 0.1);
-    }
-}
-
-export const getSettingsTabSelectedBackgroundColor = (theme) => {
-    if (theme.palette.mode === 'light') {
-        return darken(theme.palette.background.paper, 0.05);
-    } else {
-        return lighten(theme.palette.background.paper, 0.05);
-    }
-}
-
-export const getSettingsTabSelectedColor = (theme) => {
-    if (theme.palette.mode === 'light') {
-        return darken(theme.palette.secondary.main, 0.2);
-    } else {
-        return theme.palette.secondary.main;
     }
 }
 
@@ -220,21 +216,17 @@ export const getUserIcon = (rowData) => {
     }
 }
 
-// A row edited or removed in a table whose rows are kept in a state: material-table 6 passes copies of the rows (with
-// tableData) and leaves the objects of the state as they are, so the row is found by its position (tableData.index)
-const withoutTableData = ({tableData, ...row}) => row;
+// A row of a list (ListGrid) edited or removed, by its position
+export const replaceRow = (rows, position, newData) => rows.map((row, index) => index === position ? newData : row);
 
-export const replaceRow = (rows, oldData, newData) =>
-    rows.map((row, index) => index === oldData.tableData.index ? withoutTableData(newData) : row);
-
-export const removeRow = (rows, oldData) => rows.filter((row, index) => index !== oldData.tableData.index);
+export const removeRow = (rows, position) => rows.filter((row, index) => index !== position);
 
 // Rows sorted for good by a text field: natural order ("item2" before "item10"), letters with diacritics in place, a
 // stable sort (rows with the same value keep their order)
 const naturalCollator = new Intl.Collator(undefined, {numeric: true, sensitivity: 'base'});
 
 export const sortedRows = (rows, field, descending = false) =>
-    rows.map(withoutTableData).sort((a, b) => {
+    [...rows].sort((a, b) => {
         const result = naturalCollator.compare(String(a[field] ?? ''), String(b[field] ?? ''));
         return descending ? -result : result;
     });
@@ -247,42 +239,14 @@ export const movedRow = (rows, from, to) => {
     return newRows;
 }
 
-// Columns of a table whose rows have an order of their own (dragging): the headers don't sort, because that would only
-// sort the view, while dragging moves the rows in the data (options.sorting is not enough in material-table 6)
-export const withoutHeaderSorting = columns => columns.map(column => ({...column, sorting: false}));
-
-export const getTableHeight = () => {
-    // Total Height - Appbar (72) - Toolbar (64) - Footer (52)
-    const staticElements = 72 + 64 + 52 + 2;
-    // const staticElements = 72 + 64 + 52 + 2;
-    return `calc(100vh - ${staticElements}px)`;
-}
-
-export const getManagementTableHeight = () => {
-    const staticElements = 64 + 64 + 40;
-    return `calc(100vh - ${staticElements}px)`;
-}
-
 export const getSettingsTableHeight = () => {
     // Header (64) + footer (52)
     const staticElements = 64 + 52;
     return `calc(100vh - ${staticElements}px)`;
 }
 
-export const getTemplateTableHeight = () => {
-    return `calc(100vh - 250px)`;
-}
-
-export const getDialogTableHeight = (custom) => {
-    const staticElements = 64 + 64 + 52 + 2;
-    return `calc(100vh - ${staticElements}px - ${custom}vh)`;
-}
-
-export const getPropertiesTableHeight = (height, custom) => {
-    const tableHeight = ((height - 64 - 64 - 150) / height * 100).toFixed(2)
-        - custom;
-    return `${tableHeight}vh`;
-}
+// the whole table (with its toolbar) in its parent
+export const getListHeight = parentRef => getTableBodyHeight(parentRef, 2);
 
 export const getTableBodyHeight = (parentRef, tableHeadHeight) => {
     let newHeight = 300;

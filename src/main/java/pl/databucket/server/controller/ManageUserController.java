@@ -6,9 +6,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import pl.databucket.server.dto.AuthReqDTO;
 import pl.databucket.server.dto.ManageUserDtoRequest;
 import pl.databucket.server.dto.ManageUserDtoResponse;
+import pl.databucket.server.dto.ResetPasswordDtoRequest;
 import pl.databucket.server.exception.DeletedUserNameException;
 import pl.databucket.server.exception.ExceptionFormatter;
 import pl.databucket.server.exception.ItemAlreadyExistsException;
@@ -99,9 +99,9 @@ public class ManageUserController {
     }
 
     @PostMapping(value = "/password/reset")
-    public ResponseEntity<?> resetPassword(@Valid @RequestBody AuthReqDTO authDtoRequest) {
+    public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordDtoRequest resetPasswordDtoRequest) {
         try {
-            manageUserService.resetAndSendPassword(authDtoRequest);
+            manageUserService.resetPassword(resetPasswordDtoRequest);
             return new ResponseEntity<>(HttpStatus.OK);
         } catch (IllegalArgumentException e1) {
             return exceptionFormatter.customException(e1, HttpStatus.NOT_ACCEPTABLE);

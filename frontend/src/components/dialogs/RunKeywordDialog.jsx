@@ -8,19 +8,14 @@ import {
     DialogActions,
     DialogContent,
     DialogTitle,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
     TextField,
     Typography
 } from '@mui/material';
 import {getBaseUrl} from "../../utils/UrlBuilder";
-import {getPostOptions} from "../../utils/MaterialTableHelper";
+import {getPostOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
-import {StatusIcon} from "./ScheduleRunsDialog";
+import {STATUS_COLUMN} from "../utils/JobExecutions";
+import ViewGrid from "../utils/ViewGrid";
 
 RunKeywordDialog.propTypes = {
     open: PropTypes.bool.isRequired,
@@ -28,6 +23,15 @@ RunKeywordDialog.propTypes = {
     onClose: PropTypes.func.isRequired,
     onRun: PropTypes.func
 };
+
+const COLUMNS = [
+    {title: 'Job', field: 'name'},
+    {title: 'Task', field: 'task'},
+    {title: 'Bucket', field: 'bucket'},
+    STATUS_COLUMN,
+    {title: 'Rows', field: 'count', type: 'numeric', width: 90, align: 'right'},
+    {title: 'Message', field: 'message', minWidth: 300, flex: 3}
+];
 
 /**
  * Runs the jobs of a keyword (Settings > Jobs > Run keyword): Preview counts the rows each job would run on, Run runs
@@ -89,39 +93,14 @@ export default function RunKeywordDialog(props) {
                 </Typography>
                 {error != null && <Typography color='error'>{error}</Typography>}
                 {result != null &&
-                    <TableContainer sx={{flex: 1}}>
+                    <Box sx={{flex: 1, minHeight: 120, display: 'flex', flexDirection: 'column'}}>
                         <Typography variant='subtitle2' sx={{mb: 1}}>
                             {result.preview ? 'Preview' : 'Done'}: {result.ok} OK, {result.errors} failed
                         </Typography>
-                        <Table size='small' stickyHeader>
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>Job</TableCell>
-                                    <TableCell>Task</TableCell>
-                                    <TableCell>Bucket</TableCell>
-                                    <TableCell>Status</TableCell>
-                                    <TableCell align='right'>Rows</TableCell>
-                                    <TableCell>Message</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {result.jobs.map(job => (
-                                    <TableRow key={job.id} hover>
-                                        <TableCell>{job.name}</TableCell>
-                                        <TableCell>{job.task}</TableCell>
-                                        <TableCell>{job.bucket}</TableCell>
-                                        <TableCell>
-                                            <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                                                <StatusIcon status={job.status}/>{job.status}
-                                            </Box>
-                                        </TableCell>
-                                        <TableCell align='right'>{job.count != null ? job.count : ''}</TableCell>
-                                        <TableCell>{job.message}</TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>}
+                        <Box sx={{flex: 1, minHeight: 0}}>
+                            <ViewGrid columns={COLUMNS} data={result.jobs} wrap maxHeight='100%'/>
+                        </Box>
+                    </Box>}
             </DialogContent>
             <DialogActions>
                 <Button onClick={props.onClose} color='inherit'>Close</Button>

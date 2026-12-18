@@ -260,7 +260,7 @@ export default function LoginPage() {
 
     const getProjectsPaper = () => {
         return (
-            <Paper className="PaperClass" elevation={3}>
+            <Paper className="PaperClass ProjectsPaper" elevation={3}>
 
                 <Grid className="TitleGrid" container direction="row" justify="center" alignItems="center" spacing={1}>
                     <Grid item xs={3}><div /></Grid>
@@ -367,7 +367,7 @@ export default function LoginPage() {
     }
 
     return (
-        <div className="ContainerClass">
+        <div className={ssoRegisterTicket == null && getSwitchParam() === 3 ? 'ContainerClass ProjectsContainer' : 'ContainerClass'}>
             <DatabucketLogo/>
             {paper()}
             <Typography variant="caption">{version}</Typography>

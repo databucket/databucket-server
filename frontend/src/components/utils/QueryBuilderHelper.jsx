@@ -78,8 +78,20 @@ export const renderResult = ({tree, config}) => {
 // The theme here is the one of the builder's own MUI provider: config.settings.theme.mui (createConfig), so every
 // createConfig call needs the current theme, or the rules get the light default inside a dark dialog.
 const StyledBuilder = styled('div')(({theme}) => ({
+    // a light frame, lighter than the one of a group
     "& .rule": {
-        backgroundColor: theme.palette.background.paper
+        backgroundColor: theme.palette.background.paper,
+        borderColor: alpha(theme.palette.text.primary, 0.2)
+    },
+    "& .rule-with-error .rule": {
+        borderColor: theme.palette.error.main
+    },
+    // Add rule, Add group (primary in the library)
+    "& .group--actions .MuiButton-textPrimary:not(.Mui-disabled)": {
+        color: theme.palette.secondary.main,
+        "&:hover": {
+            backgroundColor: alpha(theme.palette.secondary.main, theme.palette.action.hoverOpacity)
+        }
     },
     // query-builder-styles.css has the light colours of the library; in the dark theme the groups take the colour of
     // the dialog (a little lighter) and the tree lines the colour of the text
@@ -93,7 +105,8 @@ const StyledBuilder = styled('div')(({theme}) => ({
             borderColor: alpha(theme.palette.text.primary, 0.15)
         },
         "&.query-builder-container .group-or-rule-container > .group-or-rule::before, &.query-builder-container .group-or-rule-container > .group-or-rule::after, &.query-builder-container .group--header::before": {
-            borderColor: alpha(theme.palette.text.primary, 0.5)
+            // not transparent: the parts of a line overlap (see query-builder-styles.css)
+            borderColor: `color-mix(in srgb, ${theme.palette.text.primary} 55%, ${theme.palette.background.paper})`
         }
     })
 }));
@@ -107,7 +120,13 @@ export const renderBuilder = (props) => (
     </StyledBuilder>
 );
 
-export const createConfig = (propFields, tags, users, enums, currentTheme) => {
+// the rules are only shown
+const READ_ONLY = {
+    immutableGroupsMode: true, immutableFieldsMode: true, immutableOpsMode: true, immutableValuesMode: true,
+    canReorder: false, canRegroup: false
+};
+
+export const createConfig = (propFields, tags, users, enums, currentTheme, readOnly = false) => {
     let fields = {};
 
     if (propFields != null && propFields.length > 0)
@@ -137,7 +156,8 @@ export const createConfig = (propFields, tags, users, enums, currentTheme) => {
         fields: fields,
         settings: {
             ...MuiConfig.settings,
-            theme: {mui: currentTheme}
+            theme: {mui: currentTheme},
+            ...(readOnly ? READ_ONLY : {})
         }
     };
 }
@@ -162,7 +182,7 @@ const buildPropertiesFields = (propFields, enums) => {
         };
 
         if (subfield.type === 'select') {
-            const list = enums.find(e => e.id === field.enumId).items.map(item => ({
+            const list = (enums.find(e => e.id === field.enumId)?.items ?? []).map(item => ({
                 value: item.value,
                 title: item.text
             }));

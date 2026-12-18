@@ -1,131 +1,155 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {
+    Alert,
     Button,
+    Checkbox,
     Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
     FormControl,
+    FormControlLabel,
     IconButton,
     InputAdornment,
     OutlinedInput,
+    Tooltip,
     Typography
 } from '@mui/material';
-import {getPostOptions} from "../../utils/MaterialTableHelper";
-import {handleErrors} from "../../utils/FetchHelper";
-import {MessageBox} from "../utils/MessageBox";
 import {FileCopy as CopyIcon} from "@mui/icons-material";
+import {getPostOptions} from "../../utils/TableHelper";
+import {handleErrors} from "../../utils/FetchHelper";
 import {getBaseUrl} from "../../utils/UrlBuilder";
+import {useCheckColor} from "../utils/SettingsGrid";
 
-export default function ResetPasswordDialog(props) {
-    const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const [password, setPassword] = React.useState('');
-    const [resetEnabled, setResetEnabled] = React.useState(false);
-    const [confirmedUserName, setConfirmedUserName] = React.useState('');
+// without those that look alike (0 O, 1 l I): the password may be typed from a note
+const CHARACTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+const LENGTH = 16;
+
+// it may stay for good, so not from Math.random()
+const generatePassword = () => {
+    // the bytes over the last whole multiple would make the first characters more frequent
+    const limit = 256 - 256 % CHARACTERS.length;
+    let password = '';
+    while (password.length < LENGTH)
+        password += [...crypto.getRandomValues(new Uint8Array(LENGTH))].filter(byte => byte < limit)
+            .map(byte => CHARACTERS[byte % CHARACTERS.length]).join('');
+    return password.slice(0, LENGTH);
+};
+
+/**
+ * Sets a random password of a user after the user name is typed, as in DeleteUserDialog, and shows it once.
+ * props: open, username, forceChange (is a change at the next sign-in proposed), onClose()
+ */
+export default function ResetPasswordDialog({open, username, forceChange, onClose}) {
+    const checkColor = useCheckColor();
+    const [confirmedUserName, setConfirmedUserName] = useState('');
+    const [changePassword, setChangePassword] = useState(true);
+    const [password, setPassword] = useState('');
+    const [message, setMessage] = useState(null);
+    const [resetting, setResetting] = useState(false);
+    const done = password !== '';
+
+    // nothing is left of the user before
+    useEffect(() => {
+        if (open) {
+            setConfirmedUserName('');
+            setChangePassword(forceChange);
+            setPassword('');
+            setMessage(null);
+        }
+    }, [open]);
 
     const resetPassword = () => {
-        let newPassword = Math.random().toString(36).slice(2);
-        let payload = {'username': props.username, 'password': newPassword};
-
-        fetch(getBaseUrl('manage/users/password/reset'), getPostOptions(payload))
+        const newPassword = generatePassword();
+        setResetting(true);
+        setMessage(null);
+        fetch(getBaseUrl('manage/users/password/reset'), getPostOptions({username, password: newPassword, changePassword}))
             .then(handleErrors)
             // the password is shown only after the server has saved it
             .then(() => {
                 setPassword(newPassword);
-                setMessageBox({open: true, severity: 'success', title: 'Success', message: 'The user password has been reset.'});
+                setMessage({severity: 'success', text: 'The password has been reset. It is shown only now: copy it and share it securely.'});
             })
-            .catch(error => {
-                setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-            });
-    }
+            .catch(error => setMessage({severity: 'error', text: String(error)}))
+            .finally(() => setResetting(false));
+    };
 
-    const copyToClipBoard = async text => {
+    const copyPassword = async () => {
         try {
-            await navigator.clipboard.writeText(text);
-        } catch (err) {
-            setMessageBox({open: true, severity: 'error', title: 'Error', message: 'Copying has failed!'});
+            await navigator.clipboard.writeText(password);
+            setMessage({severity: 'success', text: 'The password has been copied.'});
+        } catch (error) {
+            setMessage({severity: 'error', text: 'Copying has failed. Select the password and copy it.'});
         }
     };
 
-    const onConfirmName = e => {
-        setConfirmedUserName(e.target.value)
-        setResetEnabled(props.username === e.target.value);
-    }
-
-    const handleClose = () => {
-        props.onClose();
-        setPassword('');
-        setConfirmedUserName('');
-    }
-
     return (
-        <div>
-            <Dialog
-                open={props.open}
-                onClose={handleClose}
-                aria-labelledby="alert-dialog-title"
-                // the same width as DeleteUserDialog
-                fullWidth
-                maxWidth="xs"
-                aria-describedby="alert-dialog-description"
-            >
-                <DialogTitle id="alert-dialog-title">{'Reset password'}</DialogTitle>
-                <DialogContent>
-                    <Typography style={{
-                        display: 'inline-block',
-                        marginRight: '5px'
-                    }}>{'Reset password for the user'}</Typography>
-                    <Typography style={{display: 'inline-block'}} color={'secondary'}>{`${props.username}`}</Typography>
-                    <Typography>{'The new password will be randomly generated.'}</Typography>
+        <Dialog
+            open={open}
+            onClose={onClose}
+            aria-labelledby="reset-password-dialog-title"
+            // the same width as DeleteUserDialog
+            fullWidth
+            maxWidth="xs"
+        >
+            <DialogTitle id="reset-password-dialog-title">{'Reset password'}</DialogTitle>
+            <DialogContent dividers>
+                <Typography style={{display: 'inline-block', marginRight: '5px'}}>{'Reset password for the user'}</Typography>
+                <Typography style={{display: 'inline-block'}} color={'secondary'}>{username}</Typography>
+                <Typography>{'The new password will be randomly generated.'}</Typography>
 
-                    <Typography style={{marginTop: '20px', marginBottom: '4px'}}>{'Please type the user name to confirm.'}</Typography>
-                    <FormControl variant="outlined" fullWidth={true}>
-                        <OutlinedInput
-                            value={confirmedUserName}
-                            onChange={onConfirmName}
-                            inputProps={{
-                                'aria-label': 'weight',
-                            }}
-                            labelWidth={0}
-                        />
-                    </FormControl>
+                <FormControlLabel
+                    sx={{mt: 1}}
+                    control={<Checkbox size="small" color={checkColor} checked={changePassword} disabled={done || resetting}
+                                       onChange={event => setChangePassword(event.target.checked)}/>}
+                    label="Force password change at next sign-in"
+                />
+                {!changePassword &&
+                    <Typography variant="caption" component="div" color="text.secondary">
+                        {'The password stays valid until it is changed. It suits the accounts of scripts and AI agents.'}
+                    </Typography>}
 
-                    <Typography style={{marginTop: '15px', marginBottom: '4px'}}>{'Copy and share the new password securely.'}</Typography>
+                <Typography style={{marginTop: '15px', marginBottom: '4px'}}>{'Please type the user name to confirm.'}</Typography>
+                <FormControl variant="outlined" fullWidth={true}>
+                    <OutlinedInput
+                        value={confirmedUserName}
+                        onChange={event => setConfirmedUserName(event.target.value)}
+                        inputProps={{'aria-label': 'user name'}}
+                        disabled={done}
+                        autoFocus
+                    />
+                </FormControl>
+
+                {done && <>
+                    <Typography style={{marginTop: '15px', marginBottom: '4px'}}>{'New password'}</Typography>
                     <FormControl variant="outlined" fullWidth={true}>
                         <OutlinedInput
                             value={password}
-                            readOnly={true}
-                            disabled={true}
+                            readOnly
+                            inputProps={{'aria-label': 'new password'}}
+                            sx={{fontFamily: 'monospace'}}
                             endAdornment={<InputAdornment position="end">
-                                <IconButton
-                                    aria-label="copy to clipboard"
-                                    role={"alert"}
-                                    onClick={() => copyToClipBoard(password)}
-                                    edge="end"
-                                    size="large">
-                                    {<CopyIcon />}
-                                </IconButton>
+                                <Tooltip title="Copy">
+                                    <IconButton aria-label="Copy the password" onClick={copyPassword} edge="end" size="large">
+                                        <CopyIcon/>
+                                    </IconButton>
+                                </Tooltip>
                             </InputAdornment>}
-                            inputProps={{
-                                'aria-label': 'weight',
-                            }}
-                            labelWidth={0}
                         />
                     </FormControl>
-                </DialogContent>
-                <DialogActions>
-                    <Button variant="contained" color="secondary" onClick={resetPassword} disabled={!resetEnabled}>
-                        Reset password
-                    </Button>
-                    <Button onClick={handleClose} color="primary" autoFocus>
-                        Close
-                    </Button>
-                </DialogActions>
-            </Dialog>
-            <MessageBox
-                config={messageBox}
-                onClose={() => setMessageBox({...messageBox, open: false})}
-            />
-        </div>
+                </>}
+
+                {message != null && <Alert severity={message.severity} sx={{mt: 2}}>{message.text}</Alert>}
+            </DialogContent>
+            <DialogActions>
+                <Button variant="contained" color="secondary" onClick={resetPassword}
+                        disabled={done || resetting || username == null || confirmedUserName !== username}>
+                    Reset password
+                </Button>
+                <Button onClick={onClose} color="primary">
+                    Close
+                </Button>
+            </DialogActions>
+        </Dialog>
     );
 }

@@ -9,7 +9,7 @@ import {MessageBox} from "../utils/MessageBox";
 import {Navigate, useParams} from "react-router-dom";
 import {getConfirmationUrl} from "../../utils/UrlBuilder";
 import {handleErrors} from "../../utils/FetchHelper";
-import {getGetOptions} from "../../utils/MaterialTableHelper";
+import {getGetOptions} from "../../utils/TableHelper";
 import styled from "@emotion/styled";
 
 const Paper = styled(RawPaper)`

@@ -1,6 +1,6 @@
 import React, {useMemo, useReducer} from 'react';
 import EnumsReducer from "./EnumsReducer";
-import {getGetOptions} from "../../utils/MaterialTableHelper";
+import {getGetOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {convertNullValuesInCollection} from "../../utils/JsonHelper";
 import {getEnumMapper} from "../../utils/NullValueMappers";

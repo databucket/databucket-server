@@ -37,14 +37,6 @@ export const getSortableColumns = (columnsDef) => {
         .filter(column => column != null);
 }
 
-// how a view's default sort reads in the settings, e.g. "Modified at ↓"
-export const describeViewSort = (sort, columnsDef) => {
-    const parsed = parseViewSort(sort);
-    if (parsed == null)
-        return '';
-    const column = getSortableColumns(columnsDef).find(c => c.source === parsed.source);
-    return `${column != null ? column.title : parsed.source} ${parsed.ord === 'desc' ? '↓' : '↑'}`;
-}
 
 /**
  * The sort the data table starts with, as {colId, ord} (colId: the index among the enabled columns): the user's own

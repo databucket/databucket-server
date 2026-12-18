@@ -1,311 +1,132 @@
-import MaterialTable from '@material-table/core';
-import React, {useContext, useEffect, useState} from "react";
+import React, {useContext, useMemo} from "react";
+import {Box} from "@mui/material";
+import {ViewStream as DuplicateIcon} from "@mui/icons-material";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
-import useTableState from "../../utils/TableState";
-import {selectCellText} from "../../utils/TableCellSelect";
-import {
-    Refresh,
-    ViewStream as CloneIcon
-} from "@mui/icons-material";
-import {useTheme} from "@mui/material";
-import {
-    getDeleteOptions,
-    getPageSizeOptions,
-    getPostOptions,
-    getPutOptions,
-    getSettingsTableHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor
-} from "../../utils/MaterialTableHelper";
-import {handleErrors} from "../../utils/FetchHelper";
-import {
-    convertNullValuesInObject,
-    getClassById,
-    isItemChanged,
-    validateItem
-} from "../../utils/JsonHelper";
-import {MessageBox} from "../utils/MessageBox";
-import {
-    getColumnBuckets,
-    getColumnClass,
-    getColumnClasses,
-    getColumnDescription,
-    getColumnFilter,
-    getColumnId,
-    getColumnModifiedAt,
-    getColumnModifiedBy,
-    getColumnName
-} from "../utils/StandardColumns";
-import {getTasksMapper} from "../../utils/NullValueMappers";
+import {getClassById} from "../../utils/JsonHelper";
 import TasksContext from "../../context/tasks/TasksContext";
-import {getBaseUrl} from "../../utils/UrlBuilder";
 import BucketsContext from "../../context/buckets/BucketsContext";
 import ClassesContext from "../../context/classes/ClassesContext";
-import TaskEditConfigDialog, {
-    getActionsType
-} from "../dialogs/TaskEditConfigDialog";
 import FiltersContext from "../../context/filters/FiltersContext";
 import TagsContext from "../../context/tags/TagsContext";
-import TableContainer from "../utils/TableContainer";
+import {getTasksMapper} from "../../utils/NullValueMappers";
+import MasterDetail from "../utils/MasterDetail";
+import TaskActions from "../utils/TaskActions";
+import ActionPropertiesTable from "../utils/ActionPropertiesTable";
+import {BUCKET_COLUMNS, linkedTab, NAME_COLUMNS} from "../utils/LinkedItems";
+import {FieldLines, toOptions} from "../utils/DetailFields";
+import {DESCRIPTION_FIELD, detailsTab, NAME_FIELD, OwnProperties, propertiesCount, useProperties} from "../utils/ItemTabs";
+import useItemRequests from "../utils/useItemRequests";
+import useLoaded from "../utils/useLoaded";
+
+const FIELDS = ['name', 'description', 'classId', 'filterId', 'configuration', 'bucketsIds', 'classesIds'];
+const EMPTY = {
+    name: '', filterId: null, bucketsIds: [], classesIds: [], ...getTasksMapper(),
+    configuration: {
+        properties: [],
+        actions: {type: 'remove', setTag: false, tagId: 0, setReserved: false, reserved: false, properties: []}
+    }
+};
+
+const ACTIONS = {remove: 'Remove data', modify: 'Modify data', 'clear history': 'Clear history', reserve: 'Reserve data'};
+
+const actionsOf = task => task.configuration.actions ?? {};
+
+/** What the task does: shown as text and the list of the changed properties, or edited. */
+const TaskAction = ({item, dataClass, tags, editing, change}) => {
+    const actions = actionsOf(item);
+    const properties = useProperties(item.configuration.properties, dataClass);
+    // those of the buckets and of the class of the task
+    const usableTags = useMemo(() => (tags ?? []).filter(tag =>
+        (tag.bucketsIds ?? []).some(id => (item.bucketsIds ?? []).includes(id))
+        || (tag.classesIds ?? []).includes(Number(item.classId))), [tags, item.bucketsIds, item.classId]);
+
+    if (editing)
+        return <TaskActions fill actions={actions} properties={properties} tags={usableTags}
+                            // with the properties of the class, which the actions refer to
+                            onChange={newActions => change({configuration: {...item.configuration, properties, actions: newActions}})}/>;
+
+    const modifies = actions.type === 'modify';
+    const lines = [{title: 'Action', value: ACTIONS[actions.type] ?? '–'}];
+    if (modifies && actions.setTag)
+        lines.push({title: 'Set tag', value: (tags ?? []).find(({id}) => id === actions.tagId)?.name ?? '–'});
+    if (modifies && actions.setReserved)
+        lines.push({title: 'Set reserved', value: actions.reserved ? 'True' : 'False'});
+    return (
+        <Box sx={{height: '100%', display: 'flex', flexDirection: 'column'}}>
+            <Box sx={{p: 3, flexShrink: 0}}><FieldLines lines={lines}/></Box>
+            {modifies && (actions.properties ?? []).length > 0 &&
+                <Box sx={{flex: 1, minHeight: 0}}>
+                    <ActionPropertiesTable height="100%" readOnly data={actions.properties} properties={properties} onChange={() => undefined}/>
+                </Box>}
+        </Box>
+    );
+};
 
 export default function TasksTab() {
 
-    const theme = useTheme();
-    const tableRef = React.createRef();
-    const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
-    const tableState = useTableState(getProjectTableKey('settings-tasks'));
-    const classesContext = useContext(ClassesContext);
-    const {classes, fetchClasses, classesLookup} = classesContext;
-    const bucketsContext = useContext(BucketsContext);
-    const {buckets, fetchBuckets} = bucketsContext;
-    const filtersContext = useContext(FiltersContext);
-    const {filters, fetchFilters} = filtersContext;
-    const tagsContext = useContext(TagsContext);
-    const {tags, fetchTags} = tagsContext;
-    const tasksContext = useContext(TasksContext);
-    const {tasks, fetchTasks, addTask, editTask, removeTask} = tasksContext;
-    const changeableFields = ['name', 'description', 'configuration', 'filterId', 'classId', 'classesIds', 'bucketsIds'];
-    const fieldsSpecification = {
-        name: {title: 'Name', check: ['notEmpty', 'min1', 'max30']},
-        description: {title: 'Description', check: ['max250']}
-    };
+    const {classes, fetchClasses} = useContext(ClassesContext);
+    const {buckets, fetchBuckets} = useContext(BucketsContext);
+    const {filters, fetchFilters} = useContext(FiltersContext);
+    const {tags, fetchTags} = useContext(TagsContext);
+    const {tasks, fetchTasks, addTask, editTask, removeTask} = useContext(TasksContext);
+    useLoaded(tags, fetchTags);
+    useLoaded(classes, fetchClasses);
+    useLoaded(buckets, fetchBuckets);
+    useLoaded(tasks, fetchTasks);
+    useLoaded(filters, fetchFilters);
 
-    useEffect(() => {
-        if (tags == null)
-            fetchTags();
-    }, [tags, fetchTags]);
+    const {save, remove, duplicate, messageBox} = useItemRequests({
+        path: 'tasks', fields: FIELDS, getMapper: getTasksMapper,
+        onAdded: addTask, onEdited: editTask, onRemoved: removeTask
+    });
 
-    useEffect(() => {
-        if (classes == null)
-            fetchClasses();
-    }, [classes, fetchClasses]);
-
-    useEffect(() => {
-        if (buckets == null)
-            fetchBuckets();
-    }, [buckets, fetchBuckets]);
-
-    useEffect(() => {
-        if (tasks == null)
-            fetchTasks();
-    }, [tasks, fetchTasks]);
-
-    useEffect(() => {
-        if (filters == null)
-            fetchFilters();
-    }, [filters, fetchFilters]);
-    const cloneItem = (rowData) => {
-        fetch(getBaseUrl('tasks'), getPostOptions(rowData))
-            .then(handleErrors)
-            .catch(error => {
-                setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-            })
-            .then((tasks) => {
-                if (tasks != null) {
-                    addTask(convertNullValuesInObject(tasks, getTasksMapper()));
-                }
-            });
-    }
+    const details = [
+        {title: 'Id', field: 'id', editable: false, existing: true,
+            help: 'Runs the task from the API: POST /api/bucket/{bucket}/tasks/{id}/run'},
+        NAME_FIELD,
+        DESCRIPTION_FIELD,
+        {title: 'Class', field: 'classId', type: 'select', emptyValue: 'none', options: toOptions(classes),
+            help: 'The class whose properties can be chosen in the action.'},
+        {title: 'Filter', field: 'filterId', type: 'select', emptyValue: null, options: toOptions(filters),
+            help: 'The task runs on the rows of the filter.'}
+    ];
+    const classOf = item => getClassById(classes, item.classId);
 
     return (
-        <div onDoubleClick={selectCellText}>
-            <MaterialTable
-                title='Tasks'
-                tableRef={tableRef}
-                columns={tableState.columns([
-                    // the id runs the task from the API (POST /api/bucket/{bucket}/tasks/{id}/run)
-                    getColumnId(),
-                    getColumnName("20%"),
-                    getColumnDescription("20%"),
-                    getColumnClass(classesLookup, 'Class support'),
-                    getColumnFilter(filters),
-                    getColumnBuckets(buckets, 'Show in buckets'),
-                    getColumnClasses(classes, 'Show by classes'),
+        <>
+            <MasterDetail
+                title="Tasks"
+                help="A task is a saved action on many data rows at once: modify, remove or clear their history. Users run it in the data of a bucket; it can also be run by a job or from the API."
+                itemName="task"
+                tableKey={getProjectTableKey('settings-tasks')}
+                data={tasks}
+                emptyItem={EMPTY}
+                fields={FIELDS}
+                tabs={[
+                    detailsTab(details),
                     {
-                        title: 'Action',
-                        field: 'configuration',
-                        filtering: false,
-                        searchable: false,
-                        sorting: false,
-                        initialEditValue: {
-                            properties: [],
-                            actions: {
-                                type: 'remove',
-                                setTag: false,
-                                tagId: 0,
-                                setReserved: false,
-                                reserved: false,
-                                properties: []
-                            }
-                        },
-                        render: rowData => getActionsType(rowData.configuration.actions),
-                        editComponent: props => (
-                            <TaskEditConfigDialog
-                                rowData={props.rowData}
-                                configuration={props.rowData.configuration}
-                                name={props.rowData.name != null ? props.rowData.name : ''}
-                                dataClass={getClassById(classes, props.rowData.classId)}
-                                onChange={props.onChange}
-                            />
-                        )
-                    },
-                    getColumnModifiedBy(),
-                    getColumnModifiedAt()
-                ])}
-                data={tableState.data(tasks != null ? tasks : [])}
-                key={tableState.key}
-                {...tableState.callbacks}
-                options={{
-                    ...tableState.options,
-                    pageSizeOptions: getPageSizeOptions(),
-                    paginationType: 'stepped',
-                    actionsColumnIndex: -1,
-                    maxColumnSort: 1,
-                    search: true,
-                    filtering: tableState.filtering,
-                    debounceInterval: 700,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    cellStyle: {whiteSpace: 'nowrap'},
-                    maxBodyHeight: getSettingsTableHeight(),
-                    minBodyHeight: getSettingsTableHeight(),
-                    rowStyle: rowData => ({backgroundColor: getTableRowBackgroundColor(rowData, theme)})
-                }}
-                components={{
-                    Container: TableContainer
-                }}
-                actions={[
-                    {
-                        icon: () => <Refresh/>,
-                        tooltip: 'Refresh',
-                        isFreeAction: true,
-                        onClick: () => fetchTasks()
+                        key: 'action', label: 'Action',
+                        render: props => classes != null && <TaskAction {...props} dataClass={classOf(props.item)} tags={tags}/>
                     },
                     {
-                        icon: tableState.filterIcon,
-                        tooltip: 'Enable/disable filter',
-                        isFreeAction: true,
-                        onClick: tableState.toggleFiltering
+                        key: 'properties', label: 'Properties',
+                        count: item => propertiesCount(item.configuration.properties, classOf(item)),
+                        render: ({item, editing, change}) =>
+                            <OwnProperties properties={item.configuration.properties} dataClass={classOf(item)} editing={editing}
+                                           used={(actionsOf(item).properties ?? []).map(({uuid}) => uuid)}
+                                           onChange={properties => change({configuration: {...item.configuration, properties}})}/>
                     },
-                    {
-                        icon: () => <CloneIcon/>,
-                        tooltip: 'Duplicate',
-                        onClick: (event, rowData) => cloneItem(rowData)
-                    }
+                    linkedTab({field: 'bucketsIds', label: 'Buckets', columns: BUCKET_COLUMNS, data: buckets,
+                        hint: 'The task is shown in these buckets.', emptyText: 'No buckets chosen.'}),
+                    linkedTab({field: 'classesIds', label: 'Classes', columns: NAME_COLUMNS, data: classes,
+                        hint: 'The task is shown in every bucket of these classes.', emptyText: 'No classes chosen.'})
                 ]}
-                editable={{
-                    // the added row goes into the list, so not before it is loaded
-                    onRowAdd: tasks == null ? undefined : newData =>
-                        new Promise((resolve, reject) => {
-                            let message = validateItem(newData, fieldsSpecification);
-                            if (message != null) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'warning',
-                                    title: 'Item is not valid',
-                                    message: message
-                                });
-                                reject();
-                                return;
-                            }
-
-                            fetch(getBaseUrl('tasks'), getPostOptions(newData))
-                                .then(handleErrors)
-                                .catch(error => {
-                                    reject();
-                                    setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                                })
-                                .then((task) => {
-                                    if (task != null) {
-                                        addTask(convertNullValuesInObject(task, getTasksMapper()));
-                                        resolve();
-                                    }
-                                });
-                        }),
-
-                    onRowUpdate: (newData, oldData) =>
-                        new Promise((resolve, reject) => {
-                            if (!isItemChanged(oldData, newData, changeableFields)) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'info',
-                                    title: 'Nothing changed',
-                                    message: ''
-                                });
-                                reject();
-                                return;
-                            }
-
-                            let message = validateItem(newData, fieldsSpecification);
-                            if (message != null) {
-                                setMessageBox({
-                                    open: true,
-                                    severity: 'error',
-                                    title: 'Item is not valid',
-                                    message: message
-                                });
-                                reject();
-                                return;
-                            }
-
-                            fetch(getBaseUrl('tasks'), getPutOptions(newData))
-                                .then(handleErrors)
-                                .catch(error => {
-                                    setMessageBox({open: true, severity: 'error', title: 'Error', message: error});
-                                    reject();
-                                })
-                                .then((task) => {
-                                    if (task != null) {
-                                        editTask(convertNullValuesInObject(task, getTasksMapper()));
-                                        resolve();
-                                    }
-                                });
-                        }),
-
-                    onRowDelete: oldData =>
-                        new Promise((resolve, reject) => {
-                            setTimeout(() => {
-                                let e = false;
-                                fetch(getBaseUrl(`tasks/${oldData.id}`), getDeleteOptions())
-                                    .then(handleErrors)
-                                    .catch(error => {
-                                        e = true;
-                                        if (error.includes('already used by items'))
-                                            setMessageBox({
-                                                open: true,
-                                                severity: 'warning',
-                                                title: 'Item can not be removed',
-                                                message: error
-                                            });
-                                        else
-                                            setMessageBox({
-                                                open: true,
-                                                severity: 'error',
-                                                title: 'Error',
-                                                message: error
-                                            });
-                                        reject();
-                                    })
-                                    .then(() => {
-                                        if (!e) {
-                                            removeTask(oldData.id);
-                                            resolve();
-                                        }
-                                    });
-
-                            }, 100);
-                        }),
-                }}
+                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, inList: true, onClick: duplicate}]}
+                onRefresh={() => [fetchTasks, fetchClasses, fetchFilters, fetchTags, fetchBuckets].forEach(read => read())}
+                onSave={save}
+                onDelete={remove}
             />
-            <MessageBox
-                config={messageBox}
-                onClose={() => setMessageBox({...messageBox, open: false})}
-            />
-        </div>
+            {messageBox}
+        </>
     );
 }

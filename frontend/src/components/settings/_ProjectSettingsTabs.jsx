@@ -1,6 +1,6 @@
 import React from 'react';
 import {IconButton, styled, Tab, Tabs} from '@mui/material';
-import {Link, Route, Routes, useLocation} from "react-router-dom";
+import {Route, Routes, useLocation} from "react-router-dom";
 import {
     getProjectDataPath,
     getProjectSettingsPath
@@ -26,7 +26,7 @@ import ActivityTab from "./ActivityTab";
 import {
     getSettingsTabsBackgroundColor,
     getSettingsTabsColor
-} from "../../utils/MaterialTableHelper";
+} from "../../utils/TableHelper";
 import SvgTab from "./SvgTab";
 import RolesProvider from "../../context/roles/RolesProvider";
 import GroupsProvider from "../../context/groups/GroupsProvider";
@@ -44,6 +44,7 @@ import TeamsProvider from "../../context/teams/TeamsProvider";
 import SvgProvider from "../../context/svgs/SvgProvider";
 import TeamsTab from "./TeamsTab";
 import UsersTab from "./UsersTab";
+import LeavingLink from "../utils/LeavingLink";
 
 const PREFIX = '_ProjectSettingsTabs';
 
@@ -61,7 +62,13 @@ const Container = styled('div')(({theme}) => ({
         color: getSettingsTabsColor(theme),
         backgroundColor: getSettingsTabsBackgroundColor(theme),
         borderRight: `1px solid ${theme.palette.divider}`,
-        width: '8%'
+        width: '8%',
+        // in a low window the tabs scroll, not the page: it would take the header of the table away
+        height: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        '& > .MuiIconButton-root': {alignSelf: 'flex-start', color: theme.palette.text.primary},
+        '& > .MuiTabs-root': {flex: 1, minHeight: 0}
     },
 
     [`& .${classes.panel}`]: {
@@ -100,7 +107,7 @@ export default function _ProjectSettingsTabs() {
         <Container>
             <div className={classes.tabs}>
                 <IconButton
-                    component={Link}
+                    component={LeavingLink}
                     to={getProjectDataPath()}
                     aria-label="Close"
                     size="large">
@@ -114,33 +121,33 @@ export default function _ProjectSettingsTabs() {
                     scrollButtons
                     orientation={'vertical'}
                     allowScrollButtonsMobile>
-                    <StyledTab label="Teams" value={tabs[0]} component={Link}
+                    <StyledTab label="Teams" value={tabs[0]} component={LeavingLink}
                                to={`${getProjectSettingsPath()}/teams`}/>
-                    <StyledTab label="Users" value={tabs[1]} component={Link}
+                    <StyledTab label="Users" value={tabs[1]} component={LeavingLink}
                                to={`${getProjectSettingsPath()}/users`}/>
-                    <StyledTab label="Classes" value={tabs[2]} component={Link}
+                    <StyledTab label="Classes" value={tabs[2]} component={LeavingLink}
                                to={`${getProjectSettingsPath()}/classes`}/>
-                    <StyledTab label="Icons" value={tabs[3]} component={Link}
+                    <StyledTab label="Icons" value={tabs[3]} component={LeavingLink}
                                to={`${getProjectSettingsPath()}/icons`}/>
-                    <StyledTab label="Enums" value={tabs[4]} component={Link}
+                    <StyledTab label="Enums" value={tabs[4]} component={LeavingLink}
                                to={`${getProjectSettingsPath()}/enums`}/>
-                    <StyledTab label="Groups" value={tabs[5]} component={Link}
+                    <StyledTab label="Groups" value={tabs[5]} component={LeavingLink}
                                to={`${getProjectSettingsPath()}/groups`}/>
-                    <StyledTab label="Buckets" value={tabs[6]} component={Link}
+                    <StyledTab label="Buckets" value={tabs[6]} component={LeavingLink}
                                to={`${getProjectSettingsPath()}/buckets`}/>
-                    <StyledTab label="Tags" value={tabs[7]} component={Link}
+                    <StyledTab label="Tags" value={tabs[7]} component={LeavingLink}
                                to={`${getProjectSettingsPath()}/tags`}/>
-                    <StyledTab label="Columns" value={tabs[8]} component={Link}
+                    <StyledTab label="Columns" value={tabs[8]} component={LeavingLink}
                                to={`${getProjectSettingsPath()}/columns`}/>
-                    <StyledTab label="Filters" value={tabs[9]} component={Link}
+                    <StyledTab label="Filters" value={tabs[9]} component={LeavingLink}
                                to={`${getProjectSettingsPath()}/filters`}/>
-                    <StyledTab label="Views" value={tabs[10]} component={Link}
+                    <StyledTab label="Views" value={tabs[10]} component={LeavingLink}
                                to={`${getProjectSettingsPath()}/views`}/>
-                    <StyledTab label="Tasks" value={tabs[11]} component={Link}
+                    <StyledTab label="Tasks" value={tabs[11]} component={LeavingLink}
                                to={`${getProjectSettingsPath()}/tasks`}/>
-                    <StyledTab label="Jobs" value={tabs[12]} component={Link}
+                    <StyledTab label="Jobs" value={tabs[12]} component={LeavingLink}
                                to={`${getProjectSettingsPath()}/jobs`}/>
-                    <StyledTab label="Activity" value={tabs[13]} component={Link}
+                    <StyledTab label="Activity" value={tabs[13]} component={LeavingLink}
                                to={`${getProjectSettingsPath()}/activity`}/>
                 </Tabs>
             </div>

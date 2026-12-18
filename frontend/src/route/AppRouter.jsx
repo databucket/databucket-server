@@ -14,6 +14,7 @@ import { getContextPath } from "../utils/UrlBuilder";
 import ForgotPasswordPage from "../components/public/ForgotPasswordPage";
 import SignUpPage from "../components/public/SignUpPage";
 import ConfirmationPage from "../components/public/ConfirmationPage";
+import FaviconRefresh from "./FaviconRefresh";
 
 export default function AppRouter() {
 
@@ -25,6 +26,7 @@ export default function AppRouter() {
 
     return (
         <BrowserRouter basename={getContextPath()}>
+            <FaviconRefresh />
             <Routes>
                 <Route path='/' element={<Navigate to={getProjectDataPath()} replace />} />
                 <Route path="/login" element={<PublicRoute restricted={true}><LoginPage /></PublicRoute>} />

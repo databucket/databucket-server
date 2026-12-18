@@ -31,8 +31,12 @@ import {useTheme} from '@mui/material/styles';
 import {
     getGetOptions,
     getSettingsTableHeight,
-    getTableHeaderBackgroundColor
-} from "../../utils/MaterialTableHelper";
+    TABLE_TOOLBAR_HEIGHT,
+    getTableToolbarBackgroundColor,
+    TOOLBAR_ICONS
+} from "../../utils/TableHelper";
+import {tableStyle} from "./SettingsGrid";
+import ViewGrid from "./ViewGrid";
 import {handleErrors} from "../../utils/FetchHelper";
 import {MessageBox} from "./MessageBox";
 
@@ -240,8 +244,11 @@ export default function AuditTable(props) {
     );
 
     return (
-        <Box sx={{display: 'flex', flexDirection: 'column', height: props.height || getSettingsTableHeight()}}>
-            <Toolbar sx={{gap: 1, alignItems: 'center'}}>
+        // the colours as in the grids (SettingsGrid)
+        <Box sx={{display: 'flex', flexDirection: 'column', height: props.height || getSettingsTableHeight(),
+            backgroundColor: 'background.paper'}}>
+            <Toolbar variant='dense' sx={{gap: 1, alignItems: 'center', minHeight: TABLE_TOOLBAR_HEIGHT, ...TOOLBAR_ICONS,
+                backgroundColor: getTableToolbarBackgroundColor(theme)}}>
                 <Typography variant='h6'>{props.title}</Typography>
                 <Box sx={{flex: 1}}/>
                 {facets.retentionDays > 0 &&
@@ -261,9 +268,9 @@ export default function AuditTable(props) {
                 </Tooltip>
             </Toolbar>
             <TableContainer sx={{flex: 1}}>
-                <Table size='small' stickyHeader>
-                    <TableHead sx={{'& .MuiTableCell-head': {backgroundColor: getTableHeaderBackgroundColor(theme)}}}>
-                        <TableRow sx={{'& .MuiTableCell-head': {verticalAlign: 'top'}}}>
+                <Table size='small' stickyHeader sx={tableStyle}>
+                    <TableHead>
+                        <TableRow sx={filtering ? {'& .MuiTableCell-head': {verticalAlign: 'top'}} : undefined}>
                             <TableCell>When{filtering && periodFilter}</TableCell>
                             {projectOptions != null &&
                                 <TableCell>Project{filtering && select('project', projectOptions, 150)}</TableCell>}
@@ -315,6 +322,11 @@ export default function AuditTable(props) {
     );
 }
 
+const CODE = {fontFamily: 'monospace', fontSize: '0.8rem'};
+const codeColumn = (title, field) => ({title, field, render: row => <Box component='span' sx={CODE}>{row[field]}</Box>});
+const DETAIL_COLUMNS = [{title: 'Detail', field: 'name', width: 200}, codeColumn('Value', 'value')];
+const CHANGE_COLUMNS = [{title: 'Property', field: 'name', width: 200}, codeColumn('Before', 'before'), codeColumn('After', 'after')];
+
 // the changes of one event, property by property
 function ChangesDialog({event, onClose}) {
     const changes = event != null && event.changes != null ? Object.entries(event.changes) : [];
@@ -330,44 +342,14 @@ function ChangesDialog({event, onClose}) {
             </DialogTitle>
             <DialogContent dividers sx={{p: 0, minHeight: '20vh'}}>
                 {operation && changes.length > 0 &&
-                    <Table size='small' stickyHeader>
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>Detail</TableCell>
-                                <TableCell>Value</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {changes.map(([key, value]) => (
-                                <TableRow key={key}>
-                                    <TableCell sx={{whiteSpace: 'nowrap'}}>{key}</TableCell>
-                                    <TableCell sx={{fontFamily: 'monospace', fontSize: '0.8rem', wordBreak: 'break-all'}}>{show(value)}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>}
+                    <ViewGrid columns={DETAIL_COLUMNS} rowId='name' sorting={false} wrap
+                              data={changes.map(([name, value]) => ({name, value: show(value)}))}/>}
                 {!operation && (changes.length === 0
                     ? <Typography color='text.secondary' sx={{p: 2}}>
                         {event != null && event.action === 'DELETE' ? 'The object was deleted.' : 'No changes recorded.'}
                     </Typography>
-                    : <Table size='small' stickyHeader>
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>Property</TableCell>
-                                <TableCell>Before</TableCell>
-                                <TableCell>After</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {changes.map(([property, [before, after]]) => (
-                                <TableRow key={property}>
-                                    <TableCell sx={{whiteSpace: 'nowrap'}}>{property}</TableCell>
-                                    <TableCell sx={{fontFamily: 'monospace', fontSize: '0.8rem', wordBreak: 'break-all'}}>{show(before)}</TableCell>
-                                    <TableCell sx={{fontFamily: 'monospace', fontSize: '0.8rem', wordBreak: 'break-all'}}>{show(after)}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>)}
+                    : <ViewGrid columns={CHANGE_COLUMNS} rowId='name' sorting={false} wrap
+                                data={changes.map(([name, [before, after]]) => ({name, before: show(before), after: show(after)}))}/>)}
             </DialogContent>
             <DialogActions>
                 <Button onClick={onClose} color='inherit'>Close</Button>

@@ -1,6 +1,8 @@
 package pl.databucket.server.service
 
+import pl.databucket.server.configuration.AppProperties
 import pl.databucket.server.dto.ManageUserDtoRequest
+import pl.databucket.server.dto.ResetPasswordDtoRequest
 import pl.databucket.server.entity.Project
 import pl.databucket.server.entity.Role
 import pl.databucket.server.entity.User
@@ -17,6 +19,7 @@ import pl.databucket.server.repository.RoleRepository
 import pl.databucket.server.repository.UserRepository
 import org.springframework.security.authentication.AccountExpiredException
 import pl.databucket.server.security.TokenProvider
+import pl.databucket.server.service.mail.MailSenderService
 import spock.lang.Specification
 import spock.lang.Subject
 import spock.lang.Unroll
@@ -321,6 +324,61 @@ class ManageUserServiceSpec extends Specification {
         reason                          | expired
         "is expired or invalid"         | true
         "belongs to a removed user"     | false
+    }
+
+    def "should email a random temporary password that has to be changed"() {
+        given:
+        User user = new User(username: "john", email: "john@example.com", changePassword: false)
+        TokenProvider tokenProvider = Stub() {
+            isTokenExpired("link") >> false
+            unpackFromJwts("link") >> "john@example.com"
+        }
+        MailSenderService mailSender = Mock()
+        setField(manageUserService, "jwtTokenUtil", tokenProvider)
+        setField(manageUserService, "mailSenderService", mailSender)
+        setField(manageUserService, "appProperties", Stub(AppProperties))
+        setField(manageUserService, "bcryptEncoder", Stub(PasswordEncoder) { encode(_) >> { String text -> "hash of " + text } })
+        userRepository.findByEmailIgnoreCase("john@example.com") >> user
+        String sent = null
+
+        when:
+        manageUserService.resetAndSendPassword("link")
+
+        then:
+        1 * mailSender.sendNewPassword(user, _, _) >> { User to, String password, String from -> sent = password }
+        1 * userRepository.save(user)
+        sent ==~ /[A-Za-z2-9&&[^lIO]]{16}/
+        user.password == "hash of " + sent
+        user.changePassword
+    }
+
+    def "should generate a different password each time"() {
+        expect:
+        (1..1000).collect { ManageUserService.randomPassword() }.toSet().size() == 1000
+    }
+
+    // ==================== resetPassword Tests ====================
+
+    @Unroll
+    def "should #result after a reset with changePassword = #changePassword"() {
+        given:
+        User user = new User(username: "robot", changePassword: before)
+        userRepository.findByUsername("robot") >> user
+        setField(manageUserService, "bcryptEncoder", Stub(PasswordEncoder) { encode("new-password") >> "encoded" })
+
+        when:
+        manageUserService.resetPassword(new ResetPasswordDtoRequest("robot", "new-password", changePassword))
+
+        then:
+        1 * userRepository.save(user)
+        user.password == "encoded"
+        user.changePassword == expected
+
+        where:
+        changePassword | before | expected | result
+        null           | false  | true     | "force a change of the password"
+        true           | false  | true     | "force a change of the password"
+        false          | true   | false    | "let the password be used at once"
     }
 
     // ==================== deleteUser Tests ====================

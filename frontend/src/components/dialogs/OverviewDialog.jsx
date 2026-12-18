@@ -14,13 +14,6 @@ import {
     ListItemButton,
     ListItemIcon,
     ListItemText,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    TableSortLabel,
     Tooltip,
     Typography,
     useTheme
@@ -28,9 +21,10 @@ import {
 import {Close, DeleteSweep, Inventory2, Lock, Refresh, WarningAmber} from "@mui/icons-material";
 import AccessContext from "../../context/access/AccessContext";
 import StyledIcon from "../utils/StyledIcon";
+import ViewGrid from "../utils/ViewGrid";
 import {getBaseUrl} from "../../utils/UrlBuilder";
-import {getButtonColor, getDeleteOptions, getGetOptions, getPostOptions} from "../../utils/MaterialTableHelper";
-// rejects with the server's message as text (the MaterialTableHelper one rejects with an object, which can't be shown)
+import {getButtonColor, getDeleteOptions, getGetOptions, getPostOptions} from "../../utils/TableHelper";
+// rejects with the server's message as text (the TableHelper one rejects with an object, which can't be shown)
 import {handleErrors} from "../../utils/FetchHelper";
 import {getActiveProjectId, hasAdminRole} from "../../utils/ConfigurationStorage";
 import {MessageBox} from "../utils/MessageBox";
@@ -50,19 +44,10 @@ const formatSize = (bytes) => {
 
 const formatNumber = (value) => value.toLocaleString();
 
-// a vertical line before the History column: the data on the left, its history on the right
-const SEPARATOR = {borderLeft: 1, borderLeftColor: 'divider'};
-
 const formatDate = (value) => value != null ? new Date(value).toLocaleString() : '—';
 
-// how a column is sorted; buckets without access have no reservations, history or last change
-const SORT = {
-    name: bucket => bucket.name.toLowerCase(),
-    rows: bucket => bucket.rows,
-    reserved: bucket => bucket.reserved,
-    history: bucket => bucket.historySize ?? -1,
-    lastModifiedAt: bucket => bucket.lastModifiedAt ?? '',
-};
+// the buttons and icons of a row don't make it higher than a line of text
+const IN_LINE = {my: '-6px'};
 
 /**
  * The Overview of the project, opened from the side panel as a dialog (movable by its title, over the data):
@@ -77,7 +62,6 @@ export default function OverviewDialog({button}) {
     const project = projects?.find(project => project.id === getActiveProjectId());
     const [open, setOpen] = useState(false);
     const [overview, setOverview] = useState(null);
-    const [sort, setSort] = useState({by: 'name', asc: true});
     const [clearing, setClearing] = useState(null);
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
     const admin = hasAdminRole();
@@ -129,22 +113,6 @@ export default function OverviewDialog({button}) {
             .catch(showError);
     };
 
-    const sortBy = (by) => setSort({by, asc: sort.by === by ? !sort.asc : true});
-
-    const sorted = overview == null ? [] : [...overview].sort((a, b) => {
-        const va = SORT[sort.by](a), vb = SORT[sort.by](b);
-        return (va < vb ? -1 : va > vb ? 1 : 0) * (sort.asc ? 1 : -1);
-    });
-
-    const header = (by, label, align, sx) => (
-        <TableCell align={align} sx={sx} sortDirection={sort.by === by ? (sort.asc ? 'asc' : 'desc') : false}>
-            <TableSortLabel active={sort.by === by} direction={sort.by === by && !sort.asc ? 'desc' : 'asc'}
-                            onClick={() => sortBy(by)}>
-                {label}
-            </TableSortLabel>
-        </TableCell>
-    );
-
     const bucketIcon = (bucket) => (
         <StyledIcon iconName={bucket.iconName} iconColor={bucket.iconColor} iconSvg={bucket.iconSvg}/>
     );
@@ -152,13 +120,13 @@ export default function OverviewDialog({button}) {
     const name = (bucket) => bucket.access
         ? <Tooltip title="Open the data">
             <Link component="button" underline="hover" color="inherit" onClick={() => openBucket(bucket)}
-                  sx={{display: 'inline-flex', alignItems: 'center', gap: 1}}>
+                  sx={{display: 'inline-flex', alignItems: 'center', gap: 1, textAlign: 'left', ...IN_LINE}}>
                 {bucketIcon(bucket)}
                 {bucket.name}
             </Link>
         </Tooltip>
         : <Tooltip title="No access to the data">
-            <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 1, color: 'text.disabled'}}>
+            <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 1, color: 'text.disabled', ...IN_LINE}}>
                 {bucketIcon(bucket)}
                 {bucket.name}
                 <Lock fontSize="inherit"/>
@@ -199,20 +167,33 @@ export default function OverviewDialog({button}) {
         if (bucket.access)
             return admin && bucket.historyEntries > 0 &&
                 <Tooltip title="Clear the whole history">
-                    <IconButton size="small" onClick={() => setClearing(bucket)}>
+                    <IconButton size="small" onClick={() => setClearing(bucket)} sx={IN_LINE}>
                         <DeleteSweep fontSize="small"/>
                     </IconButton>
                 </Tooltip>;
         if (!bucket.canAskForAccess)
             return null;
         return <Tooltip title="Email the admins of the project for access to the data">
-
-            <Button size="small" variant="outlined" sx={{whiteSpace: 'nowrap'}}
+            <Button size="small" variant="outlined" sx={{whiteSpace: 'nowrap', ...IN_LINE}}
                     onClick={() => askForAccess(bucket)}>
                 Ask for access
             </Button>
         </Tooltip>;
     };
+
+    // buckets without access have no reservations, history or last change
+    const columns = [
+        {title: 'Bucket', field: 'name', render: name},
+        {title: 'Description', field: 'description', sorting: false,
+            render: bucket => <Box component="span" sx={{color: 'text.secondary'}}>{bucket.description}</Box>},
+        {title: 'Rows', field: 'rows', type: 'numeric', width: 100, align: 'right', render: bucket => formatNumber(bucket.rows)},
+        {title: 'Reserved', field: 'reserved', type: 'numeric', width: 100, align: 'right', render: bucket => formatNumber(bucket.reserved)},
+        {title: 'Last change', field: 'lastModifiedAt', type: 'datetime', editable: 'never',
+            render: bucket => bucket.access ? formatDate(bucket.lastModifiedAt) : '—'},
+        {title: 'Data history', field: 'historySize', type: 'numeric', width: 260, separated: true, render: history},
+        {title: '', field: 'action', sorting: false, align: 'right', render: action,
+            width: overview?.some(bucket => !bucket.access && bucket.canAskForAccess) ? 150 : 60}
+    ];
 
     return (
         <>
@@ -227,7 +208,7 @@ export default function OverviewDialog({button}) {
                     </ListItemButton>
                 </ListItem>}
             <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="lg">
-                <DialogTitle sx={{display: 'flex', alignItems: 'center', gap: 1, cursor: 'move'}}>
+                <DialogTitle sx={{display: 'flex', alignItems: 'center', gap: 1}}>
                     <Inventory2 color="action"/>
                     <span>Overview</span>
                     {project != null &&
@@ -245,42 +226,9 @@ export default function OverviewDialog({button}) {
                 <DialogContent dividers sx={{p: 0}}>
                     {overview == null
                         ? <Box sx={{display: 'flex', justifyContent: 'center', p: 4}}><CircularProgress/></Box>
-                        : <TableContainer>
-                            <Table size="small" stickyHeader>
-                                <TableHead>
-                                    <TableRow>
-                                        {header('name', 'Bucket')}
-                                        <TableCell>Description</TableCell>
-                                        {header('rows', 'Rows', 'right')}
-                                        {header('reserved', 'Reserved', 'right')}
-                                        {header('lastModifiedAt', 'Last change')}
-                                        {header('history', 'Data history', undefined, SEPARATOR)}
-                                        <TableCell/>
-                                    </TableRow>
-                                </TableHead>
-                                <TableBody>
-                                    {sorted.map(bucket => (
-                                        <TableRow key={bucket.id} hover>
-                                            <TableCell sx={{whiteSpace: 'nowrap'}}>{name(bucket)}</TableCell>
-                                            <TableCell sx={{color: 'text.secondary'}}>{bucket.description}</TableCell>
-                                            <TableCell align="right">{formatNumber(bucket.rows)}</TableCell>
-                                            <TableCell align="right">{formatNumber(bucket.reserved)}</TableCell>
-                                            <TableCell sx={{whiteSpace: 'nowrap'}}>
-                                                {bucket.access ? formatDate(bucket.lastModifiedAt) : '—'}
-                                            </TableCell>
-                                            <TableCell sx={SEPARATOR}>{history(bucket)}</TableCell>
-                                            <TableCell align="right">{action(bucket)}</TableCell>
-                                        </TableRow>
-                                    ))}
-                                    {sorted.length === 0 &&
-                                        <TableRow>
-                                            <TableCell colSpan={7} align="center" sx={{color: 'text.secondary'}}>
-                                                There are no buckets to show in this project.
-                                            </TableCell>
-                                        </TableRow>}
-                                </TableBody>
-                            </Table>
-                        </TableContainer>}
+                        // the table scrolls, not the dialog: its header stays
+                        : <ViewGrid columns={columns} data={overview} sortBy="name" wrap maxHeight="calc(100vh - 170px)"
+                                    emptyText="There are no buckets to show in this project."/>}
                 </DialogContent>
                 <DialogActions sx={{minHeight: 44}}/>
             </Dialog>

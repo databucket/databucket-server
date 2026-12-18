@@ -26,29 +26,28 @@ import {
     getActiveProjectId,
     hasToken,
     isLeftPanelOpen,
-    setActiveProjectId,
     setLeftPanelOpen,
-    setPathname,
-    setToken
+    setPathname
 } from "../../utils/ConfigurationStorage";
-import {signOut} from "../utils/AuthHelper";
+import {openProject, signOut} from "../utils/AuthHelper";
+import {whenLeaving} from "../../utils/UnsavedChanges";
 import {Link, Navigate} from 'react-router-dom';
-import BucketDataTable from "./BucketDataTable";
-import {getProjectDataPath, getProjectSettingsPath} from "../../route/AppRouter";
+import BucketDataGrid from "./BucketDataGrid";
+import {getProjectSettingsPath} from "../../route/AppRouter";
 import GroupMenuSelector from "./GroupMenuSelector";
 import BucketListSelector from "./BucketListSelector";
 import InfoDialog from "../dialogs/InfoDialog";
 import OverviewDialog from "../dialogs/OverviewDialog";
 import BucketTabSelector from "./BucketTabSelector";
 import {MessageBox} from "../utils/MessageBox";
-import {handleErrors} from "../../utils/FetchHelper";
-import {getButtonColor, getPostOptions} from "../../utils/MaterialTableHelper";
-import {getBaseUrl, getContextPath, getSwaggerDocPath} from "../../utils/UrlBuilder";
+import {getButtonColor, getTableToolbarBackgroundColor} from "../../utils/TableHelper";
+import {getSwaggerDocPath} from "../../utils/UrlBuilder";
 import AccessContext from "../../context/access/AccessContext";
 import {
     CenteredWaitingCircularProgress
 } from "../utils/CenteredWaitingCircularProgress";
 import {
+    appBarHeight,
     CustomAppBar,
     drawerClosedWidth,
     drawerWidth
@@ -112,10 +111,10 @@ const Drawer = styled(MuiDrawer, {shouldForwardProp: (prop) => prop !== 'open'})
 const DrawerHeader = styled('div')(({theme}) => ({
     display: 'flex',
     alignItems: 'center',
-    margin: theme.spacing(0.5, 0),
     padding: theme.spacing(0, 1),
-    // necessary for content to be below app bar
-    ...theme.mixins.toolbar,
+    // the content starts below the app bar
+    height: appBarHeight,
+    flexShrink: 0,
     justifyContent: 'flex-end',
 }));
 export default function ProjectData() {
@@ -182,20 +181,14 @@ export default function ProjectData() {
         setLeftPanelOpen(false);
     };
 
-    const handleLogout = () => {
+    // unsaved changes of the data grid are asked about first
+    const handleLogout = () => whenLeaving(() => {
         if (signOut())
             setLogged(hasToken());
-    }
+    });
 
     const onChangeProject = (projectId) => {
-        const options = getPostOptions({projectId});
-        fetch(getBaseUrl('users/change-project'), options)
-            .then(handleErrors)
-            .then(data => {
-                setToken(data.token);
-                setActiveProjectId(projectId);
-                window.location.assign(getContextPath() + getProjectDataPath());
-            })
+        openProject(projectId)
             .catch(error => {
                 setMessageBox({
                     open: true,
@@ -220,7 +213,7 @@ export default function ProjectData() {
         <>
             <Box sx={{display: 'flex'}}>
                 <CustomAppBar open={open} position="fixed">
-                    <Toolbar>
+                    <Toolbar variant="dense" sx={{minHeight: appBarHeight}}>
                         <IconButton
                             color="inherit"
                             aria-label="open drawer"
@@ -237,6 +230,9 @@ export default function ProjectData() {
                 <Drawer
                     variant="permanent"
                     open={open}
+                    // in the light theme as the bar over the table
+                    PaperProps={{sx: theme.palette.mode === 'light'
+                        ? {backgroundColor: getTableToolbarBackgroundColor(theme)} : undefined}}
                 >
                     <DrawerHeader>
                         <IconButton onClick={handleDrawerClose} size="large">
@@ -319,7 +315,7 @@ export default function ProjectData() {
                 </Drawer>
                 <Main open={open}>
                     <DrawerHeader/>
-                    <BucketDataTable/>
+                    <BucketDataGrid/>
                 </Main>
             </Box>
             <MessageBox

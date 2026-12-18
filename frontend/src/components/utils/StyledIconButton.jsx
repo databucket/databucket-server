@@ -2,7 +2,7 @@ import React, {forwardRef} from 'react';
 import {Icon, IconButton, useTheme} from '@mui/material';
 import {parseCustomSvg} from "./SvgHelper";
 import PropTypes from "prop-types";
-import {getIconColor} from "../../utils/MaterialTableHelper";
+import {getIconColor} from "../../utils/TableHelper";
 
 // A button with an icon (a Material icon by name, or an SVG) in its color, as the icon shows in the tables
 const StyledIconButton = forwardRef(

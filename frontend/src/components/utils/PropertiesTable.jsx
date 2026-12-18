@@ -1,43 +1,30 @@
-import {
-    getPageSizeOptionsOnDialog,
-    getTableBodyHeight,
-    getTableHeaderBackgroundColor,
-    getTableRowBackgroundColor,
-    movedRow,
-    withoutHeaderSorting,
-    removeRow,
-    replaceRow
-} from "../../utils/MaterialTableHelper";
+import {getListHeight, movedRow, removeRow, replaceRow} from "../../utils/TableHelper";
 import SelectEnumDialog from "../dialogs/SelectEnumDialog";
 import {isItemChanged, uuidV4, validateItem} from "../../utils/JsonHelper";
-import MaterialTable from '@material-table/core';
-import DraggableBodyRow from "./DraggableBodyRow";
+import ListGrid from "./ListGrid";
 import React, {useEffect, useState} from "react";
-import {
-    getLastPageSizeOnDialog,
-    setLastPageSizeOnDialog
-} from "../../utils/ConfigurationStorage";
-import {useTheme} from "@mui/material";
 import {MessageBox} from "./MessageBox";
 import PropTypes from "prop-types";
-import TableContainer from "./TableContainer";
 
 PropertiesTable.propTypes = {
     data: PropTypes.array.isRequired,
     enums: PropTypes.array.isRequired,
     title: PropTypes.string,
-    pageSize: PropTypes.number,
     onChange: PropTypes.func.isRequired,
-    parentContentRef: PropTypes.object.isRequired
+    // the height comes from this parent, or is given
+    parentContentRef: PropTypes.object,
+    height: PropTypes.string,
+    readOnly: PropTypes.bool,
+    // uuids of the properties in use
+    used: PropTypes.array,
+    // paths of the properties of the class: they would come back
+    ofClass: PropTypes.array
 };
 
 export default function PropertiesTable(props) {
 
-    const theme = useTheme();
-    const tableRef = React.createRef();
     const [messageBox, setMessageBox] = useState(
         {open: false, severity: 'error', title: '', message: ''});
-    const [pageSize, setPageSize] = useState(getLastPageSizeOnDialog);
     const data = props.data;
     const enums = props.enums;
     const changeableFields = ['title', 'path', 'type', 'enumId'];
@@ -48,22 +35,13 @@ export default function PropertiesTable(props) {
     };
 
     // This timeout allows to set dialog size before first rendering
-    const [delay, setDelay] = useState(true);
+    const [delay, setDelay] = useState(props.height == null);
     useEffect(() => {
         setTimeout(() => setDelay(false), 1)
     }, []);
 
-    const getBodyHeight = () => {
-        return getTableBodyHeight(props.parentContentRef, 66);
-    }
-
     const setData = (newData) => {
         props.onChange(newData);
-    }
-
-    const onChangeRowsPerPage = (pageSize) => {
-        setPageSize(pageSize);
-        setLastPageSizeOnDialog(pageSize);
     }
 
     const allowEnum = (rowData) => {
@@ -81,17 +59,13 @@ export default function PropertiesTable(props) {
     }
 
     return !delay && (
-        <div>
-            <MaterialTable
+        <div style={{height: props.height}}>
+            <ListGrid
                 title={props.title}
-                tableRef={tableRef}
-                columns={withoutHeaderSorting([
-                    {
-                        title: '#',
-                        cellStyle: {width: '1%'},
-                        render: (rowData) => rowData ? rowData.tableData.id + 1
-                            : ''
-                    },
+                height={props.height ?? getListHeight(props.parentContentRef)}
+                readOnly={props.readOnly}
+                onMoveRow={(from, to) => setData(movedRow(data, from, to))}
+                columns={[
                     {
                         title: 'Title',
                         field: 'title',
@@ -123,6 +97,7 @@ export default function PropertiesTable(props) {
                     {
                         title: 'Enum',
                         field: 'enumId',
+                        searchable: false,
                         render: rowData => getEnumName(rowData),
                         editComponent: props => allowEnum(props.rowData) ? (
                             <SelectEnumDialog
@@ -131,39 +106,9 @@ export default function PropertiesTable(props) {
                                 onChange={props.onChange}
                             />
                         ) : <div/>
-                    },
-                    {title: 'UUID', field: 'uuid', hidden: true, type: 'string'}
-                ])}
+                    }
+                ]}
                 data={data}
-                onRowsPerPageChange={onChangeRowsPerPage}
-                options={{
-                    paging: props.pageSize != null,
-                    pageSize: props.pageSize != null ? props.pageSize
-                        : pageSize,
-                    paginationType: 'stepped',
-                    pageSizeOptions: getPageSizeOptionsOnDialog(),
-                    actionsColumnIndex: -1,
-                    selection: false,
-                    filtering: false,
-                    padding: 'dense',
-                    headerStyle: {
-                        position: 'sticky',
-                        top: 0,
-                        backgroundColor: getTableHeaderBackgroundColor(theme),
-                        zIndex: 2
-                    },
-                    minBodyHeight: getBodyHeight(),
-                    maxBodyHeight: getBodyHeight(),
-                    rowStyle: rowData => ({
-                        backgroundColor: getTableRowBackgroundColor(rowData,
-                            theme)
-                    })
-                }}
-                components={{
-                    Container: TableContainer,
-                    Row: props => <DraggableBodyRow {...props}
-                                                    onMoveRow={(from, to) => setData(movedRow(data, from, to))}/>
-                }}
                 editable={{
                     onRowAdd: newData =>
                         new Promise((resolve, reject) => {
@@ -185,7 +130,7 @@ export default function PropertiesTable(props) {
                             setData([...data, newData]);
                             resolve();
                         }),
-                    onRowUpdate: (newData, oldData) =>
+                    onRowUpdate: (newData, oldData, index) =>
                         new Promise((resolve, reject) => {
                             if (!isItemChanged(oldData, newData,
                                 changeableFields)) {
@@ -212,10 +157,10 @@ export default function PropertiesTable(props) {
                                 return;
                             }
 
-                            setData(replaceRow(data, oldData, newData));
+                            setData(replaceRow(data, index, newData));
                             resolve();
                         }),
-                    onRowDelete: oldData =>
+                    onRowDelete: (oldData, index) =>
                         new Promise((resolve, reject) => {
                             if (props.used != null && props.used.includes(
                                 oldData.uuid)) {
@@ -226,8 +171,16 @@ export default function PropertiesTable(props) {
                                     message: 'This property is used!'
                                 });
                                 reject();
+                            } else if (props.ofClass != null && props.ofClass.includes(oldData.path)) {
+                                setMessageBox({
+                                    open: true,
+                                    severity: 'error',
+                                    title: 'The property can not be removed',
+                                    message: 'It is a property of the class.'
+                                });
+                                reject();
                             } else {
-                                setData(removeRow(data, oldData));
+                                setData(removeRow(data, index));
                                 resolve();
                             }
                         }),

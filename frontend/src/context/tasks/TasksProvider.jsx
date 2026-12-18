@@ -1,6 +1,6 @@
 import React, {useReducer} from 'react';
 import TasksReducer from "./TasksReducer";
-import {getGetOptions} from "../../utils/MaterialTableHelper";
+import {getGetOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {convertNullValuesInCollection} from "../../utils/JsonHelper";
 import {getTasksMapper} from "../../utils/NullValueMappers";
