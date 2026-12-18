@@ -277,15 +277,18 @@ export const BooleanCell = ({value}) => value === true
     : <Remove fontSize="small" titleAccess="No" sx={{verticalAlign: 'middle'}}/>;
 
 // a choice from the lookup of the column {value: text}; its keys are texts, a number or an id gets a number again
-const LookupEditCell = ({id, field, value, hasFocus, column}) => {
+const LookupEditCell = ({id, field, value, hasFocus, column, cellMode}) => {
     const apiRef = useGridApiContext();
     const box = useCellFocus(hasFocus);
-    const change = key => apiRef.current.setEditCellValue({id, field,
-        value: (column.type === 'numeric' || field.endsWith('Id')) && /^\d+$/.test(key) ? Number(key) : key});
+    // a cell edited alone (a list): the choice is its value at once
+    const change = key => Promise.resolve(apiRef.current.setEditCellValue({id, field,
+        value: (column.type === 'numeric' || field.endsWith('Id')) && /^\d+$/.test(key) ? Number(key) : key}))
+        .then(() => cellMode && apiRef.current.getCellMode(id, field) === 'edit' && apiRef.current.stopCellEditMode({id, field}));
     return (
         // keys pressed in the list (Enter, Escape) are of the list, not of the row
         <Box ref={box} sx={{width: '100%'}} onKeyDown={keepKeys}>
-            <Select variant="standard" disableUnderline fullWidth value={column.lookup[value] !== undefined ? String(value) : ''}
+            <Select variant="standard" disableUnderline fullWidth defaultOpen={cellMode === true}
+                    value={column.lookup[value] !== undefined ? String(value) : ''}
                     onChange={event => change(event.target.value)}
                     SelectDisplayProps={{'aria-label': column.title}} sx={{px: 1, fontSize: 'inherit'}}>
                 {Object.entries(column.lookup).map(([key, text]) => <MenuItem key={key} value={key} dense>{text}</MenuItem>)}
@@ -296,12 +299,13 @@ const LookupEditCell = ({id, field, value, hasFocus, column}) => {
 
 // an editor of the column definition (editComponent), e.g. the dialog "Select buckets". Keys pressed in its dialog don't
 // reach the grid (Enter would save the row, Escape cancel it)
-const CustomEditCell = ({id, field, row, value, hasFocus, column, onRowDataChange}) => {
+// extras: values set by the editor for other columns, not taken over yet (a list edited by cells)
+const CustomEditCell = ({id, field, row, value, hasFocus, column, onRowDataChange, extras}) => {
     const apiRef = useGridApiContext();
     const box = useCellFocus(hasFocus);
     // drawn again when another cell of the row changes: an editor may depend on it (the items of an enum on its icons)
     useGridSelector(apiRef, () => apiRef.current.state.editRows[id]);
-    const rowData = {...row, ...apiRef.current.getRowWithUpdatedValues(id, field), [field]: value};
+    const rowData = {...row, ...apiRef.current.getRowWithUpdatedValues(id, field), ...extras?.(), [field]: value};
     return (
         <Box ref={box} sx={{px: 1, width: '100%', height: '100%', display: 'flex', alignItems: 'center', lineHeight: 'normal'}}
              onKeyDown={keepKeys}>
@@ -351,7 +355,8 @@ const headerTitle = column => column.tooltip != null
 
 export default function SettingsGrid({title, tableKey, columns, data: loadedData, editable = {}, rowActions = NO_ACTIONS, toolbarActions = NO_ACTIONS,
                                          onRefresh, height, deleteText = 'Are you sure you want to delete this row?',
-                                         paging = true, searchable = true, filterable = true, onMoveRow, isWarning}) {
+                                         paging = true, searchable = true, filterable = true, onMoveRow, isWarning,
+                                         cellEditing = false}) {
 
     // a list in a dialog: the actions in a column
     const inColumn = tableKey == null;
@@ -391,6 +396,13 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
     const [working, setWorking] = useState(false);
     // the edited row for the grid; a closed one is left without taking its values over (the rows come from data)
     const [rowModesModel, setRowModesModel] = useState({});
+    // cellEditing (a list): a click in a cell edits it, Enter, Tab or a click elsewhere puts the value into the list
+    // (onRowUpdate), Escape leaves it. Add and Delete stay as they are: a new row is edited whole, with Save and Cancel
+    // (the grid edits rows then)
+    const [editedCell, setEditedCell] = useState(null);
+    const cellMode = cellEditing && active?.type !== 'add';
+    // values of a row set by the editor of a cell for columns that aren't edited then: they go with that cell
+    const cellExtras = useRef({});
 
     // the edited row is gone (deleted by someone else, seen after Refresh), and its Save and Cancel with it
     useEffect(() => {
@@ -490,6 +502,9 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
     };
 
     const add = () => {
+        if (editedCell != null && apiRef.current.getCellMode(editedCell.id, editedCell.field) === 'edit')
+            apiRef.current.stopCellEditMode(editedCell);
+        setEditedCell(null);
         const row = {id: NEW_ID};
         columns.forEach(column => {
             if (column.initialEditValue !== undefined)
@@ -507,7 +522,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
 
     // --- dragging a row onto another one (native drag and drop; the free grid has no reordering). Not while a row is
     // edited: its inputs need the mouse
-    const draggable = onMoveRow != null && active == null;
+    const draggable = onMoveRow != null && active == null && editedCell == null;
     const dragged = useRef(null);
     // the row under the mouse and the side where the dragged one would go: {id, side: 'top' / 'bottom'}
     const [drop, setDrop] = useState(null);
@@ -557,6 +572,13 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
 
     // an editor has changed more than its own value
     const changeRowData = (oldRow, newRow) => Object.keys(newRow).filter(key => newRow[key] !== oldRow[key]).forEach(key => {
+        if (cellMode && editedCell != null) {
+            if (key === editedCell.field)
+                apiRef.current.setEditCellValue({id: editedCell.id, field: key, value: newRow[key]});
+            else
+                cellExtras.current[editedCell.id] = {...cellExtras.current[editedCell.id], [key]: newRow[key]};
+            return;
+        }
         // a column that isn't edited has no editor whose value could be set
         if (columns.some(column => column.field === key && (active.type === 'add' ? editableOnAdd : editableOnUpdate)(column)))
             apiRef.current.setEditCellValue({id: active.id, field: key, value: newRow[key]});
@@ -573,13 +595,14 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
     };
 
     // runs the action of the row; refused (the tab has shown why): the row stays as it is
-    const run = async action => {
+    const run = async (action, closing = true) => {
         if (working)
             return;
         setWorking(true);
         try {
             await action();
-            close();
+            if (closing)
+                close();
         } catch (error) {
             if (error != null)
                 console.error(error);
@@ -603,6 +626,33 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
         return editable.onRowUpdate(values, data.find(row => row.id === active.id));
     });
 
+    const sameValues = (a, b) => columns.every(column => JSON.stringify(a[column.field]) === JSON.stringify(b[column.field]))
+        && Object.keys(b).every(key => JSON.stringify(a[key]) === JSON.stringify(b[key]));
+
+    // the cell mode: the value of an edited cell goes into the list; refused (the list has said why): the cell stays edited
+    const processRowUpdate = async (updated, old) => {
+        const row = {...updated, ...cellExtras.current[updated.id]};
+        delete cellExtras.current[updated.id];
+        const original = data.find(item => item.id === row.id) ?? old;
+        if (sameValues(original, row))
+            return original;
+        await editable.onRowUpdate(row, original);
+        return row;
+    };
+
+    const isCellEditable = params => {
+        const column = columns.find(item => item.field === params.field);
+        if (!cellMode || column == null || working || params.id === NEW_ID)
+            return false;
+        return active == null && editable.onRowUpdate != null && editableOnUpdate(column);
+    };
+
+    // a boolean cell changes with one click, without its editor
+    const toggle = params => {
+        const row = {...params.row, [params.field]: params.row[params.field] !== true};
+        run(() => editable.onRowUpdate(row, data.find(item => item.id === params.id)), false);
+    };
+
     // also a size chosen in another table (the bucket data has 100): without it the grid hides the choice
     const pageSizes = [...new Set([...getPageSizeOptions(), pageSize])].sort((a, b) => a - b);
 
@@ -614,6 +664,10 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
         ...columnWidth(column),
         sortable: column.sorting !== false,
         editable: active?.type === 'add' ? editableOnAdd(column) : editableOnUpdate(column),
+        // a wrong value isn't put into the list: its cell stays edited (and shows why)
+        ...(cellMode && column.validate != null && {
+            preProcessEditCellProps: ({props, row}) => ({...props, error: !validity(column, {...row, [column.field]: props.value}).isValid})
+        }),
         // the question of a deleted row takes the place of its values
         colSpan: (value, row) => index === 0 && row.id === deleting ? columns.length : 1,
         renderHeader: () => filtering
@@ -633,9 +687,10 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
             return column.type === 'boolean' ? <BooleanCell value={row[column.field]}/> : cellText(column, row);
         },
         renderEditCell: params => column.editComponent != null
-            ? <CustomEditCell {...params} column={column} onRowDataChange={changeRowData}/>
+            ? <CustomEditCell {...params} column={column} onRowDataChange={changeRowData}
+                              extras={() => cellExtras.current[params.id]}/>
             : column.lookup != null
-                ? <LookupEditCell {...params} column={column}/>
+                ? <LookupEditCell {...params} column={column} cellMode={cellMode}/>
                 : column.type === 'boolean'
                     ? <BooleanEditCell {...params} title={column.title}/>
                     : column.type === 'numeric' ? <NumberEditCell {...params} column={column}/>
@@ -652,7 +707,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
         .map(({title: label, icon, onClick}) => ({key: label, label, icon, disabled: active != null, onClick: event => onClick(row, event)}));
     const actionsOf = row => [
         ...ownActions(row, false),
-        editable.onRowUpdate != null && {key: 'edit', label: 'Edit', icon: Edit, disabled: active != null,
+        editable.onRowUpdate != null && !cellEditing && {key: 'edit', label: 'Edit', icon: Edit, disabled: active != null,
             onClick: () => open(row.id, 'edit', editableOnUpdate)},
         ...ownActions(row, true),
         editable.onRowDelete != null && {key: 'delete', label: 'Delete', icon: DeleteOutline,
@@ -689,7 +744,7 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
         field: ACTIONS,
         headerName: 'Actions',
         ...(!inColumn && {minWidth: 1, maxWidth: 1}),
-        width: !inColumn ? 1 : 24 + 30 * Math.max(2, rowActions.length + (editable.onRowUpdate != null ? 1 : 0)
+        width: !inColumn ? 1 : 24 + 30 * Math.max(2, rowActions.length + (editable.onRowUpdate != null && !cellEditing ? 1 : 0)
             + (editable.onRowDelete != null ? 1 : 0)),
         sortable: false,
         renderHeader: () => !inColumn ? null : <span className="MuiDataGrid-columnHeaderTitle">Actions</span>,
@@ -742,25 +797,58 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                 columns={inColumn && !hasActions ? gridColumns : [...gridColumns, actionsColumn]}
                 density="compact"
                 columnHeaderHeight={filtering ? 100 : 56}
-                editMode="row"
-                rowModesModel={rowModesModel}
-                // the row is edited until Save or Cancel, not until a click elsewhere; Enter saves, Escape cancels
-                onRowModesModelChange={() => undefined}
-                onRowEditStart={(params, event) => event.defaultMuiPrevented = true}
-                onRowEditStop={(params, event) => {
-                    event.defaultMuiPrevented = true;
-                    if (params.reason === 'enterKeyDown')
-                        confirm();
-                    else if (params.reason === 'escapeKeyDown') {
-                        // only the row: the dialog the table is in stays open
-                        event.stopPropagation();
-                        if (!working)
-                            close();
+                {...(cellMode ? {
+                    editMode: 'cell',
+                    isCellEditable,
+                    processRowUpdate,
+                    onProcessRowUpdateError: () => undefined,
+                    onCellEditStart: ({id, field}) => setEditedCell({id, field}),
+                    onCellEditStop: (params, event) => {
+                        // a click in a list or dialog of the editor (outside the table) isn't the end of the editing
+                        const popup = event?.target?.closest?.('.MuiPopover-root, .MuiPopper-root, .MuiDialog-root');
+                        const grid = apiRef.current.rootElementRef?.current;
+                        if (params.reason === 'cellFocusOut' && popup != null && !popup.contains(grid)) {
+                            event.defaultMuiPrevented = true;
+                            return;
+                        }
+                        // only the cell: the dialog the table is in stays open
+                        if (params.reason === 'escapeKeyDown')
+                            event?.stopPropagation?.();
+                        setEditedCell(null);
+                    },
+                    onCellClick: (params, event) => {
+                        if (!isCellEditable(params) || params.cellMode === 'edit' || event.target.closest?.('button'))
+                            return;
+                        const column = columns.find(item => item.field === params.field);
+                        if (column.type === 'boolean' && column.lookup == null && column.editComponent == null)
+                            toggle(params);
+                        else {
+                            // the grid tells onCellEditStart only of its own starts (keys, double click)
+                            setEditedCell({id: params.id, field: params.field});
+                            apiRef.current.startCellEditMode({id: params.id, field: params.field});
+                        }
                     }
-                    // Tab in the last cell: on to Save
-                    else if (params.reason === 'tabKeyDown')
-                        apiRef.current.getRowElement(params.id)?.querySelector('button[aria-label="Save"]')?.focus();
-                }}
+                } : {
+                    editMode: 'row',
+                    rowModesModel,
+                    // the row is edited until Save or Cancel, not until a click elsewhere; Enter saves, Escape cancels
+                    onRowModesModelChange: () => undefined,
+                    onRowEditStart: (params, event) => event.defaultMuiPrevented = true,
+                    onRowEditStop: (params, event) => {
+                        event.defaultMuiPrevented = true;
+                        if (params.reason === 'enterKeyDown')
+                            confirm();
+                        else if (params.reason === 'escapeKeyDown') {
+                            // only the row: the dialog the table is in stays open
+                            event.stopPropagation();
+                            if (!working)
+                                close();
+                        }
+                        // Tab in the last cell: on to Save
+                        else if (params.reason === 'tabKeyDown')
+                            apiRef.current.getRowElement(params.id)?.querySelector('button[aria-label="Save"]')?.focus();
+                    }
+                })}
                 onRowClick={({id}) => !inColumn && active == null && setSelectedId(id)}
                 onCellKeyDown={({id}, event) => {
                     // not the keys of a button or a dialog in the cell

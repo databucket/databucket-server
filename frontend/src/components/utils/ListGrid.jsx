@@ -5,7 +5,7 @@ import SettingsGrid from './SettingsGrid';
 // so the headers don't sort, there are no pages and, with onMoveRow(from, to), a row can be dragged onto another one to
 // move it there. The rows need no id: they are known by their positions in data.
 // columns, toolbarActions and the rest: as in SettingsGrid; the column # (the position) is added here.
-// readOnly: the list is only shown.
+// readOnly: the list is only shown. Otherwise a click in a cell edits it (SettingsGrid cellEditing): no Edit of a row.
 // editable: {onRowAdd(newRow), onRowUpdate(newRow, oldRow, index), onRowDelete(oldRow, index)}
 
 const POSITION = {
@@ -33,6 +33,7 @@ export default function ListGrid({columns, data, editable, readOnly = false, onM
             }}
             paging={false}
             filterable={false}
+            cellEditing={!readOnly && editable.onRowUpdate != null}
         />
     );
 }
