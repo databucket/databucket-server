@@ -770,10 +770,6 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                                                  onClick={() => setSearch('')}/>
                                </InputAdornment>
                            }}/>}
-                {editable.onRowAdd != null &&
-                    <Tooltip title="Add">
-                        <span><IconButton aria-label="Add" disabled={active != null || loadedData == null} onClick={add}><AddBox/></IconButton></span>
-                    </Tooltip>}
                 {onRefresh != null &&
                     <Tooltip title="Refresh">
                         <IconButton aria-label="Refresh" onClick={onRefresh}><Refresh/></IconButton>
@@ -788,6 +784,10 @@ export default function SettingsGrid({title, tableKey, columns, data: loadedData
                         <FilterList color={filtered ? filterColor : undefined}/>
                     </IconButton>
                 </Tooltip>}
+                {editable.onRowAdd != null &&
+                    <Tooltip title="Add">
+                        <span><IconButton aria-label="Add" disabled={active != null || loadedData == null} onClick={add}><AddBox/></IconButton></span>
+                    </Tooltip>}
             </Box>
             <Box sx={{flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column'}} {...dragEvents}>
             <DataGrid

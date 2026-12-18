@@ -255,11 +255,11 @@ export default function AuditTable(props) {
                     <Typography variant='caption' color='text.secondary'>
                         {`Kept for ${facets.retentionDays} days`}
                     </Typography>}
-                <Tooltip title='Export the matching changes as CSV (up to 10 000)'>
-                    <IconButton onClick={exportFile}><FileDownload/></IconButton>
-                </Tooltip>
                 <Tooltip title='Refresh'>
                     <IconButton onClick={() => { load(); loadFacets(); }}><Refresh/></IconButton>
+                </Tooltip>
+                <Tooltip title='Export the matching changes as CSV (up to 10 000)'>
+                    <IconButton onClick={exportFile}><FileDownload/></IconButton>
                 </Tooltip>
                 <Tooltip title='Filter'>
                     <IconButton onClick={toggleFiltering}>

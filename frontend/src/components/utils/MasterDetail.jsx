@@ -281,9 +281,9 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
                     rowActions={actionsOf}
                     emptyText={data == null ? '' : undefined}
                     toolbar={<>
-                        {onSave != null && canAdd &&
-                            <Tooltip title="Add">
-                                <span><IconButton aria-label="Add" disabled={data == null || working} onClick={add}><AddBox/></IconButton></span>
+                        {onRefresh != null &&
+                            <Tooltip title="Refresh">
+                                <IconButton aria-label="Refresh" onClick={onRefresh}><Refresh/></IconButton>
                             </Tooltip>}
                         {rowActions.filter(({inList}) => inList).map(({title: label, icon: Icon}) =>
                             <Tooltip key={label} title={chosen != null && !adding ? `${label} "${nameOf(chosen)}"` : label}>
@@ -292,14 +292,14 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
                                                 onClick={event => actionsOf(chosen).find(({key}) => key === label).onClick(event)}><Icon/></IconButton>
                                 </span>
                             </Tooltip>)}
-                        {onRefresh != null &&
-                            <Tooltip title="Refresh">
-                                <IconButton aria-label="Refresh" onClick={onRefresh}><Refresh/></IconButton>
-                            </Tooltip>}
                         {toolbarActions.map(({title: label, icon: Icon, onClick}) =>
                             <Tooltip key={label} title={label}>
                                 <IconButton aria-label={label} onClick={() => leave(onClick)}><Icon/></IconButton>
                             </Tooltip>)}
+                        {onSave != null && canAdd &&
+                            <Tooltip title="Add">
+                                <span><IconButton aria-label="Add" disabled={data == null || working} onClick={add}><AddBox/></IconButton></span>
+                            </Tooltip>}
                     </>}
                 />
             </Box>

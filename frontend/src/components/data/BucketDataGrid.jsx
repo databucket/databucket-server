@@ -1387,10 +1387,6 @@ export default function BucketDataGrid() {
                                        </Tooltip>
                                    </InputAdornment>
                                }}/>}
-                {creation &&
-                    <Tooltip title="Add">
-                        <span><IconButton aria-label="Add" disabled={saving || loading} onClick={addRow}><AddBox/></IconButton></span>
-                    </Tooltip>}
                 <Tooltip title="Refresh">
                     <IconButton onClick={reload}><Refresh/></IconButton>
                 </Tooltip>
@@ -1436,6 +1432,10 @@ export default function BucketDataGrid() {
                     </Tooltip>}
                 <BucketInfoDialog bucket={activeBucket}
                                   tags={isFeatureEnabled(FEATURE_AVAILABLE_TAGS, activeView) ? bucketTags : null}/>
+                {creation &&
+                    <Tooltip title="Add">
+                        <span><IconButton aria-label="Add" disabled={saving || loading} onClick={addRow}><AddBox/></IconButton></span>
+                    </Tooltip>}
             </Box>
             {viewOfBucket && <DataGrid
                 {...GRID_SCROLLBARS.props}
