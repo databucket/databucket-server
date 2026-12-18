@@ -23,7 +23,7 @@ import {
 } from "../../utils/ConfigurationStorage";
 import {MessageBox} from "../utils/MessageBox";
 import JsonColorsButton from "../utils/JsonColorsButton";
-import { JSONPath } from "jsonpath-plus";
+import {pickJsonPath, putJsonPath} from "../../utils/JsonPathEdit";
 import {getDirectDataPath} from "../../route/AppRouter";
 import {debounce} from "../utils/Debouncer";
 import { JsonEditor as Editor } from 'jsoneditor-react18';
@@ -157,6 +157,8 @@ export default function DataDetailsDialog(props) {
     const [dialogSize, setDialogSize] = useState('lg');
     const [jsonPath, setJsonPath] = useState(null);
     const [jsonPathFilled, setJsonPathFilled] = useState(false);
+    // the part picked by the JSON path and the properties it was picked from, while a path is set
+    const picked = useRef(null);
 
     useEffect(() => {
         setDialogSize(getDataDetailsDialogSize());
@@ -164,9 +166,18 @@ export default function DataDetailsDialog(props) {
 
     useEffect(() => {
         setState({...state, open: props.open});
+        // each opening starts without a JSON path: the field is empty again and the picked part was of another row
+        picked.current = null;
+        setJsonPath(null);
+        setJsonPathFilled(false);
     }, [props.dataRow, props.open]);
 
-    const handleChange = json => {
+    const handleChange = edited => {
+        // an edited part goes back into the whole properties
+        const json = picked.current != null
+            ? putJsonPath(picked.current.from, picked.current, edited) : edited;
+        if (json == null)
+            return;
         const initial = JSON.stringify(props.dataRow.properties);
         const current = JSON.stringify(json);
         setState({
@@ -277,16 +288,12 @@ export default function DataDetailsDialog(props) {
         if (props.dataRow != null && jsonEditorRef.current !== null) {
             const jsonEditor = jsonEditorRef.current.jsonEditor;
             if (jsonPath != null && jsonPath.length > 0) {
-                const fullJson = state.changedProperties != null
-                    ? state.changedProperties : props.dataRow.properties;
-                let filtered = [];
-                try {
-                    filtered = JSONPath({path: jsonPath, json: fullJson});
-                } catch (err) {
-                }
-                jsonEditor.aceEditor.setReadOnly(true);
-                jsonEditor.set(filtered);
+                const fullJson = state.changed ? state.changedProperties : props.dataRow.properties;
+                picked.current = {...pickJsonPath(jsonPath, fullJson), from: fullJson};
+                jsonEditor.aceEditor.setReadOnly(!picked.current.editable);
+                jsonEditor.set(picked.current.value);
             } else {
+                picked.current = null;
                 jsonEditor.aceEditor.setReadOnly(false);
                 jsonEditor.set(state.changed ? state.changedProperties
                     : props.dataRow.properties);
