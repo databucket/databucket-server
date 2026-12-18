@@ -248,10 +248,10 @@ export const iconWithTexts = (picture, texts) => {
     Object.entries({id: PICTURE_ID, x, y, width: size, height: size}).forEach(([name, value]) => inner.setAttribute(name, String(value)));
 
     if (center !== '') {
-        // within the middle of the picture (the inside of a bucket): one letter as large as the B of Databucket (0.62
-        // of the picture), a longer text smaller, as wide as it can be (bold capitals: about 0.68 of the size each)
+        // within the middle of the picture (the inside of a bucket): one letter at most half of the picture high, a
+        // longer text smaller, as wide as it can be (bold capitals: about 0.68 of the size each)
         const width = size * 0.62;
-        const fontSize = Math.min(size * 0.62, width / (center.length * 0.68));
+        const fontSize = Math.min(size * 0.5, width / (center.length * 0.68));
         // the middle of capitals (0.71 of the size high) in the middle of the picture
         const place = {x: 12, y: y + size / 2 + fontSize * 0.355};
         const mask = element('mask', {id: GAP_ID, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 24, height: 24});
