@@ -4,7 +4,7 @@ import {Box, Button, Checkbox, FormHelperText, ListItemIcon, ListItemText, Menu,
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
 import {getButtonColor} from "../../utils/TableHelper";
 import SvgContext from "../../context/svgs/SvgContext";
-import {ICON_TEXT_MAX, iconParts, iconWithTexts, parseCustomSvg, prepareSvgIcon, SVG_MAX_LENGTH, toSvgElement} from "../utils/SvgHelper";
+import {ICON_FONTS, ICON_TEXT_MAX, ICON_TEXT_SIZES, iconParts, iconWithTexts, parseCustomSvg, prepareSvgIcon, SVG_MAX_LENGTH, toSvgElement} from "../utils/SvgHelper";
 import MasterDetail from "../utils/MasterDetail";
 import DetailFields, {fieldErrors} from "../utils/DetailFields";
 import useItemRequests from "../utils/useItemRequests";
@@ -87,6 +87,20 @@ const textField = (title, place) => ({
     }
 });
 
+// the font or the size of all the texts, written into the markup of the icon
+const optionField = (title, key, options) => ({
+    title, field: key,
+    edit: ({item, change, readOnly}) => {
+        const {picture, ...texts} = iconParts(item.structure);
+        return <TextField select size="small" variant="outlined" sx={{minWidth: 160}} value={texts[key]}
+                          disabled={!readOnly && toSvgElement(item.structure) == null} InputProps={{readOnly}}
+                          inputProps={{'aria-label': title}}
+                          onChange={event => change({structure: iconWithTexts(picture, {...texts, [key]: event.target.value})})}>
+            {options.map(({value, text, family}) => <MenuItem key={value} value={value} sx={{fontFamily: family}}>{text}</MenuItem>)}
+        </TextField>;
+    }
+});
+
 export default function SvgTab() {
 
     const theme = useTheme();
@@ -118,6 +132,8 @@ export default function SvgTab() {
             }
         },
         textField('Text bottom', 'bottom'),
+        optionField('Font', 'font', ICON_FONTS),
+        optionField('Text size', 'size', ICON_TEXT_SIZES.map(size => ({value: size, text: `${size}%`}))),
         {title: 'Load', field: 'load', edit: props => <LoadControl {...props} image={image}/>},
         // in a dashed frame: only a frame, not a part of the picture
         {title: 'Image', field: 'structure', edit: ({item, error}) => <>
