@@ -76,11 +76,12 @@ function LoadControl({item, change, image}) {
 
 const SIZE_OPTIONS = ICON_TEXT_SIZES.map(size => ({value: size, text: `${size}%`}));
 
-// a text at the top, in the center or at the bottom, with its font and size, and at the top and the bottom whether it
-// lies on the picture (over) or makes it smaller; written into the markup of the icon
+// a text at the top, in the center or at the bottom, with its font and size, at the top and the bottom whether it lies
+// on the picture (over) or makes it smaller, and whether it is cut out of the picture; written into the markup of the icon
 const textField = (title, place, checkColor) => ({
     title, field: place, help: `Up to ${ICON_TEXT_MAX} characters, e.g. DOP.` + (place !== 'center'
-        ? ' Over picture: the text lies on the picture, otherwise the picture is made smaller for it.' : ''),
+        ? ' Over picture: the text lies on the picture, otherwise the picture is made smaller for it.' : '')
+        + ' Cut out: the letters are cut out of the picture, as the B of Databucket (for a filled shape).',
     edit: ({item, change, readOnly}) => {
         const {picture, ...parts} = iconParts(item.structure);
         const part = parts[place];
@@ -103,7 +104,12 @@ const textField = (title, place, checkColor) => ({
                 ...(place === 'center' && {visibility: 'hidden'})}} label="Over picture" aria-hidden={place === 'center'}
                               control={<Checkbox size="small" color={checkColor} checked={part.over}
                                                  disabled={readOnly || place === 'center'}
-                                                 onChange={event => set({over: event.target.checked})}/>}/>
+                                                 onChange={event => set({over: event.target.checked, ...(!event.target.checked && {cutOut: false})})}/>}/>
+            {/* only from a picture the text lies on */}
+            <FormControlLabel sx={{mr: 0, ml: 0.5, whiteSpace: 'nowrap', flexShrink: 0}} label="Cut out"
+                              control={<Checkbox size="small" color={checkColor} checked={part.cutOut}
+                                                 disabled={readOnly || picture === '' || (place !== 'center' && !part.over)}
+                                                 onChange={event => set({cutOut: event.target.checked})}/>}/>
         </Box>;
     }
 });
@@ -129,15 +135,6 @@ export default function SvgTab() {
         {title: 'Name', field: 'name', required: true, min: 3, max: 200},
         textField('Text top', 'top', checkColor),
         textField('Text center', 'center', checkColor),
-        {
-            title: 'Cut out', field: 'cutOut', help: 'The text in the center is cut out of the picture, as the B of Databucket: for a filled shape.',
-            edit: ({item, change, readOnly}) => {
-                const {picture, ...texts} = iconParts(item.structure);
-                return <Checkbox sx={{ml: -1}} color={checkColor} checked={texts.cutOut}
-                                 disabled={readOnly || texts.center.text === '' || picture === ''} inputProps={{'aria-label': 'Cut out'}}
-                                 onChange={event => change({structure: iconWithTexts(picture, {...texts, cutOut: event.target.checked})})}/>;
-            }
-        },
         textField('Text bottom', 'bottom', checkColor),
         {title: 'Load', field: 'load', edit: props => <LoadControl {...props} image={image}/>},
         {
