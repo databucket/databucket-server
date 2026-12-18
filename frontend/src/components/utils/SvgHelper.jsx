@@ -183,14 +183,17 @@ export const prepareSvgIcon = (text) => {
 // elements with the ids of TEXT_IDS (their font and size in FONT_ATTRIBUTE and SIZE_ATTRIBUTE, only when not the
 // default), so that they can be read back and changed. The texts at the top and the bottom take room from the picture,
 // or lie on it (over, OVER_ATTRIBUTE); the picture has its size (%) of the room left (PICTURE_SIZE_ATTRIBUTE). A text on
-// the picture (the center one always) is drawn with the picture cut away in a narrow band around its letters (a mask),
-// or is only cut out of the picture (cutOut: for a filled shape, as the B of Databucket), then its <text> stays hidden,
-// to keep the text.
+// the picture (the center one always) is always seen, whatever the picture: its letters are cut out of the picture and
+// drawn only where there is no picture (two masks: GAP_ID = the picture without the letters, HOLE_ID = the letters
+// without the picture, made black by BLACK_ID). cutOut: the letters are only cut out (for a filled shape, as the B of
+// Databucket), then the <text> stays hidden, to keep the text.
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PICTURE_ID = 'db-picture';
 const TEXT_IDS = {top: 'db-text-top', center: 'db-text-center', bottom: 'db-text-bottom'};
 const PLACES = Object.keys(TEXT_IDS);
-const GAP_ID = 'db-text-center-gap';
+const GAP_ID = 'db-text-gap';
+const HOLE_ID = 'db-picture-hole';
+const BLACK_ID = 'db-black';
 export const ICON_TEXT_MAX = 8;
 const FONT_SIZE = 7.5;
 // up to this many characters a text has its own width, a longer one is squeezed into its room
@@ -325,25 +328,41 @@ export const iconWithTexts = (picture, parts) => {
     if (bottom.text !== '')
         texts.push([bottom, {id: TEXT_IDS.bottom, x: 12, y: 24 - bottomSize * 0.133}, bottomSize, 23, bottom.over]);
 
-    // the texts on the picture cut it away around their letters, those cut out only their letters (and aren't drawn)
+    // the texts on the picture: cut out of it, and drawn where there is no picture (unless only cut out)
     const onPicture = inner == null ? [] : texts.filter(([, , , , over]) => over);
     const cutOut = part => inner != null && part.cutOut && (part === center || part.over);
+    const drawn = texts.filter(([part, , , , over]) => !(over && inner != null) || !cutOut(part));
+    const masked = (mask, child) => {
+        const group = element('g', {mask: `url(#${mask})`});
+        group.appendChild(child);
+        return group;
+    };
     if (onPicture.length > 0) {
-        const mask = element('mask', {id: GAP_ID, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 24, height: 24});
-        mask.appendChild(element('rect', {width: 24, height: 24, fill: 'white'}));
-        onPicture.forEach(([part, {id, ...place}, fontSize, width]) => mask.appendChild(textElement(part, {...place, fill: 'black',
-            ...(!cutOut(part) && {stroke: 'black', 'stroke-width': Math.max(size * 0.09, fontSize * 0.25),
-                'stroke-linejoin': 'round'})}, fontSize, width)));
         const defs = element('defs', {});
-        defs.appendChild(mask);
+        const gap = element('mask', {id: GAP_ID, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 24, height: 24});
+        gap.appendChild(element('rect', {width: 24, height: 24, fill: 'white'}));
+        onPicture.forEach(([part, {id, ...place}, fontSize, width]) =>
+            gap.appendChild(textElement(part, {...place, fill: 'black'}, fontSize, width)));
+        defs.appendChild(gap);
+        // the picture all black (its own colors too), as a mask: no text drawn on it
+        const black = element('filter', {id: BLACK_ID});
+        black.appendChild(element('feColorMatrix', {type: 'matrix', values: '0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0'}));
+        defs.appendChild(black);
+        const hole = element('mask', {id: HOLE_ID, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 24, height: 24});
+        hole.appendChild(element('rect', {width: 24, height: 24, fill: 'white'}));
+        hole.appendChild(element('use', {href: `#${PICTURE_ID}`, filter: `url(#${BLACK_ID})`}));
+        defs.appendChild(hole);
         svg.appendChild(defs);
-        const masked = element('g', {mask: `url(#${GAP_ID})`});
-        masked.appendChild(inner);
-        svg.appendChild(masked);
+        svg.appendChild(masked(GAP_ID, inner));
     } else if (inner != null)
         svg.appendChild(inner);
 
-    texts.forEach(([part, attributes, fontSize, width]) => svg.appendChild(textElement(part,
-        {...attributes, ...(cutOut(part) && {visibility: 'hidden'})}, fontSize, width)));
+    drawn.forEach(([part, attributes, fontSize, width, over]) => {
+        const text = textElement(part, attributes, fontSize, width);
+        svg.appendChild(over && inner != null ? masked(HOLE_ID, text) : text);
+    });
+    // the cut out ones only keep their text
+    texts.filter(([part, , , , over]) => over && cutOut(part)).forEach(([part, attributes, fontSize, width]) =>
+        svg.appendChild(textElement(part, {...attributes, visibility: 'hidden'}, fontSize, width)));
     return svg.outerHTML;
 };
