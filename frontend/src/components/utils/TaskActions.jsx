@@ -59,7 +59,8 @@ TaskActions.propTypes = {
 export const MAX_RESERVATION = 1000;
 
 // the settings of reserving data: free rows matching the rules, for the current user or, by an admin, another one
-export const reserveActions = (username) => ({type: 'reserve', number: 1, random: false, username, properties: []});
+// number: by default 1, or e.g. the number of the rows selected in the table
+export const reserveActions = (username, number = 1) => ({type: 'reserve', number, random: false, username, properties: []});
 
 export const isReserveValid = (actions) => Number.isInteger(actions.number) && actions.number >= 1
     && actions.number <= MAX_RESERVATION;
@@ -73,7 +74,7 @@ export default function TaskActions(props) {
 
     const handleActionTypeChange = (event) => {
         if (event.target.value === 'reserve')
-            props.onChange({...reserveActions(getUsername()), ...pick(props.actions, ['number', 'random', 'username'])});
+            props.onChange({...reserveActions(getUsername(), props.reserveNumber), ...pick(props.actions, ['number', 'random', 'username'])});
         else
             props.onChange({...props.actions, type: event.target.value});
     }

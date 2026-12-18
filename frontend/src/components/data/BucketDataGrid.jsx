@@ -1603,10 +1603,12 @@ export default function BucketDataGrid() {
                 open={tasksOpen}
                 onClose={() => setTasksOpen(false)}
                 reload={() => {
+                    setSelection(NO_SELECTION);
                     setPaginationModel(model => ({...model, page: 0}));
                     setReloadKey(key => key + 1);
                 }}
                 activeLogic={activeLogic}
+                selectedIds={tasksOpen ? selectedRows().map(row => row[ID]) : null}
                 tasksEnabled={isFeatureEnabled(FEATURE_TASKS, activeView)}
                 reservationEnabled={reservation}
             />
