@@ -1351,24 +1351,27 @@ export default function BucketDataGrid() {
                 {clickedRow != null && actionButtons(actionsOfRow(clickedRow))}
                 {selectedCount > 0 &&
                     <>
-                        <Chip size="small" color="secondary"
+                        <Chip size="small" color="secondary" sx={{minWidth: 80}}
                               label={`${selectedCount} ${selectedCount === 1 ? 'row' : 'rows'} selected`}
+                              title={`${selectedCount} ${selectedCount === 1 ? 'row' : 'rows'} selected`}
                               onDelete={() => setSelection(NO_SELECTION)}/>
                         {actionButtons(selectionActions)}
                     </>}
                 {changedRows > 0 &&
                     <>
                         {/* black text in both themes, as on "rows selected" (the theme would make it white in the light one) */}
-                        <Chip size="small" color="warning" sx={{color: 'secondary.contrastText'}} label={unsavedText}/>
+                        {/* on a narrow toolbar the chips (their text cut with "…") and the search field give way, the buttons keep their width */}
+                        <Chip size="small" color="warning" sx={{color: 'secondary.contrastText', minWidth: 80}} label={unsavedText}
+                              title={unsavedText}/>
                         <Button size="small" variant="contained" color="secondary" disabled={saving} onClick={save}
-                                startIcon={<Save/>}>Save</Button>
+                                startIcon={<Save/>} sx={{flexShrink: 0}}>Save</Button>
                         <Button size="small" color="inherit" disabled={saving} onClick={discard}
-                                startIcon={<Undo/>}>Discard</Button>
+                                startIcon={<Undo/>} sx={{flexShrink: 0}}>Discard</Button>
                     </>}
                 <Box sx={{flexGrow: 1}}/>
                 {isFeatureEnabled(FEATURE_SEARCH, activeView) &&
                     <TextField size="small" variant="standard" placeholder="Search" inputProps={{'aria-label': 'Search'}} value={search}
-                               onChange={event => setSearch(event.target.value)} sx={{width: 350}}
+                               onChange={event => setSearch(event.target.value)} sx={{flex: '0 1 350px', minWidth: 100}}
                                InputProps={{
                                    startAdornment: <InputAdornment position="start">
                                        <SearchIcon fontSize="small" sx={{color: 'text.secondary'}}/>
