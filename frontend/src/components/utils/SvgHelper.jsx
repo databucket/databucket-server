@@ -83,6 +83,56 @@ const prefixIds = (svg) => {
         }
 }
 
+const PAINTS = ['fill', 'stroke', 'stop-color', 'color'];
+
+// [r, g, b] of a color written as #rgb, #rrggbb, rgb(...) or black; null for any other (none, currentColor, url(#…), names)
+const rgbOf = value => {
+    const color = value.trim().toLowerCase();
+    if (color === 'black')
+        return [0, 0, 0];
+    let match = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+    if (match != null) {
+        const hex = match[1].length === 3 ? [...match[1]].map(c => c + c).join('') : match[1];
+        return [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+    }
+    match = color.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/);
+    return match != null ? match.slice(1, 4).map(Number) : null;
+};
+
+// black or a dark grey: the color an icon file has when it was drawn for a light background
+const isDarkGrey = ([r, g, b]) => Math.max(r, g, b) <= 0x70 && Math.max(r, g, b) - Math.min(r, g, b) <= 0x18;
+
+/**
+ * An icon drawn in one dark grey or black (as most icon files) is drawn in the color of the theme instead, as the
+ * built-in icons are: in the dark theme it would hardly be seen. An icon with other colors (a flag, a logo) stays.
+ * Masks and filters are left alone: their black and white say what is drawn (the texts of an icon use them).
+ */
+const followTheme = (svg) => {
+    const paints = [];
+    for (const element of [svg, ...svg.getElementsByTagName('*')]) {
+        if (element.closest('mask, filter') != null)
+            continue;
+        for (const name of PAINTS) {
+            const value = element.getAttribute(name);
+            if (value != null)
+                paints.push({element, name, value});
+        }
+        const style = element.getAttribute('style');
+        if (style != null)
+            for (const [, name, value] of style.matchAll(/(?:^|;)\s*(fill|stroke|stop-color|color)\s*:\s*([^;]+)/gi))
+                paints.push({element, name: name.toLowerCase(), value, style: true});
+    }
+    const colors = paints.map(paint => ({...paint, rgb: rgbOf(paint.value)})).filter(({rgb}) => rgb != null);
+    if (colors.length === 0 || !colors.every(({rgb}) => isDarkGrey(rgb)))
+        return;
+    for (const {element, name, style} of colors) {
+        if (style)
+            element.style.setProperty(name, 'currentColor');
+        else
+            element.setAttribute(name, 'currentColor');
+    }
+};
+
 export const parseCustomSvg = (markup, color) => {
     const key = `${color}\n${markup}`;
     let html = rendered.get(key);
@@ -91,6 +141,7 @@ export const parseCustomSvg = (markup, color) => {
         if (svg != null) {
             svg.setAttribute('width', '24px');
             svg.setAttribute('height', '24px');
+            followTheme(svg);
             if (color != null) {
                 // filled icons take the color as their fill, outlined ones (stroke="currentColor") as the current color
                 if (!svg.hasAttribute('fill'))
