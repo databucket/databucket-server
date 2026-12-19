@@ -1,3 +1,4 @@
+import {AREA_PAGE_HEIGHT} from '../common/CustomAppBar';
 import React, {useContext, useMemo, useState} from "react";
 import {DeleteSweep, ImportExport} from "@mui/icons-material";
 import {Box, Menu, MenuItem} from "@mui/material";
@@ -10,7 +11,6 @@ import ManageUsersContext from "../../context/users/ManageUsersContext";
 import RolesContext from "../../context/roles/RolesContext";
 import ProjectContentDialog from "./ProjectContentDialog";
 import DatasetImportDialog from "./DatasetImportDialog";
-import {appBarHeight} from '../common/CustomAppBar';
 import MasterDetail from "../utils/MasterDetail";
 import {getUserColumns, linkedTab} from "../utils/LinkedItems";
 import {DESCRIPTION_FIELD, detailsTab, NAME_FIELD} from "../utils/ItemTabs";
@@ -110,7 +110,7 @@ export default function ProjectsTab() {
                 help="A project is a separate space with its own buckets, settings and users. Users work in one project at a time and see nothing of the others."
                 itemName="project"
                 tableKey="management-projects"
-                height={`calc(100vh - ${appBarHeight}px)`} // under the toolbar with the tabs
+                height={AREA_PAGE_HEIGHT}
                 columns={COLUMNS}
                 searchColumns={SEARCH_COLUMNS}
                 data={projects}

@@ -17,12 +17,8 @@ import {
 } from '@mui/icons-material';
 import UserProfile from "./UserProfile";
 import {
-    getLastManagementPageName,
-    getLastSettingsPageName,
-    hasAdminRole,
     hasProject,
     hasRobotRole,
-    hasSuperRole,
     getActiveProjectId,
     hasToken,
     isLeftPanelOpen,
@@ -33,11 +29,11 @@ import {openProject, signOut} from "../utils/AuthHelper";
 import {whenLeaving} from "../../utils/UnsavedChanges";
 import {Link, Navigate} from 'react-router-dom';
 import BucketDataGrid from "./BucketDataGrid";
-import {getProjectSettingsPath} from "../../route/AppRouter";
 import GroupMenuSelector from "./GroupMenuSelector";
 import BucketListSelector from "./BucketListSelector";
 import InfoDialog from "../dialogs/InfoDialog";
 import OverviewDialog from "../dialogs/OverviewDialog";
+import AreaLinks from "../common/AreaLinks";
 import BucketTabSelector from "./BucketTabSelector";
 import {MessageBox} from "../utils/MessageBox";
 import {getButtonColor, getTableToolbarBackgroundColor} from "../../utils/TableHelper";
@@ -224,6 +220,7 @@ export default function ProjectData() {
                             <MenuIcon/>
                         </IconButton>
                         <BucketTabSelector/>
+                        <AreaLinks area="data"/>
                         <UserProfile onLogout={handleLogout} onChangeProject={onChangeProject}/>
                     </Toolbar>
                 </CustomAppBar>
@@ -261,50 +258,6 @@ export default function ProjectData() {
                                             </svg>
                                         </ListItemIcon>
                                         <ListItemText primary={'Swagger'}
-                                                      primaryTypographyProps={{style: {color: theme.palette.text.primary}}}/>
-                                    </ListItemButton>
-                                </ListItem>
-                            )
-                        }
-                        {
-                            hasAdminRole() && (
-                                <ListItem disablePadding>
-                                    <ListItemButton component={Link}
-                                                    to={getProjectSettingsPath() + "/"
-                                                        + getLastSettingsPageName()}>
-                                        <ListItemIcon>
-                                            <svg viewBox="0 0 24 24"
-                                                 xmlns="http://www.w3.org/2000/svg"
-                                                 width="24" height="24"
-                                                 fill={getButtonColor(theme)}>
-                                                <path
-                                                    d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.07-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.74,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.07,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.47-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/>
-                                            </svg>
-                                        </ListItemIcon>
-                                        <ListItemText primary={'Settings'}
-                                                      primaryTypographyProps={{style: {color: theme.palette.text.primary}}}/>
-                                    </ListItemButton>
-                                </ListItem>
-                            )
-                        }
-                        {
-                            hasSuperRole() && (
-                                <ListItem disablePadding>
-                                    <ListItemButton component={Link} to={"/management/"
-                                        + getLastManagementPageName()}>
-                                        <ListItemIcon>
-                                            <svg viewBox="0 0 24 24"
-                                                 xmlns="http://www.w3.org/2000/svg"
-                                                 width="24" height="24"
-                                                 fill={getButtonColor(theme)}>
-                                                <circle cx="10" cy="8" r="4"/>
-                                                <path
-                                                    d="M10.67,13.02C10.45,13.01,10.23,13,10,13c-2.42,0-4.68,0.67-6.61,1.82C2.51,15.34,2,16.32,2,17.35V20h9.26 C10.47,18.87,10,17.49,10,16C10,14.93,10.25,13.93,10.67,13.02z"/>
-                                                <path
-                                                    d="M20.75,16c0-0.22-0.03-0.42-0.06-0.63l1.14-1.01l-1-1.73l-1.45,0.49c-0.32-0.27-0.68-0.48-1.08-0.63L18,11h-2l-0.3,1.49 c-0.4,0.15-0.76,0.36-1.08,0.63l-1.45-0.49l-1,1.73l1.14,1.01c-0.03,0.21-0.06,0.41-0.06,0.63s0.03,0.42,0.06,0.63l-1.14,1.01 l1,1.73l1.45-0.49c0.32,0.27,0.68,0.48,1.08,0.63L16,21h2l0.3-1.49c0.4-0.15,0.76-0.36,1.08-0.63l1.45,0.49l1-1.73l-1.14-1.01 C20.72,16.42,20.75,16.22,20.75,16z M17,18c-1.1,0-2-0.9-2-2s0.9-2,2-2s2,0.9,2,2S18.1,18,17,18z"/>
-                                            </svg>
-                                        </ListItemIcon>
-                                        <ListItemText primary={'Management'}
                                                       primaryTypographyProps={{style: {color: theme.palette.text.primary}}}/>
                                     </ListItemButton>
                                 </ListItem>

@@ -1,3 +1,4 @@
+import {AREA_PAGE_HEIGHT} from '../common/CustomAppBar';
 import React, {useContext, useState} from "react";
 import {getPostOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
@@ -10,7 +11,6 @@ import RolesContext from "../../context/roles/RolesContext";
 import ResetPasswordTab from "./ResetPasswordTab";
 import DeleteUserDialog from "./DeleteUserDialog";
 import RestoreUserDialog from "./RestoreUserDialog";
-import {appBarHeight} from '../common/CustomAppBar';
 import MasterDetail from "../utils/MasterDetail";
 import {linkedTab, NAME_COLUMNS, USER_ICON_COLUMN} from "../utils/LinkedItems";
 import {DESCRIPTION_FIELD, detailsTab} from "../utils/ItemTabs";
@@ -94,7 +94,7 @@ export default function UsersTab() {
                 itemName="user"
                 nameOf={user => user.username}
                 tableKey="management-users"
-                height={`calc(100vh - ${appBarHeight}px)`} // under the toolbar with the tabs
+                height={AREA_PAGE_HEIGHT}
                 columns={COLUMNS}
                 searchColumns={SEARCH_COLUMNS}
                 data={users}

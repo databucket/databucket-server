@@ -1,3 +1,4 @@
+import {AREA_PAGE_HEIGHT} from '../common/CustomAppBar';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {
     Alert,
@@ -79,7 +80,7 @@ const itemNameOf = item => item.name;
 export default function MasterDetail({title, help, itemName, nameOf = itemNameOf, tableKey, data, emptyItem, fields, tabs: allTabs, onSave,
                                          canAdd = true, onDelete, deleteText, ownQuestion = false, whyNotDelete, onRefresh,
                                          rowActions = NO_ITEMS, toolbarActions = NO_ITEMS, columns = NAME_COLUMNS,
-                                         searchColumns = SEARCH_COLUMNS, height = '100vh', split = false, combine = NO_ITEMS, infoTab}) {
+                                         searchColumns = SEARCH_COLUMNS, height = AREA_PAGE_HEIGHT, split = false, combine = NO_ITEMS, infoTab}) {
 
     const theme = useTheme();
     const [saved] = useState(() => getTableState(tableKey));
