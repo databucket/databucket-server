@@ -166,10 +166,20 @@ export default function DataDetailsDialog(props) {
 
     useEffect(() => {
         setState({...state, open: props.open});
-        // each opening starts without a JSON path: the field is empty again and the picked part was of another row
+        // each opening starts without a JSON path (the field is empty again and the picked part was of another row), or
+        // with the one of a link (props.jsonPath)
         picked.current = null;
+        const linked = props.open && props.jsonPath != null && props.jsonPath !== '' ? props.jsonPath : null;
         setJsonPath(null);
-        setJsonPathFilled(false);
+        setJsonPathFilled(linked != null);
+        if (linked != null)
+            // the field and the editor are there once the dialog is drawn: then the path picks its part
+            setTimeout(() => {
+                const input = document.getElementById('jsonPathId');
+                if (input != null)
+                    input.value = linked;
+                setJsonPath(linked);
+            });
     }, [props.dataRow, props.open]);
 
     const handleChange = edited => {

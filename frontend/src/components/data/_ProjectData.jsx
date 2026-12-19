@@ -35,6 +35,7 @@ import InfoDialog from "../dialogs/InfoDialog";
 import OverviewDialog from "../dialogs/OverviewDialog";
 import AreaLinks from "../common/AreaLinks";
 import BucketTabSelector from "./BucketTabSelector";
+import useBucketAddress from "./useBucketAddress";
 import {MessageBox} from "../utils/MessageBox";
 import {getButtonColor, getTableToolbarBackgroundColor} from "../../utils/TableHelper";
 import {getSwaggerDocPath} from "../../utils/UrlBuilder";
@@ -133,6 +134,7 @@ export default function ProjectData() {
         enums, fetchSessionEnums,
         fetchSessionUsers
     } = accessContext;
+    useBucketAddress();
 
     useEffect(() => {
         fetchSessionUsers();

@@ -80,5 +80,5 @@ export const getManagementLogsPath = () => {
 }
 
 export const getDirectDataPath = (bucket, dataId) => {
-    return `${window.location.origin}${getContextPath()}/project/${getActiveProjectId()}/bucket/${bucket}/data/${dataId}`;
+    return `${window.location.origin}${getContextPath()}/project/${getActiveProjectId()}/bucket/${encodeURIComponent(bucket)}/data/${dataId}`;
 }
