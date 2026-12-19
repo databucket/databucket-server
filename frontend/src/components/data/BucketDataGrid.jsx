@@ -1430,7 +1430,7 @@ export default function BucketDataGrid() {
                             <FilterList color={filtering && filtersSet ? 'secondary' : undefined}/>
                         </IconButton>
                     </Tooltip>}
-                <BucketInfoDialog bucket={activeBucket}
+                <BucketInfoDialog bucket={activeBucket} view={activeView}
                                   tags={isFeatureEnabled(FEATURE_AVAILABLE_TAGS, activeView) ? bucketTags : null}/>
                 {creation &&
                     <Tooltip title="Add">
