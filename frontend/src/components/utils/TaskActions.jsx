@@ -1,5 +1,6 @@
 import React from "react";
 import {
+    Box,
     Checkbox,
     FormControl,
     FormControlLabel,
@@ -52,8 +53,15 @@ TaskActions.propTypes = {
     // the users an admin can reserve for (target owner); null: only for the current user
     owners: PropTypes.array,
     // in a tab of the settings: the list takes the rest of the height
-    fill: PropTypes.bool
+    fill: PropTypes.bool,
+    // a saved task: reserves by default for the user who runs it (username null), owners can be chosen also as that
+    savedTask: PropTypes.bool,
+    // shown as when edited, but nothing can be changed
+    readOnly: PropTypes.bool
 }
+
+// the target owner "the user who runs the task" in the select (a saved task)
+const RUNNER = '';
 
 // the most data rows reserved at once
 export const MAX_RESERVATION = 1000;
@@ -74,7 +82,8 @@ export default function TaskActions(props) {
 
     const handleActionTypeChange = (event) => {
         if (event.target.value === 'reserve')
-            props.onChange({...reserveActions(getUsername(), props.reserveNumber), ...pick(props.actions, ['number', 'random', 'username'])});
+            props.onChange({...reserveActions(props.savedTask ? null : getUsername(), props.reserveNumber),
+                ...pick(props.actions, ['number', 'random', 'username'])});
         else
             props.onChange({...props.actions, type: event.target.value});
     }
@@ -102,10 +111,13 @@ export default function TaskActions(props) {
         props.onChange({...props.actions, properties: updatedProperties});
     }
 
+    // read-only: the same controls, inert (neither clicked nor focused)
     return (
-        <Root style={props.fill ? {height: '100%', display: 'flex', flexDirection: 'column'} : {height: '95%'}}>
+        <Box sx={{height: props.fill ? '100%' : '95%'}} {...(props.readOnly && {inert: ''})}>
+        <Root style={props.fill ? {height: '100%', display: 'flex', flexDirection: 'column'} : {height: '100%'}}>
             <div className={classes.settingsContainer} style={props.fill ? {height: 'auto', flexShrink: 0, margin: '12px 24px'} : undefined}>
-                <FormControl component="fieldset">
+                {/* read-only: the radios and checkboxes greyed out through the FormControl, the fields below */}
+                <FormControl component="fieldset" disabled={props.readOnly === true}>
                     <RadioGroup
                         row
                         value={props.actions.type || ''}
@@ -140,6 +152,7 @@ export default function TaskActions(props) {
                             type="number"
                             variant="standard"
                             color="secondary"
+                            disabled={props.readOnly === true}
                             value={Number.isNaN(props.actions.number) ? '' : props.actions.number}
                             onChange={e => props.onChange({...props.actions, number: parseInt(e.target.value, 10)})}
                             inputProps={{min: 1, max: MAX_RESERVATION, step: 1}}
@@ -153,10 +166,16 @@ export default function TaskActions(props) {
                             label="Target owner"
                             variant="standard"
                             color="secondary"
-                            value={props.actions.username}
-                            onChange={e => props.onChange({...props.actions, username: e.target.value})}
-                            sx={{width: 220}}
+                            disabled={props.readOnly === true}
+                            value={props.actions.username ?? RUNNER}
+                            onChange={e => props.onChange({...props.actions, username: e.target.value === RUNNER ? null : e.target.value})}
+                            helperText={props.savedTask ? 'Only an admin who runs the task reserves for someone else.' : undefined}
+                            // the runner is the empty value, shown as a choice
+                            InputLabelProps={props.savedTask ? {shrink: true} : undefined}
+                            SelectProps={props.savedTask ? {displayEmpty: true} : undefined}
+                            sx={{width: props.savedTask ? 320 : 220}}
                         >
+                            {props.savedTask && <MenuItem value={RUNNER}><em>The user who runs the task</em></MenuItem>}
                             {props.owners.map(user =>
                                 <MenuItem key={user.id} value={user.username}>{user.username}</MenuItem>)}
                         </TextField>
@@ -187,6 +206,7 @@ export default function TaskActions(props) {
                                         value={props.actions.tagId}
                                         color="secondary"
                                         variant="standard"
+                                        disabled={props.readOnly === true}
                                     >
                                         {props.tags.map(tag => (
                                             <MenuItem key={tag.id} value={tag.id}>
@@ -230,11 +250,13 @@ export default function TaskActions(props) {
                     data={props.actions.properties ?? []}
                     properties={props.properties}
                     onChange={onActionPropertiesChange}
+                    readOnly={props.readOnly}
                     height={props.fill ? '100%' : undefined}
                     parentContentRef={actionsPropertiesContentRef}
                 />
             </div>
             }
         </Root>
+        </Box>
     );
 }
