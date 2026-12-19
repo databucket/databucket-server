@@ -236,8 +236,8 @@ const propertiesCopy = () => userClass.configuration.map(({path, type, uuid, tit
     enumId == null ? {path, type, uuid, title} : {path, type, uuid, title, enumId});
 
 // --- columns, filters, views --------------------------------------------------------------------------------
-const col = (uuidOrPath, editable = 'always', enabled = true) => ({
-    uuid: uuidOrPath.startsWith('$') ? P[uuidOrPath].uuid : uuidOrPath, enabled, sorting: true, editable, filtering: true
+const col = (uuidOrPath, editable = 'always', hidden = false) => ({
+    uuid: uuidOrPath.startsWith('$') ? P[uuidOrPath].uuid : uuidOrPath, ...(hidden && {hidden}), sorting: true, editable, filtering: true
 });
 // one set for all views of users: the most important columns shown, all other properties defined but hidden
 const SHOWN = [col('uuid_data_id', 'never'), col('uuid_tag_id'), col('uuid_reserved'), col('uuid_owner', 'never'),
@@ -249,7 +249,7 @@ const shownUuids = new Set(SHOWN.map(c => c.uuid));
 const columns = [{
     id: COLUMNS_USER, name: 'user columns', classId: CLASS_USER, description: 'The main columns shown, the other properties hidden',
     configuration: {
-        columns: [...SHOWN, ...userClass.configuration.filter(p => !shownUuids.has(p.uuid)).map(p => col(p.path, 'always', false))],
+        columns: [...SHOWN, ...userClass.configuration.filter(p => !shownUuids.has(p.uuid)).map(p => col(p.path, 'always', true))],
         properties: propertiesCopy()
     }
 }];
@@ -296,7 +296,7 @@ const columnsOf = (id, name, description, paths) => {
     return {
         id, name, classId: CLASS_USER, description,
         configuration: {
-            columns: [...shown, ...userClass.configuration.filter(p => !uuids.has(p.uuid)).map(p => col(p.path, 'always', false))],
+            columns: [...shown, ...userClass.configuration.filter(p => !uuids.has(p.uuid)).map(p => col(p.path, 'always', true))],
             properties: propertiesCopy()
         }
     };
@@ -397,10 +397,10 @@ const NOTE_PROPS = [['$.title', 'Title'], ['$.area', 'Area'], ['$.kind', 'Kind']
 const noteColumns = {
     id: COLUMNS.notes, name: 'note columns', classId: null, description: 'The notes of the QA team (a bucket without a class)',
     configuration: {
-        columns: [{uuid: 'uuid_data_id', enabled: true, sorting: true, editable: 'never', filtering: true},
-            ...NOTE_PROPS.map(p => ({uuid: p.uuid, enabled: true, sorting: true, editable: 'always', filtering: true})),
-            {uuid: 'uuid_modified_at', enabled: true, sorting: true, editable: 'never', filtering: true},
-            {uuid: 'uuid_created_by', enabled: true, sorting: true, editable: 'never', filtering: true}],
+        columns: [{uuid: 'uuid_data_id', sorting: true, editable: 'never', filtering: true},
+            ...NOTE_PROPS.map(p => ({uuid: p.uuid, sorting: true, editable: 'always', filtering: true})),
+            {uuid: 'uuid_modified_at', sorting: true, editable: 'never', filtering: true},
+            {uuid: 'uuid_created_by', sorting: true, editable: 'never', filtering: true}],
         properties: NOTE_PROPS
     }
 };

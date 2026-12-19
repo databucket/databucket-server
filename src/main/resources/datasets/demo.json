@@ -1510,35 +1510,30 @@
         "columns": [
           {
             "uuid": "uuid_data_id",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_tag_id",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_reserved",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_owner",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "f310c37a-81ae-4f4d-a578-83de038783c7",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true,
@@ -1546,399 +1541,386 @@
           },
           {
             "uuid": "740d2540-ebd0-41e4-aab8-5bf3b8c4a171",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "87f01cc4-381e-472b-aa77-6be67678ce96",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ef766ee4-b1a5-467a-a5c2-6a3dcd67526e",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "74604381-9bfc-493d-acdc-e05e5fbfb0e6",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2a145d5f-4021-4826-aca3-2ae2aa80255d",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "6c438224-afa3-4c6b-ae97-e727f89f5703",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "d2eaff45-cd14-4b61-aad0-83dcb6253a12",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "33aab4c9-995c-4af9-a4d9-5b2156c48f20",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f4f09e14-5241-4648-af83-ecd45a5abf41",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_at",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_by",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_created_at",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_created_by",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "a31ee0b0-efdd-474c-a827-534c2c74c031",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ef88e19d-8aab-4078-af7d-00c59e9630c7",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "b5df1397-d9f8-4167-a585-edba0ba988f7",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "33eeccb9-e15e-47c4-a230-9eea41db4798",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "508353f9-04cb-47d4-a7df-9573d3ebea9f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ea179597-cb41-4ba2-a7b0-a8322cdc99c2",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "1b1ce37e-ef16-4135-aeb0-9cf07aa68480",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "9d07570b-d14b-4ad1-a18e-6fb432091e9e",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "854cf9a2-fa58-4909-a273-f02da576d093",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "772b53d5-3dd0-47f4-af6d-3906441adb60",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "4b726cbe-97ae-4b20-a70d-9f727d039e76",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "5d803dac-cb1e-42b0-ac4a-13576fd3b12e",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "8e1efecc-997b-4712-a39a-5a97559977fc",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c5595b74-5867-4261-aa69-49b9dacbfa33",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ca284f09-d086-47bf-a1c5-d48bc3cb11fe",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2f47f83e-163b-49c9-a822-0f2c109795b4",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f4da7c62-4531-481f-aa4a-0ad6830e6899",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "a0e1cacb-3586-4c6c-a047-389affa8163f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "fb77b52b-4845-4ec6-a7e1-4669f905d81c",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "aba2b41d-566a-4ab4-af36-600bea34863c",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "1e02acc3-fbae-4b8c-a08e-b8e275ae1d58",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "acf52b50-efd4-42be-a73f-df0b83e87c48",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "48c34aed-ee04-440c-a5fb-4e4a6b8266d4",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "791c96b7-4ac0-4361-a63b-90ef6e33f589",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "e642ba32-431a-4943-af9e-37e7e20621bf",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "92baad4a-89a3-47f5-aa4b-4cd63ad1e07f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ecbb12d9-a76b-425a-a610-3254222eb28f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "82487798-dc66-4492-a193-c505d612c481",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f1d69fe5-fc27-4aa6-a71e-f61bbf46baba",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "db3671cd-cad4-4978-a383-7234157d2c45",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "a0bb09a4-ebba-47a8-a4f0-1d808d1417a5",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "b7301730-c885-4578-a107-d7ca995f0f68",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "0525421b-e74a-4926-a2af-4151c2749e30",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c54845bb-0840-488e-a39b-74325dde547d",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2f3423b8-0fdc-496d-ab30-4fef3b6e78c0",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "8879e532-a417-4f2d-a6d2-2ccf12958121",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f93b473e-5303-4269-abf6-0c611cc68a19",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "e9bad838-54fd-478e-ad1f-3fa1a7efd5ad",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "6f967f9f-ce51-4df1-a860-a5459786459e",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c859c6ae-0322-4edc-a134-3becf030f897",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "3abf6391-ba1c-412e-a445-164f5a586d99",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "0899d2bb-ce4b-48ae-a81a-f89a12a99f64",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "13138604-e600-40d6-a305-d7748a8e1c11",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "4ba124ed-ff63-4fe6-afd3-cd6856cf76d2",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
@@ -2297,63 +2279,54 @@
         "columns": [
           {
             "uuid": "uuid_data_id",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_tag_id",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ac1a7c48-502a-47b9-948c-2acbe6ac6230",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "529609be-a93d-4b6d-97a5-ac0388f3c4b1",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "af74bed5-f022-4eec-85ab-e740ba02f68c",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_reserved",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "b57c440d-965b-463c-995f-64a5fa97e9d7",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_at",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_by",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
@@ -2403,56 +2376,48 @@
         "columns": [
           {
             "uuid": "7b4db99d-ded6-4136-b497-ce29c89b3c62",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "cf372958-0a5f-4258-9548-f8bec970387a",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "92b3a1db-1f8e-414e-bbd3-5998d05cbea0",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ec217165-c557-4470-ad7f-1d4698efbd38",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "d8098c66-9fc3-46b2-8ce8-88910fa518e0",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "045935b6-0c0a-4a37-aa1e-8db9a8470b7c",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_at",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_by",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
@@ -2508,49 +2473,42 @@
         "columns": [
           {
             "uuid": "uuid_data_id",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_tag_id",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "b57c440d-965b-463c-995f-64a5fa97e9d8",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "529609be-a93d-4b6d-97a5-ac0388f3c4b2",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "af74bed5-f022-4eec-85ab-e740ba02f68c",
-            "enabled": true,
             "sorting": true,
             "editable": "onUpdate",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_at",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_by",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
@@ -2594,56 +2552,48 @@
         "columns": [
           {
             "uuid": "uuid_data_id",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_tag_id",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "b57c440d-965b-463c-995f-64a5fa97e9d8",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "529609be-a93d-4b6d-97a5-ac0388f3c4b2",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "af74bed5-f022-4eec-85ab-e740ba02f68d",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "af74bed5-f022-4eec-85ab-e740ba02f68c",
-            "enabled": true,
             "sorting": true,
             "editable": "onUpdate",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_at",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_by",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
@@ -2687,420 +2637,405 @@
         "columns": [
           {
             "uuid": "uuid_data_id",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_tag_id",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_reserved",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_owner",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "740d2540-ebd0-41e4-aab8-5bf3b8c4a171",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "87f01cc4-381e-472b-aa77-6be67678ce96",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ef766ee4-b1a5-467a-a5c2-6a3dcd67526e",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ef88e19d-8aab-4078-af7d-00c59e9630c7",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "b5df1397-d9f8-4167-a585-edba0ba988f7",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "33eeccb9-e15e-47c4-a230-9eea41db4798",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "508353f9-04cb-47d4-a7df-9573d3ebea9f",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "1b1ce37e-ef16-4135-aeb0-9cf07aa68480",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ea179597-cb41-4ba2-a7b0-a8322cdc99c2",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_at",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_by",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "f310c37a-81ae-4f4d-a578-83de038783c7",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "a31ee0b0-efdd-474c-a827-534c2c74c031",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "74604381-9bfc-493d-acdc-e05e5fbfb0e6",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "9d07570b-d14b-4ad1-a18e-6fb432091e9e",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "854cf9a2-fa58-4909-a273-f02da576d093",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "772b53d5-3dd0-47f4-af6d-3906441adb60",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "4b726cbe-97ae-4b20-a70d-9f727d039e76",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "5d803dac-cb1e-42b0-ac4a-13576fd3b12e",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "8e1efecc-997b-4712-a39a-5a97559977fc",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c5595b74-5867-4261-aa69-49b9dacbfa33",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ca284f09-d086-47bf-a1c5-d48bc3cb11fe",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2f47f83e-163b-49c9-a822-0f2c109795b4",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f4da7c62-4531-481f-aa4a-0ad6830e6899",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "a0e1cacb-3586-4c6c-a047-389affa8163f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "fb77b52b-4845-4ec6-a7e1-4669f905d81c",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "aba2b41d-566a-4ab4-af36-600bea34863c",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "1e02acc3-fbae-4b8c-a08e-b8e275ae1d58",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "acf52b50-efd4-42be-a73f-df0b83e87c48",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "48c34aed-ee04-440c-a5fb-4e4a6b8266d4",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "791c96b7-4ac0-4361-a63b-90ef6e33f589",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "e642ba32-431a-4943-af9e-37e7e20621bf",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "92baad4a-89a3-47f5-aa4b-4cd63ad1e07f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ecbb12d9-a76b-425a-a610-3254222eb28f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f4f09e14-5241-4648-af83-ecd45a5abf41",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "82487798-dc66-4492-a193-c505d612c481",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f1d69fe5-fc27-4aa6-a71e-f61bbf46baba",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "db3671cd-cad4-4978-a383-7234157d2c45",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "a0bb09a4-ebba-47a8-a4f0-1d808d1417a5",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "b7301730-c885-4578-a107-d7ca995f0f68",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "0525421b-e74a-4926-a2af-4151c2749e30",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c54845bb-0840-488e-a39b-74325dde547d",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2f3423b8-0fdc-496d-ab30-4fef3b6e78c0",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "8879e532-a417-4f2d-a6d2-2ccf12958121",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f93b473e-5303-4269-abf6-0c611cc68a19",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "e9bad838-54fd-478e-ad1f-3fa1a7efd5ad",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2a145d5f-4021-4826-aca3-2ae2aa80255d",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "d2eaff45-cd14-4b61-aad0-83dcb6253a12",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "6f967f9f-ce51-4df1-a860-a5459786459e",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c859c6ae-0322-4edc-a134-3becf030f897",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "3abf6391-ba1c-412e-a445-164f5a586d99",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "0899d2bb-ce4b-48ae-a81a-f89a12a99f64",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "13138604-e600-40d6-a305-d7748a8e1c11",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "33aab4c9-995c-4af9-a4d9-5b2156c48f20",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "4ba124ed-ff63-4fe6-afd3-cd6856cf76d2",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "6c438224-afa3-4c6b-ae97-e727f89f5703",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
@@ -3459,420 +3394,403 @@
         "columns": [
           {
             "uuid": "uuid_data_id",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_tag_id",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_reserved",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_owner",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "740d2540-ebd0-41e4-aab8-5bf3b8c4a171",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "87f01cc4-381e-472b-aa77-6be67678ce96",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ef766ee4-b1a5-467a-a5c2-6a3dcd67526e",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2a145d5f-4021-4826-aca3-2ae2aa80255d",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f4f09e14-5241-4648-af83-ecd45a5abf41",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "82487798-dc66-4492-a193-c505d612c481",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f1d69fe5-fc27-4aa6-a71e-f61bbf46baba",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "db3671cd-cad4-4978-a383-7234157d2c45",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "8879e532-a417-4f2d-a6d2-2ccf12958121",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f93b473e-5303-4269-abf6-0c611cc68a19",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "e9bad838-54fd-478e-ad1f-3fa1a7efd5ad",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_at",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_by",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "f310c37a-81ae-4f4d-a578-83de038783c7",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "a31ee0b0-efdd-474c-a827-534c2c74c031",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "74604381-9bfc-493d-acdc-e05e5fbfb0e6",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ef88e19d-8aab-4078-af7d-00c59e9630c7",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "b5df1397-d9f8-4167-a585-edba0ba988f7",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "33eeccb9-e15e-47c4-a230-9eea41db4798",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "508353f9-04cb-47d4-a7df-9573d3ebea9f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ea179597-cb41-4ba2-a7b0-a8322cdc99c2",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "1b1ce37e-ef16-4135-aeb0-9cf07aa68480",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "9d07570b-d14b-4ad1-a18e-6fb432091e9e",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "854cf9a2-fa58-4909-a273-f02da576d093",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "772b53d5-3dd0-47f4-af6d-3906441adb60",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "4b726cbe-97ae-4b20-a70d-9f727d039e76",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "5d803dac-cb1e-42b0-ac4a-13576fd3b12e",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "8e1efecc-997b-4712-a39a-5a97559977fc",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c5595b74-5867-4261-aa69-49b9dacbfa33",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ca284f09-d086-47bf-a1c5-d48bc3cb11fe",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2f47f83e-163b-49c9-a822-0f2c109795b4",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f4da7c62-4531-481f-aa4a-0ad6830e6899",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "a0e1cacb-3586-4c6c-a047-389affa8163f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "fb77b52b-4845-4ec6-a7e1-4669f905d81c",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "aba2b41d-566a-4ab4-af36-600bea34863c",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "1e02acc3-fbae-4b8c-a08e-b8e275ae1d58",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "acf52b50-efd4-42be-a73f-df0b83e87c48",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "48c34aed-ee04-440c-a5fb-4e4a6b8266d4",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "791c96b7-4ac0-4361-a63b-90ef6e33f589",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "e642ba32-431a-4943-af9e-37e7e20621bf",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "92baad4a-89a3-47f5-aa4b-4cd63ad1e07f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ecbb12d9-a76b-425a-a610-3254222eb28f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "a0bb09a4-ebba-47a8-a4f0-1d808d1417a5",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "b7301730-c885-4578-a107-d7ca995f0f68",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "0525421b-e74a-4926-a2af-4151c2749e30",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c54845bb-0840-488e-a39b-74325dde547d",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2f3423b8-0fdc-496d-ab30-4fef3b6e78c0",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "d2eaff45-cd14-4b61-aad0-83dcb6253a12",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "6f967f9f-ce51-4df1-a860-a5459786459e",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c859c6ae-0322-4edc-a134-3becf030f897",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "3abf6391-ba1c-412e-a445-164f5a586d99",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "0899d2bb-ce4b-48ae-a81a-f89a12a99f64",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "13138604-e600-40d6-a305-d7748a8e1c11",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "33aab4c9-995c-4af9-a4d9-5b2156c48f20",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "4ba124ed-ff63-4fe6-afd3-cd6856cf76d2",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "6c438224-afa3-4c6b-ae97-e727f89f5703",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
@@ -4231,420 +4149,403 @@
         "columns": [
           {
             "uuid": "uuid_data_id",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_tag_id",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_reserved",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_owner",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "33aab4c9-995c-4af9-a4d9-5b2156c48f20",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "4ba124ed-ff63-4fe6-afd3-cd6856cf76d2",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "6c438224-afa3-4c6b-ae97-e727f89f5703",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "87f01cc4-381e-472b-aa77-6be67678ce96",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ef766ee4-b1a5-467a-a5c2-6a3dcd67526e",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2a145d5f-4021-4826-aca3-2ae2aa80255d",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "d2eaff45-cd14-4b61-aad0-83dcb6253a12",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "3abf6391-ba1c-412e-a445-164f5a586d99",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "6f967f9f-ce51-4df1-a860-a5459786459e",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c859c6ae-0322-4edc-a134-3becf030f897",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "13138604-e600-40d6-a305-d7748a8e1c11",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_at",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_by",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "f310c37a-81ae-4f4d-a578-83de038783c7",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "a31ee0b0-efdd-474c-a827-534c2c74c031",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "74604381-9bfc-493d-acdc-e05e5fbfb0e6",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ef88e19d-8aab-4078-af7d-00c59e9630c7",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "b5df1397-d9f8-4167-a585-edba0ba988f7",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "33eeccb9-e15e-47c4-a230-9eea41db4798",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "508353f9-04cb-47d4-a7df-9573d3ebea9f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ea179597-cb41-4ba2-a7b0-a8322cdc99c2",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "1b1ce37e-ef16-4135-aeb0-9cf07aa68480",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "9d07570b-d14b-4ad1-a18e-6fb432091e9e",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "854cf9a2-fa58-4909-a273-f02da576d093",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "740d2540-ebd0-41e4-aab8-5bf3b8c4a171",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "772b53d5-3dd0-47f4-af6d-3906441adb60",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "4b726cbe-97ae-4b20-a70d-9f727d039e76",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "5d803dac-cb1e-42b0-ac4a-13576fd3b12e",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "8e1efecc-997b-4712-a39a-5a97559977fc",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c5595b74-5867-4261-aa69-49b9dacbfa33",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ca284f09-d086-47bf-a1c5-d48bc3cb11fe",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2f47f83e-163b-49c9-a822-0f2c109795b4",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f4da7c62-4531-481f-aa4a-0ad6830e6899",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "a0e1cacb-3586-4c6c-a047-389affa8163f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "fb77b52b-4845-4ec6-a7e1-4669f905d81c",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "aba2b41d-566a-4ab4-af36-600bea34863c",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "1e02acc3-fbae-4b8c-a08e-b8e275ae1d58",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "acf52b50-efd4-42be-a73f-df0b83e87c48",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "48c34aed-ee04-440c-a5fb-4e4a6b8266d4",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "791c96b7-4ac0-4361-a63b-90ef6e33f589",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "e642ba32-431a-4943-af9e-37e7e20621bf",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "92baad4a-89a3-47f5-aa4b-4cd63ad1e07f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ecbb12d9-a76b-425a-a610-3254222eb28f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f4f09e14-5241-4648-af83-ecd45a5abf41",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "82487798-dc66-4492-a193-c505d612c481",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f1d69fe5-fc27-4aa6-a71e-f61bbf46baba",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "db3671cd-cad4-4978-a383-7234157d2c45",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "a0bb09a4-ebba-47a8-a4f0-1d808d1417a5",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "b7301730-c885-4578-a107-d7ca995f0f68",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "0525421b-e74a-4926-a2af-4151c2749e30",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c54845bb-0840-488e-a39b-74325dde547d",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2f3423b8-0fdc-496d-ab30-4fef3b6e78c0",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "8879e532-a417-4f2d-a6d2-2ccf12958121",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f93b473e-5303-4269-abf6-0c611cc68a19",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "e9bad838-54fd-478e-ad1f-3fa1a7efd5ad",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "0899d2bb-ce4b-48ae-a81a-f89a12a99f64",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
@@ -5003,420 +4904,404 @@
         "columns": [
           {
             "uuid": "uuid_data_id",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_tag_id",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_reserved",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_owner",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "87f01cc4-381e-472b-aa77-6be67678ce96",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ef766ee4-b1a5-467a-a5c2-6a3dcd67526e",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f4da7c62-4531-481f-aa4a-0ad6830e6899",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "aba2b41d-566a-4ab4-af36-600bea34863c",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "1e02acc3-fbae-4b8c-a08e-b8e275ae1d58",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "acf52b50-efd4-42be-a73f-df0b83e87c48",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "48c34aed-ee04-440c-a5fb-4e4a6b8266d4",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "e642ba32-431a-4943-af9e-37e7e20621bf",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ecbb12d9-a76b-425a-a610-3254222eb28f",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "fb77b52b-4845-4ec6-a7e1-4669f905d81c",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_at",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_by",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "f310c37a-81ae-4f4d-a578-83de038783c7",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "a31ee0b0-efdd-474c-a827-534c2c74c031",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "74604381-9bfc-493d-acdc-e05e5fbfb0e6",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ef88e19d-8aab-4078-af7d-00c59e9630c7",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "b5df1397-d9f8-4167-a585-edba0ba988f7",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "33eeccb9-e15e-47c4-a230-9eea41db4798",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "508353f9-04cb-47d4-a7df-9573d3ebea9f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ea179597-cb41-4ba2-a7b0-a8322cdc99c2",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "1b1ce37e-ef16-4135-aeb0-9cf07aa68480",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "9d07570b-d14b-4ad1-a18e-6fb432091e9e",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "854cf9a2-fa58-4909-a273-f02da576d093",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "740d2540-ebd0-41e4-aab8-5bf3b8c4a171",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "772b53d5-3dd0-47f4-af6d-3906441adb60",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "4b726cbe-97ae-4b20-a70d-9f727d039e76",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "5d803dac-cb1e-42b0-ac4a-13576fd3b12e",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "8e1efecc-997b-4712-a39a-5a97559977fc",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c5595b74-5867-4261-aa69-49b9dacbfa33",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "ca284f09-d086-47bf-a1c5-d48bc3cb11fe",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2f47f83e-163b-49c9-a822-0f2c109795b4",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "a0e1cacb-3586-4c6c-a047-389affa8163f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "791c96b7-4ac0-4361-a63b-90ef6e33f589",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "92baad4a-89a3-47f5-aa4b-4cd63ad1e07f",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f4f09e14-5241-4648-af83-ecd45a5abf41",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "82487798-dc66-4492-a193-c505d612c481",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f1d69fe5-fc27-4aa6-a71e-f61bbf46baba",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "db3671cd-cad4-4978-a383-7234157d2c45",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "a0bb09a4-ebba-47a8-a4f0-1d808d1417a5",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "b7301730-c885-4578-a107-d7ca995f0f68",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "0525421b-e74a-4926-a2af-4151c2749e30",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c54845bb-0840-488e-a39b-74325dde547d",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2f3423b8-0fdc-496d-ab30-4fef3b6e78c0",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "8879e532-a417-4f2d-a6d2-2ccf12958121",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "f93b473e-5303-4269-abf6-0c611cc68a19",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "e9bad838-54fd-478e-ad1f-3fa1a7efd5ad",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "2a145d5f-4021-4826-aca3-2ae2aa80255d",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "d2eaff45-cd14-4b61-aad0-83dcb6253a12",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "6f967f9f-ce51-4df1-a860-a5459786459e",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "c859c6ae-0322-4edc-a134-3becf030f897",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "3abf6391-ba1c-412e-a445-164f5a586d99",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "0899d2bb-ce4b-48ae-a81a-f89a12a99f64",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "13138604-e600-40d6-a305-d7748a8e1c11",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "33aab4c9-995c-4af9-a4d9-5b2156c48f20",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "4ba124ed-ff63-4fe6-afd3-cd6856cf76d2",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "6c438224-afa3-4c6b-ae97-e727f89f5703",
-            "enabled": false,
+            "hidden": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
@@ -5775,56 +5660,48 @@
         "columns": [
           {
             "uuid": "uuid_data_id",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "8cdf2666-070d-4a9d-a09f-6ade8d260afd",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "95c6fb0d-6611-4e06-aee1-867a8f14dd8e",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "b5fe9711-ebbd-4f36-a8c5-e6b05e333548",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "7a66eace-c0bc-458a-aaa4-4397d653a17e",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "aeae3294-8f85-444f-a38b-b7bdde2a87d9",
-            "enabled": true,
             "sorting": true,
             "editable": "always",
             "filtering": true
           },
           {
             "uuid": "uuid_modified_at",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true
           },
           {
             "uuid": "uuid_created_by",
-            "enabled": true,
             "sorting": true,
             "editable": "never",
             "filtering": true

@@ -467,7 +467,7 @@ export default function BucketDataGrid() {
         [activeBucket, tags]);
 
     // the sort a view starts with: the user's own sort saved for the bucket and view (also no
-    // sort), otherwise the view's default sort (getStartOrder: colId = index among the enabled columns)
+    // sort), otherwise the view's default sort (getStartOrder: colId = index among the columns)
     const viewSavedState = view => {
         const savedState = getBucketTableState(activeBucket.id);
         if (savedState.viewId === view.id)
