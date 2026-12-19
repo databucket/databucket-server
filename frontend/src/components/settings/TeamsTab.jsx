@@ -57,6 +57,7 @@ export default function TeamsTab() {
                 data={teams}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                split
                 tabs={[
                     detailsTab(DETAILS),
                     linkedTab({field: 'usersIds', label: 'Users', columns: userColumns, data: users,

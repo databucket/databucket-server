@@ -121,6 +121,7 @@ export default function BucketsTab() {
                 data={buckets}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                split={['details', 'groupsIds']}
                 tabs={[
                     detailsTab(details),
                     linkedTab({field: 'groupsIds', label: 'Groups', columns: GROUP_COLUMNS, data: groups,

@@ -102,6 +102,7 @@ export default function TasksTab() {
                 data={tasks}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                combine={[{key: 'availableIn', label: 'Available in', keys: ['classesIds', 'bucketsIds']}]}
                 tabs={[
                     detailsTab(details),
                     {

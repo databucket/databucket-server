@@ -51,6 +51,7 @@ export default function UsersTab() {
                 searchColumns={SEARCH_COLUMNS}
                 data={users}
                 fields={FIELDS}
+                split
                 tabs={[
                     detailsTab(details),
                     linkedTab({field: 'teamsIds', label: 'Teams', columns: NAME_COLUMNS, data: teams,
