@@ -126,8 +126,13 @@ export default function SelectGrid({title, columns, data, selectedIds = NO_IDS, 
         // an icon
         ...(column.searchable === false && column.sorting === false ? {width: column.width ?? 70} : columnWidth(column)),
         sortable: column.sorting !== false,
-        renderCell: ({row}) => column.render != null ? column.render(row)
-            : column.type === 'boolean' ? <BooleanCell value={row[column.field]}/> : cellText(column, row)
+        renderCell: ({row}) => {
+            const content = column.render != null ? column.render(row)
+                : column.type === 'boolean' ? <BooleanCell value={row[column.field]}/> : cellText(column, row);
+            // info(row): shown after the value in brackets, not searched nor copied
+            return column.info == null ? content
+                : <>{content}<Box component="span" sx={{color: 'text.secondary', ml: 1}}>({column.info(row)})</Box></>;
+        }
     }));
 
     const rowMenu = useRowMenu((id, field) => {

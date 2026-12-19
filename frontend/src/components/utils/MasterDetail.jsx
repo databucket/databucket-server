@@ -48,8 +48,9 @@ import {setUnsavedChangesGuard} from '../../utils/UnsavedChanges';
 // side in the place of the first of them, the others stay tabs; an array of keys in it = panels one under the other in
 // one column (['details', ['bucketsIds', 'classesIds']]). The first column (Details) takes a third of the width
 // (narrow window: one under the other).
-// combine: [{key, label, keys}] = the tabs of the keys in one tab (label), one under the other, in the place of the first
-// of them; split may name it by its key.
+// infoTab: the key of a tab (or of combine) whose count is shown in the list after the name, e.g. "QA team (4)".
+// combine: [{key, label, keys, row}] = the tabs of the keys in one tab (label), one under the other (row: side by side,
+// in halves), in the place of the first of them; split may name it by its key (its panels then one under the other).
 
 const NO_ITEMS = [];
 const NO_ERRORS = {};
@@ -78,7 +79,7 @@ const itemNameOf = item => item.name;
 export default function MasterDetail({title, help, itemName, nameOf = itemNameOf, tableKey, data, emptyItem, fields, tabs: allTabs, onSave,
                                          canAdd = true, onDelete, deleteText, ownQuestion = false, whyNotDelete, onRefresh,
                                          rowActions = NO_ITEMS, toolbarActions = NO_ITEMS, columns = NAME_COLUMNS,
-                                         searchColumns = SEARCH_COLUMNS, height = '100vh', split = false, combine = NO_ITEMS}) {
+                                         searchColumns = SEARCH_COLUMNS, height = '100vh', split = false, combine = NO_ITEMS, infoTab}) {
 
     const theme = useTheme();
     const [saved] = useState(() => getTableState(tableKey));
@@ -101,15 +102,17 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
     const item = edited?.draft ?? chosen;
     const adding = edited != null && edited.original == null;
     const tabs = adding ? allTabs.filter(({existing}) => existing !== true) : allTabs;
+    // Properties: always the last tab
+    const ordered = [...tabs.filter(({key}) => key !== 'properties'), ...tabs.filter(({key}) => key === 'properties')];
     // the tabs of combine in one, their panels (members) one under the other
-    const panels = combine.reduce((list, {key, label, keys}) => {
+    const panels = combine.reduce((list, {key, label, keys, row}) => {
         const members = keys.map(member => list.find(shown => shown.key === member)).filter(Boolean);
         if (members.length === 0)
             return list;
-        const one = {key, label, members, count: item => members.reduce((sum, shown) => sum + (shown.count?.(item) ?? 0), 0)};
+        const one = {key, label, members, row, count: item => members.reduce((sum, shown) => sum + (shown.count?.(item) ?? 0), 0)};
         const first = list.find(shown => members.includes(shown));
         return list.flatMap(shown => shown === first ? [one] : members.includes(shown) ? [] : [shown]);
-    }, tabs);
+    }, ordered);
     const membersOf = shown => shown.members ?? [shown];
     // the tabs side by side: shown together as the first of them
     const splitColumns = split === true ? panels.map(shown => [shown]) : split ? split
@@ -123,6 +126,9 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
         return grouped && together.some(shown => shown.key === panel) ? together[0].key : panel;
     };
     const shownTab = shownTabs.find(({key}) => key === tabOf(tab)) ?? shownTabs[0];
+    // the count of infoTab after the name in the list; the search stays on the name
+    const info = infoTab != null ? panels.find(({key}) => key === infoTab)?.count : null;
+    const listColumns = info == null ? columns : columns.map(column => column.title !== 'Name' ? column : {...column, info});
 
     // the edited item is gone (deleted by someone else, seen after Refresh)
     useEffect(() => {
@@ -323,7 +329,7 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
                 <SelectGrid
                     title={title}
                     titleHelp={help}
-                    columns={columns}
+                    columns={listColumns}
                     searchColumns={searchColumns}
                     data={data ?? NO_ITEMS}
                     height="100%"
@@ -384,7 +390,14 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
                                     {stack(column.flatMap(membersOf))}
                                 </Box>)}
                         </Box> : shownTab.members != null ?
-                            <Box sx={{flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column'}}>{stack(shownTab.members)}</Box>
+                            <Box sx={{flex: 1, minHeight: 0, display: 'flex', flexDirection: shownTab.row ? {xs: 'column', md: 'row'} : 'column'}}>
+                                {shownTab.row ? shownTab.members.map((shown, index) =>
+                                    <Box key={shown.key} sx={{flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column',
+                                        borderColor: 'divider', borderStyle: 'solid',
+                                        borderWidth: index === 0 ? 0 : {xs: '1px 0 0 0', md: '0 0 0 1px'}}}>
+                                        {stack([shown])}
+                                    </Box>) : stack(shownTab.members)}
+                            </Box>
                             : tabBody(shownTab)}
                 </> : data != null &&
                     <Typography color="text.secondary" sx={{p: 3}}>{`There is no ${itemName} yet.`}</Typography>}

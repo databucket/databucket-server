@@ -121,6 +121,7 @@ export default function BucketsTab() {
                 data={buckets}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                infoTab="groupsIds"
                 split={['details', 'groupsIds']}
                 tabs={[
                     detailsTab(details),

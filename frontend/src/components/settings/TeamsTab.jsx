@@ -57,6 +57,7 @@ export default function TeamsTab() {
                 data={teams}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                infoTab="usersIds"
                 split
                 tabs={[
                     detailsTab(DETAILS),

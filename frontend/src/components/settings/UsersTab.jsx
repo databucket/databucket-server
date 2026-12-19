@@ -51,6 +51,7 @@ export default function UsersTab() {
                 searchColumns={SEARCH_COLUMNS}
                 data={users}
                 fields={FIELDS}
+                infoTab="teamsIds"
                 split
                 tabs={[
                     detailsTab(details),

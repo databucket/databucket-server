@@ -67,6 +67,7 @@ export default function GroupsTab() {
                 data={groups}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                infoTab="bucketsIds"
                 split={['details', 'bucketsIds']}
                 tabs={[
                     detailsTab(DETAILS),

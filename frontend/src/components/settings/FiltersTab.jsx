@@ -33,7 +33,7 @@ const FilterRules = ({item, dataClass, editing, change, tags, users, enums}) => 
     // would start the builder again
     const merged = useProperties(item.configuration.properties, dataClass);
     const [properties] = useState(merged);
-    const config = useBuilderConfig({properties, tags, users, enums, readOnly: !editing});
+    const config = useBuilderConfig({properties, tags, users, enums});
     const [startTree] = useState(() => treeOfLogic(item.configuration.logic, item.configuration.tree, config));
     const start = useRef(item.configuration).current;
     return (
@@ -82,6 +82,8 @@ export default function FiltersTab() {
                 data={filters}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                infoTab="rules"
+                split={['details', 'rules']}
                 tabs={[
                     detailsTab(details),
                     {

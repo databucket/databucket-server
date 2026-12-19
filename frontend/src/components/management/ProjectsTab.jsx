@@ -116,6 +116,7 @@ export default function ProjectsTab() {
                 data={projects}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                infoTab="usersIds"
                 tabs={[
                     detailsTab(DETAILS),
                     linkedTab({field: 'usersIds', label: 'Users', columns: userColumns, data: users,

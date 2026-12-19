@@ -53,6 +53,7 @@ export default function TagsTab() {
                 data={tags}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                infoTab="availableIn"
                 split={['details', 'availableIn']}
                 combine={[{key: 'availableIn', label: 'Available in', keys: ['classesIds', 'bucketsIds']}]}
                 tabs={[

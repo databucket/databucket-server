@@ -103,8 +103,9 @@ export default function ViewsTab() {
                 data={views}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                infoTab="availableIn"
                 split={['details', 'featuresIds']}
-                combine={[{key: 'availableIn', label: 'Available in', keys: ['classesIds', 'bucketsIds']}]}
+                combine={[{key: 'availableIn', label: 'Available in', keys: ['classesIds', 'bucketsIds'], row: true}]}
                 tabs={[
                     detailsTab(details),
                     linkedTab({field: 'featuresIds', label: 'Features', columns: FEATURE_COLUMNS, data: features,

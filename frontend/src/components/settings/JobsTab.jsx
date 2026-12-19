@@ -154,6 +154,7 @@ export default function JobsTab() {
                 data={jobs}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                infoTab="rules"
                 tabs={[
                     detailsTab(details),
                     {

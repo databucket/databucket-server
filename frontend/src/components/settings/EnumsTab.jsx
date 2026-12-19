@@ -36,6 +36,7 @@ export default function EnumsTab() {
                 data={enums}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                infoTab="items"
                 split
                 tabs={[
                     detailsTab(DETAILS),

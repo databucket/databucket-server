@@ -56,6 +56,7 @@ export default function ColumnsTab() {
                 data={columns}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                infoTab="columns"
                 tabs={[
                     detailsTab(details),
                     {
