@@ -10,6 +10,7 @@ import {
     ListItemButton,
     ListItemIcon,
     ListItemText,
+    ListSubheader,
     Toolbar,
     Tooltip,
     Typography
@@ -71,7 +72,7 @@ const PanelLink = ({label, icon: Icon, to, selected, open, color}) => (
 /**
  * The frame of Settings and Management, as that of the data: the blue bar with the name of the area and the user menu, the
  * side panel with the pages of the area; the other areas (Data, Settings or Management) in the bar.
- * pages: [{value, label, icon, to}], value: the page shown.
+ * pages: [{value, label, icon, to, group}] (a group: its pages one after another), value: the page shown.
  */
 export default function AreaShell({area, title, pages, value, children}) {
     const theme = useTheme();
@@ -122,9 +123,23 @@ export default function AreaShell({area, title, pages, value, children}) {
                     <IconButton onClick={() => toggle(false)} size="large" aria-label="close drawer"><ChevronLeftIcon/></IconButton>
                 </Box>
                 <Divider/>
-                <List component="nav" aria-label={title} sx={{overflowY: 'auto', overflowX: 'hidden', flex: '0 1 auto'}}>
-                    {pages.map(page => <PanelLink key={page.value} {...page} selected={page.value === value} open={open}
-                                                  color={color}/>)}
+                <List component="nav" aria-label={title} dense sx={{overflowY: 'auto', overflowX: 'hidden', flex: '0 1 auto'}}>
+                    {pages.map((page, index) => {
+                        // a new group: its name over it in the open panel, a line in the narrow one
+                        const first = page.group != null && page.group !== pages[index - 1]?.group;
+                        return (
+                            <React.Fragment key={page.value}>
+                                {first && (open
+                                    ? <ListSubheader disableSticky
+                                                     sx={{lineHeight: '28px', mt: index > 0 ? 1 : 0, bgcolor: 'transparent',
+                                                         fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.08em'}}>
+                                        {page.group}
+                                    </ListSubheader>
+                                    : index > 0 && <Divider sx={{my: 0.5}}/>)}
+                                <PanelLink {...page} selected={page.value === value} open={open} color={color}/>
+                            </React.Fragment>
+                        );
+                    })}
                 </List>
                 <Divider/>
             </Drawer>

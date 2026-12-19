@@ -53,12 +53,16 @@ import UsersTab from "./UsersTab";
 import AreaShell from "../common/AreaShell";
 import BucketsIcon from "../common/BucketsIcon";
 
-// the pages of Settings, in the order of the side panel
-const PAGES = [['teams', 'Teams', TeamsIcon], ['users', 'Users', UsersIcon], ['classes', 'Classes', ClassesIcon],
-    ['icons', 'Icons', IconsIcon], ['enums', 'Enums', EnumsIcon], ['groups', 'Groups', GroupsIcon],
-    ['buckets', 'Buckets', BucketsIcon], ['tags', 'Tags', TagsIcon], ['columns', 'Columns', ColumnsIcon],
-    ['filters', 'Filters', FiltersIcon], ['views', 'Views', ViewsIcon], ['tasks', 'Tasks', TasksIcon],
-    ['jobs', 'Jobs', JobsIcon], ['activity', 'Activity', ActivityIcon]];
+// the pages of Settings, in the order of the side panel (that of the setup: each uses those above it), in groups
+const PAGES = [
+    ['teams', 'Teams', TeamsIcon, 'Access'], ['users', 'Users', UsersIcon, 'Access'],
+    ['classes', 'Classes', ClassesIcon, 'Data model'], ['icons', 'Icons', IconsIcon, 'Data model'],
+    ['enums', 'Enums', EnumsIcon, 'Data model'],
+    ['groups', 'Groups', GroupsIcon, 'Buckets'], ['buckets', 'Buckets', BucketsIcon, 'Buckets'], ['tags', 'Tags', TagsIcon, 'Buckets'],
+    ['columns', 'Columns', ColumnsIcon, 'Presentation'], ['filters', 'Filters', FiltersIcon, 'Presentation'],
+    ['views', 'Views', ViewsIcon, 'Presentation'],
+    ['tasks', 'Tasks', TasksIcon, 'Automation'], ['jobs', 'Jobs', JobsIcon, 'Automation'],
+    ['activity', 'Activity', ActivityIcon, 'History']];
 
 export default function _ProjectSettingsTabs() {
     const location = useLocation();
@@ -82,7 +86,7 @@ export default function _ProjectSettingsTabs() {
 
     return (
         <AreaShell area="settings" title="Settings" value={getTabsValue(location.pathname)}
-                   pages={PAGES.map(([value, label, icon]) => ({value, label, icon, to: `${getProjectSettingsPath()}/${value}`}))}>
+                   pages={PAGES.map(([value, label, icon, group]) => ({value, label, icon, group, to: `${getProjectSettingsPath()}/${value}`}))}>
                 <RolesProvider><GroupsProvider><BucketsProvider><UsersProvider><ClassesProvider>
                     <TagsProvider><ColumnsProvider> <EnumsProvider> <FiltersProvider> <TasksProvider>
                         <EventsProvider><ViewsProvider> <TeamsProvider> <SvgProvider>
