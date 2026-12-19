@@ -117,6 +117,7 @@ export default function ProjectsTab() {
                 emptyItem={EMPTY}
                 fields={FIELDS}
                 infoTab="usersIds"
+                split={['details', 'usersIds']}
                 tabs={[
                     detailsTab(DETAILS),
                     linkedTab({field: 'usersIds', label: 'Users', columns: userColumns, data: users,

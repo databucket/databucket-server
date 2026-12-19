@@ -155,6 +155,7 @@ export default function JobsTab() {
                 emptyItem={EMPTY}
                 fields={FIELDS}
                 infoTab="rules"
+                split={['details', 'rules']}
                 tabs={[
                     detailsTab(details),
                     {

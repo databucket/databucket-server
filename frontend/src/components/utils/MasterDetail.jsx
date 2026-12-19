@@ -306,15 +306,21 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
     </>;
 
     // panels one under the other, each under its title
-    const stack = shownPanels => shownPanels.map((shown, place) =>
+    // panels one under the other, each under its title; a combined one (Available in) under its title, its panels under
+    // smaller ones
+    const stack = (shownPanels, inner = false) => shownPanels.map((shown, place) =>
         <Box key={shown.key} sx={{flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column',
             borderTop: place === 0 ? 0 : 1, borderColor: 'divider'}}>
-            <Box sx={{...bar, display: 'flex', alignItems: 'center', minHeight: 48, px: 3, borderBottom: 1, borderColor: 'divider'}}>
-                <Typography variant="button" component="h3" color="text.secondary">
+            <Box sx={{...bar, display: 'flex', alignItems: 'center', minHeight: inner ? 36 : 48, px: 3, borderBottom: 1,
+                borderColor: 'divider'}}>
+                <Typography variant={inner ? 'caption' : 'button'} component={inner ? 'h4' : 'h3'} color="text.secondary"
+                            sx={inner ? {textTransform: 'uppercase', fontWeight: 500} : undefined}>
                     {shown.count != null ? `${shown.label} (${shown.count(item)})` : shown.label}
                 </Typography>
             </Box>
-            {tabBody(shown)}
+            {shown.members != null
+                ? <Box sx={{flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column'}}>{stack(shown.members, true)}</Box>
+                : tabBody(shown)}
         </Box>);
 
     const bar = {backgroundColor: getTableToolbarBackgroundColor(theme), flexShrink: 0};
@@ -387,7 +393,7 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
                                     borderColor: 'divider', borderStyle: 'solid',
                                     borderWidth: index === 0 ? 0 : {xs: '1px 0 0 0', md: '0 0 0 1px'}
                                 }}>
-                                    {stack(column.flatMap(membersOf))}
+                                    {stack(column)}
                                 </Box>)}
                         </Box> : shownTab.members != null ?
                             <Box sx={{flex: 1, minHeight: 0, display: 'flex', flexDirection: shownTab.row ? {xs: 'column', md: 'row'} : 'column'}}>

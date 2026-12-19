@@ -19,7 +19,7 @@ const columnsOf = item => item.configuration.columns ?? [];
 
 const ColumnList = ({item, dataClass, editing, change}) => {
     const properties = useProperties(item.configuration.properties, dataClass);
-    return <ListTab hint={editing && 'In the order of the table. A row can be dragged to its place.'}>
+    return <ListTab>
         <ColumnsTable title="" height="100%" readOnly={!editing} columns={columnsOf(item)} properties={properties}
                       // with the properties of the class, which the columns refer to
                       onChange={columns => change({configuration: {...item.configuration, properties, columns}})}/>
@@ -57,6 +57,7 @@ export default function ColumnsTab() {
                 emptyItem={EMPTY}
                 fields={FIELDS}
                 infoTab="columns"
+                split={['details', 'columns']}
                 tabs={[
                     detailsTab(details),
                     {
