@@ -1,6 +1,6 @@
-import React, {useContext, useRef, useState} from "react";
-import {CollectionsBookmark, UploadFile} from "@mui/icons-material";
-import {Box, Button, Checkbox, FormControlLabel, FormHelperText, Typography, ListItemIcon, ListItemText, Menu, MenuItem, TextField, useTheme} from "@mui/material";
+import React, {useContext, useEffect, useRef, useState} from "react";
+import {Apps, Interests, UploadFile} from "@mui/icons-material";
+import {Box, Button, Checkbox, FormControlLabel, FormHelperText, IconButton, Typography, ListItemIcon, ListItemText, Menu, MenuItem, Popover, TextField, Tooltip, useTheme} from "@mui/material";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
 import {getButtonColor} from "../../utils/TableHelper";
 import SvgContext from "../../context/svgs/SvgContext";
@@ -24,11 +24,45 @@ const structureError = structure => {
     return toSvgElement(structure) == null ? 'Not an SVG picture' : null;
 };
 
-// where to load the picture from, when edited: a file or the library of Databucket; another load replaces the picture,
-// the texts stay
+// the icons a bucket, view… can have (the Material Icons font) as SVG pictures, loaded when first asked for
+function MaterialIcons({anchor, onClose, onPick, image}) {
+    const [icons, setIcons] = useState(null);
+    const [search, setSearch] = useState('');
+
+    useEffect(() => {
+        if (anchor != null && icons == null)
+            import("../../utils/MaterialIconSvgs").then(module => setIcons(module.MATERIAL_ICON_SVGS));
+    }, [anchor, icons]);
+
+    const words = search.trim().toLowerCase().replace(/\s+/g, '_');
+    const shown = (icons ?? []).filter(([name]) => name.includes(words));
+    return <Popover open={anchor != null} anchorEl={anchor} onClose={onClose}
+                    anchorOrigin={{vertical: 'bottom', horizontal: 'right'}} transformOrigin={{vertical: 'top', horizontal: 'right'}}>
+        <Box sx={{p: 1.5, width: 412}}>
+            <TextField autoFocus fullWidth size="small" variant="outlined" placeholder="Search" value={search}
+                       inputProps={{'aria-label': 'Search icons'}} onChange={event => setSearch(event.target.value)}/>
+            <Box sx={{display: 'flex', flexWrap: 'wrap', mt: 1, height: 280, overflowY: 'auto', alignContent: 'flex-start'}}>
+                {icons == null && <Typography variant="body2" color="text.secondary" sx={{p: 1}}>Loading…</Typography>}
+                {icons != null && shown.length === 0 &&
+                    <Typography variant="body2" color="text.secondary" sx={{p: 1}}>No icon matches</Typography>}
+                {shown.map(([name, svg]) =>
+                    <Tooltip key={name} title={name} disableInteractive>
+                        <IconButton aria-label={name} onClick={() => onPick(svg, name)}>
+                            {image({structure: svg}, 24)}
+                        </IconButton>
+                    </Tooltip>)}
+            </Box>
+        </Box>
+    </Popover>;
+}
+
+// where to load the picture from, when edited: the icons of the application (Material), a shape of the library of
+// Databucket or a file;
+// another load replaces the picture, the texts stay
 function LoadControl({item, change, image}) {
     const inputRef = useRef(null);
     const [libraryAnchor, setLibraryAnchor] = useState(null);
+    const [iconsAnchor, setIconsAnchor] = useState(null);
 
     const takePicture = (picture, name) => {
         change({structure: iconWithTexts(picture, iconParts(item.structure)), pictureError: null,
@@ -50,14 +84,25 @@ function LoadControl({item, change, image}) {
 
     return <>
         <Box sx={{display: 'flex', gap: 1, flexWrap: 'wrap', pt: '6px'}}>
-                <Button size="small" variant="outlined" startIcon={<UploadFile/>} onClick={() => inputRef.current.click()}>
-                    From file
-                </Button>
-                <Button size="small" variant="outlined" startIcon={<CollectionsBookmark/>}
+                <Tooltip title="Material Icons: the icons of buckets, views…" disableInteractive>
+                    <Button size="small" variant="outlined" startIcon={<Apps/>}
+                            onClick={event => setIconsAnchor(event.currentTarget)}>
+                        Material
+                    </Button>
+                </Tooltip>
+                <Button size="small" variant="outlined" startIcon={<Interests/>}
                         onClick={event => setLibraryAnchor(event.currentTarget)}>
-                    From library
+                    Shape
+                </Button>
+                <Button size="small" variant="outlined" startIcon={<UploadFile/>} onClick={() => inputRef.current.click()}>
+                    File
                 </Button>
         </Box>
+        <MaterialIcons anchor={iconsAnchor} onClose={() => setIconsAnchor(null)} image={image}
+                       onPick={(svg, name) => {
+                           setIconsAnchor(null);
+                           takePicture(prepareSvgIcon(svg), name);
+                       }}/>
         {item.pictureError != null && <FormHelperText error>{item.pictureError}</FormHelperText>}
         <input ref={inputRef} accept="image/svg+xml,.svg" type="file" onChange={loadFile} style={{display: 'none'}}/>
         <Menu anchorEl={libraryAnchor} open={libraryAnchor != null} onClose={() => setLibraryAnchor(null)}
