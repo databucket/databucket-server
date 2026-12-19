@@ -23,7 +23,8 @@ public class ServiceUtils {
                     } else if (entry.getValue() instanceof PGobject) {
                         String value = ((PGobject) entry.getValue()).getValue();
                         if (value.startsWith("\"") && value.endsWith("\"")) {
-                            entry.setValue(value.substring(1, value.length() - 1));
+                            // a JSON string: read, so that its escapes (\", \\, \n, \u00e9...) become the characters
+                            entry.setValue(Json.MAPPER.readValue(value, String.class));
                         } else if (value.equals("true")) {
                             entry.setValue(true);
                         } else if (value.equals("false")) {
