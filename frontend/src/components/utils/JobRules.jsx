@@ -83,7 +83,7 @@ export const rulesProblem = ({rulesError}) => rulesError ?? null;
  */
 export default function JobRules({item, editing, change, properties, tags, users, enums}) {
 
-    const config = useBuilderConfig({properties, tags, users, enums, readOnly: !editing});
+    const config = useBuilderConfig({properties, tags, users, enums});
     const start = useRef({rules: item.rules ?? null}).current;
     const [tree, setTree] = useState(() => item.rulesTree != null ? getInitialTree(null, item.rulesTree, config)
         : typeof item.rules === 'string' ? null : treeOf(item.rules, config));

@@ -5,12 +5,14 @@ import {createConfig, getInitialTree, renderBuilder, renderResult} from './Query
 
 // The query builder in a tab of MasterDetail (the rules of a filter, of a job). All the lists have to be loaded.
 
-/** The configuration of the builder, the same object as long as nothing in it changes. readOnly: the rules are only shown. */
-export const useBuilderConfig = ({properties, tags, users, enums, readOnly}) => {
+/** The configuration of the builder, the same object as long as nothing in it changes. */
+export const useBuilderConfig = ({properties, tags, users, enums}) => {
     const theme = useTheme();
-    return useMemo(() => createConfig(properties, tags, users, enums, theme, readOnly),
-        [properties, tags, users, enums, theme, readOnly]);
+    return useMemo(() => createConfig(properties, tags, users, enums, theme), [properties, tags, users, enums, theme]);
 };
+
+// only shown (no onChange): it looks as when it is edited, without the buttons that change it, and can't be used (inert)
+const SHOWN = {'& .group--actions, & .rule--header, & .group--drag-handler, & .rule--drag-handler': {visibility: 'hidden'}};
 
 /** The tree as plain data, to be kept in a draft. */
 export const plainTree = tree => JSON.parse(JSON.stringify(tree));
@@ -19,7 +21,7 @@ export const logicOfTree = (tree, config) => QbUtils.jsonLogicFormat(tree, confi
 
 /**
  * startTree: shown at first; onChange({tree, logic, isStart}): isStart = the rules are as at first, however they are
- * written; summary: the rules in one line under the builder.
+ * written, none = the rules are only shown; summary: the rules in one line under the builder.
  */
 export default function RulesBuilder({config, startTree, onChange, summary = true}) {
     const [tree, setTree] = useState(startTree);
@@ -27,9 +29,8 @@ export default function RulesBuilder({config, startTree, onChange, summary = tru
     if (startLogic.current == null)
         startLogic.current = JSON.stringify(logicOfTree(startTree, config)) ?? '';
 
-    // only shown: its controls are disabled, but the rules are to be read
-    return <Box sx={config.settings.immutableValuesMode
-        ? {'& .Mui-disabled': {color: 'text.primary', WebkitTextFillColor: 'currentColor'}} : undefined}>
+    const shown = onChange == null;
+    return <Box sx={shown ? SHOWN : undefined} {...(shown && {inert: ''})}>
         <Query
             {...config}
             value={tree}

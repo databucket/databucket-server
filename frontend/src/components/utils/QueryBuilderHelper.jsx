@@ -131,13 +131,7 @@ export const renderBuilder = (props) => (
     </StyledBuilder>
 );
 
-// the rules are only shown
-const READ_ONLY = {
-    immutableGroupsMode: true, immutableFieldsMode: true, immutableOpsMode: true, immutableValuesMode: true,
-    canReorder: false, canRegroup: false
-};
-
-export const createConfig = (propFields, tags, users, enums, currentTheme, readOnly = false) => {
+export const createConfig = (propFields, tags, users, enums, currentTheme) => {
     let fields = {};
 
     if (propFields != null && propFields.length > 0)
@@ -167,8 +161,7 @@ export const createConfig = (propFields, tags, users, enums, currentTheme, readO
         fields: fields,
         settings: {
             ...MuiConfig.settings,
-            theme: {mui: currentTheme},
-            ...(readOnly ? READ_ONLY : {})
+            theme: {mui: currentTheme}
         }
     };
 }
