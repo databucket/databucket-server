@@ -37,6 +37,8 @@ export default function ClassesTab() {
                 data={classes}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                infoTab="properties"
+                split
                 tabs={[
                     detailsTab(DETAILS),
                     {

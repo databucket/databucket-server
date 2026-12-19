@@ -19,7 +19,7 @@ import {debounce} from "../../utils/Debouncer";
 import {Link, useParams} from "react-router-dom";
 import {getDataByIdUrl2} from "../../../utils/UrlBuilder";
 import {handleErrors} from "../../../utils/FetchHelper";
-import { JSONPath } from "jsonpath-plus";
+import {pickJsonPath, putJsonPath} from "../../../utils/JsonPathEdit";
 import {MessageBox} from "../../utils/MessageBox";
 import JsonColorsButton from "../../utils/JsonColorsButton";
 import {getDirectDataPath, getProjectDataPath} from "../../../route/AppRouter";
@@ -50,6 +50,8 @@ export default function DataDetailsPage() {
     const [jsonPath, setJsonPath] = useState(null);
     const [jsonPathFilled, setJsonPathFilled] = useState(false);
     const [data, setData] = useState(null);
+    // the part picked by the JSON path and the properties it was picked from, while a path is set
+    const picked = useRef(null);
 
     const setNativeValue = (el, value) => {
         const previousValue = el.value;
@@ -97,7 +99,12 @@ export default function DataDetailsPage() {
             fetchTags();
     }, [tags]);
 
-    const handleChange = json => {
+    const handleChange = edited => {
+        // an edited part goes back into the whole properties
+        const json = picked.current != null
+            ? putJsonPath(picked.current.from, picked.current, edited) : edited;
+        if (json == null)
+            return;
         const initial = JSON.stringify(data.properties);
         const current = JSON.stringify(json);
         setState({...state, changed: initial.localeCompare(current) !== 0, changedProperties: json});
@@ -151,16 +158,13 @@ export default function DataDetailsPage() {
             const url = getDirectDataPath(inputParams.bucketName, inputParams.dataId);
             const jsonEditor = jsonEditorRef.current.jsonEditor;
             if (jsonPath != null && jsonPath.length > 0) {
-                const fullJson = state.changedProperties != null ? state.changedProperties : data.properties;
-                let filtered = [];
-                try {
-                    filtered = JSONPath({path: jsonPath, json: fullJson});
-                } catch (err) {
-                }
-                jsonEditor.aceEditor.setReadOnly(true);
-                jsonEditor.set(filtered);
+                const fullJson = state.changed ? state.changedProperties : data.properties;
+                picked.current = {...pickJsonPath(jsonPath, fullJson), from: fullJson};
+                jsonEditor.aceEditor.setReadOnly(!picked.current.editable);
+                jsonEditor.set(picked.current.value);
                 window.history.replaceState(null, null, url + "/" + jsonPath);
             } else {
+                picked.current = null;
                 jsonEditor.aceEditor.setReadOnly(false);
                 jsonEditor.set(state.changed ? state.changedProperties : data.properties);
                 window.history.replaceState(null, null, url);

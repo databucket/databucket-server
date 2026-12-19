@@ -23,7 +23,7 @@ import {
     getPatchOptions
 } from "../../utils/TableHelper";
 import {MessageBox} from "../utils/MessageBox";
-import TaskActions, {isReserveValid, reserveActions} from "../utils/TaskActions";
+import TaskActions, {isReserveValid, MAX_RESERVATION, reserveActions} from "../utils/TaskActions";
 import PropertiesTable from "../utils/PropertiesTable";
 import {getBucketTags, getBucketTasks} from "../data/BucketDataTableHelper";
 import EnumsProvider from "../../context/enums/EnumsProvider";
@@ -177,6 +177,16 @@ TaskExecutionDialog.propTypes = {
 
 const initialActions = {properties: []};
 
+// the rules of the dialog: those of the table (view or rich filter) and, with rows selected in the table, only these rows
+// ("Id =" in an OR group: the builder has no "in" for numbers)
+export const selectedRowsLogic = (activeLogic, selectedIds) => {
+    if (selectedIds == null || selectedIds.length === 0)
+        return activeLogic;
+    const ids = selectedIds.map(id => ({'==': [{var: 'id'}, id]}));
+    const only = ids.length === 1 ? ids[0] : {or: ids};
+    return activeLogic != null && Object.keys(activeLogic).length > 0 ? {and: [activeLogic, only]} : only;
+};
+
 export default function TaskExecutionDialog(props) {
 
     const theme = useTheme();
@@ -185,7 +195,10 @@ export default function TaskExecutionDialog(props) {
     const tasksEnabled = props.tasksEnabled !== false;
     const reservationEnabled = props.reservationEnabled === true;
     // without tasks the dialog only reserves data
-    const startActions = () => tasksEnabled ? initialActions : reserveActions(getUsername());
+    // with rows selected in the table, reserving takes as many rows as are selected
+    const selectedCount = props.selectedIds?.length ?? 0;
+    const reserveNumber = Math.min(Math.max(selectedCount, 1), MAX_RESERVATION);
+    const startActions = () => tasksEnabled ? initialActions : reserveActions(getUsername(), reserveNumber);
     const [activeTab, setActiveTab] = useState(0);
     const [messageBox, setMessageBox] = useState({open: false, severity: 'error', title: '', message: ''});
     const [state, setState] = useState({
@@ -208,12 +221,13 @@ export default function TaskExecutionDialog(props) {
             setActiveTab(0);
             const properties = getClassProperties();
             const config = createConfig(properties, bucketTags, accessContext.users, accessContext.enums, theme);
-            const tree = QbUtils.checkTree(getInitialTree(props.activeLogic, null, config), config);
+            const logic = selectedRowsLogic(props.activeLogic, props.selectedIds);
+            const tree = QbUtils.checkTree(getInitialTree(logic, null, config), config);
             setState({
                 ...state,
                 properties: getClassProperties(),
                 actions: startActions(),
-                logic: props.activeLogic,
+                logic: logic,
                 tree: tree,
                 config: config
             });
@@ -458,8 +472,9 @@ export default function TaskExecutionDialog(props) {
 
     const setProperties = (properties) => {
         const config = createConfig(properties, bucketTags, accessContext.users, accessContext.enums, theme);
-        let tree = QbUtils.checkTree(getInitialTree(props.activeLogic, null, config), config);
-        setState({...state, properties: properties, logic: props.activeLogic, tree: tree, config: config});
+        const logic = selectedRowsLogic(props.activeLogic, props.selectedIds);
+        let tree = QbUtils.checkTree(getInitialTree(logic, null, config), config);
+        setState({...state, properties: properties, logic: logic, tree: tree, config: config});
     }
 
     const onRulesChange = (tree, config) => {
@@ -551,6 +566,7 @@ export default function TaskExecutionDialog(props) {
                             reserveType={reservationEnabled}
                             historyType={props.bucket.history === true}
                             owners={hasAdminRole() ? (accessContext.users ?? []) : null}
+                            reserveNumber={reserveNumber}
                         />}
 
                     {props.open && !state.processing && activeTab === 1 &&

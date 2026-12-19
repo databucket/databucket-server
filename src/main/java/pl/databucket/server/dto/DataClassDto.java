@@ -1,5 +1,6 @@
 package pl.databucket.server.dto;
 
+import pl.databucket.server.dto.validation.PropertyPaths;
 import lombok.Getter;
 import lombok.Setter;
 import pl.databucket.server.configuration.Constants;
@@ -17,6 +18,7 @@ public class DataClassDto {
     private String name;
     @Size(max = Constants.DESCRIPTION_MAX)
     private String description;
+    @PropertyPaths
     private List<DataClassItemDto> configuration;
 
     private String createdBy;

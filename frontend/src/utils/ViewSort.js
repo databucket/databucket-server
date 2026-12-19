@@ -27,19 +27,19 @@ const describeColumn = (column, properties) => {
     return property != null ? {source: property.path, title: property.title} : null;
 }
 
-// the columns of a columns definition the data can be sorted by (enabled, sorting allowed), in their order
+// the columns of a columns definition the data can be sorted by (sorting allowed), in their order
 export const getSortableColumns = (columnsDef) => {
     if (columnsDef?.configuration?.columns == null)
         return [];
     return columnsDef.configuration.columns
-        .filter(column => column.enabled && column.sorting !== false)
+        .filter(column => column.sorting !== false)
         .map(column => describeColumn(column, columnsDef.configuration.properties))
         .filter(column => column != null);
 }
 
 
 /**
- * The sort the data table starts with, as {colId, ord} (colId: the index among the enabled columns): the user's own
+ * The sort the data table starts with, as {colId, ord} (colId: the index among the columns): the user's own
  * sort when one is saved (also no sort at all), otherwise the default sort of the view.
  */
 export const getStartOrder = (savedState, view, columnsDef) => {
@@ -49,7 +49,6 @@ export const getStartOrder = (savedState, view, columnsDef) => {
     if (parsed == null || columnsDef?.configuration?.columns == null)
         return null;
     const colId = columnsDef.configuration.columns
-        .filter(column => column.enabled)
         .findIndex(column => describeColumn(column, columnsDef.configuration.properties)?.source === parsed.source);
     return colId >= 0 ? {colId, ord: parsed.ord} : null;
 }

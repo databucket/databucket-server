@@ -5,7 +5,8 @@ export default function prepareTableColumns(columns, tags, enums, users) {
     if (columns == null)
         return [];
     const {columns: definitions, properties} = columns.configuration;
-    return definitions.filter(column => column.enabled).map(column => prepareColumn(column, properties, tags, enums, users));
+    // every column is shown: 'enabled' of older definitions is ignored (Hidden = hidden at first)
+    return definitions.map(column => prepareColumn(column, properties, tags, enums, users));
 }
 
 const prepareColumn = (column, properties, tags, enums, users) => {

@@ -467,7 +467,7 @@ export default function BucketDataGrid() {
         [activeBucket, tags]);
 
     // the sort a view starts with: the user's own sort saved for the bucket and view (also no
-    // sort), otherwise the view's default sort (getStartOrder: colId = index among the enabled columns)
+    // sort), otherwise the view's default sort (getStartOrder: colId = index among the columns)
     const viewSavedState = view => {
         const savedState = getBucketTableState(activeBucket.id);
         if (savedState.viewId === view.id)
@@ -1351,24 +1351,27 @@ export default function BucketDataGrid() {
                 {clickedRow != null && actionButtons(actionsOfRow(clickedRow))}
                 {selectedCount > 0 &&
                     <>
-                        <Chip size="small" color="secondary"
+                        <Chip size="small" color="secondary" sx={{minWidth: 80}}
                               label={`${selectedCount} ${selectedCount === 1 ? 'row' : 'rows'} selected`}
+                              title={`${selectedCount} ${selectedCount === 1 ? 'row' : 'rows'} selected`}
                               onDelete={() => setSelection(NO_SELECTION)}/>
                         {actionButtons(selectionActions)}
                     </>}
                 {changedRows > 0 &&
                     <>
                         {/* black text in both themes, as on "rows selected" (the theme would make it white in the light one) */}
-                        <Chip size="small" color="warning" sx={{color: 'secondary.contrastText'}} label={unsavedText}/>
+                        {/* on a narrow toolbar the chips (their text cut with "…") and the search field give way, the buttons keep their width */}
+                        <Chip size="small" color="warning" sx={{color: 'secondary.contrastText', minWidth: 80}} label={unsavedText}
+                              title={unsavedText}/>
                         <Button size="small" variant="contained" color="secondary" disabled={saving} onClick={save}
-                                startIcon={<Save/>}>Save</Button>
+                                startIcon={<Save/>} sx={{flexShrink: 0}}>Save</Button>
                         <Button size="small" color="inherit" disabled={saving} onClick={discard}
-                                startIcon={<Undo/>}>Discard</Button>
+                                startIcon={<Undo/>} sx={{flexShrink: 0}}>Discard</Button>
                     </>}
                 <Box sx={{flexGrow: 1}}/>
                 {isFeatureEnabled(FEATURE_SEARCH, activeView) &&
                     <TextField size="small" variant="standard" placeholder="Search" inputProps={{'aria-label': 'Search'}} value={search}
-                               onChange={event => setSearch(event.target.value)} sx={{width: 350}}
+                               onChange={event => setSearch(event.target.value)} sx={{flex: '0 1 350px', minWidth: 100}}
                                InputProps={{
                                    startAdornment: <InputAdornment position="start">
                                        <SearchIcon fontSize="small" sx={{color: 'text.secondary'}}/>
@@ -1384,10 +1387,6 @@ export default function BucketDataGrid() {
                                        </Tooltip>
                                    </InputAdornment>
                                }}/>}
-                {creation &&
-                    <Tooltip title="Add">
-                        <span><IconButton aria-label="Add" disabled={saving || loading} onClick={addRow}><AddBox/></IconButton></span>
-                    </Tooltip>}
                 <Tooltip title="Refresh">
                     <IconButton onClick={reload}><Refresh/></IconButton>
                 </Tooltip>
@@ -1433,6 +1432,10 @@ export default function BucketDataGrid() {
                     </Tooltip>}
                 <BucketInfoDialog bucket={activeBucket}
                                   tags={isFeatureEnabled(FEATURE_AVAILABLE_TAGS, activeView) ? bucketTags : null}/>
+                {creation &&
+                    <Tooltip title="Add">
+                        <span><IconButton aria-label="Add" disabled={saving || loading} onClick={addRow}><AddBox/></IconButton></span>
+                    </Tooltip>}
             </Box>
             {viewOfBucket && <DataGrid
                 {...GRID_SCROLLBARS.props}
@@ -1600,10 +1603,12 @@ export default function BucketDataGrid() {
                 open={tasksOpen}
                 onClose={() => setTasksOpen(false)}
                 reload={() => {
+                    setSelection(NO_SELECTION);
                     setPaginationModel(model => ({...model, page: 0}));
                     setReloadKey(key => key + 1);
                 }}
                 activeLogic={activeLogic}
+                selectedIds={tasksOpen ? selectedRows().map(row => row[ID]) : null}
                 tasksEnabled={isFeatureEnabled(FEATURE_TASKS, activeView)}
                 reservationEnabled={reservation}
             />

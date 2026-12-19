@@ -59,6 +59,18 @@ class ServiceUtilsSpec extends Specification {
         data[0].message == "hello world"
     }
 
+    def "should read the escapes of a JSON string in PGobject"() {
+        given: "a string with quotes, a backslash, a new line and a unicode escape"
+        def pgObject = new PGobject(type: "jsonb", value: '"say \\"hi\\" \\\\ now\\n\\u00e9"')
+        def data = [[message: pgObject]]
+
+        when:
+        serviceUtils.convertPropertiesColumns(data)
+
+        then: "the characters, not their escapes"
+        data[0].message == 'say "hi" \\ now\né'
+    }
+
     def "should handle multiple entries with different types"() {
         given: "multiple maps with different value types"
         def timestamp = Timestamp.valueOf("2024-01-15 10:30:45")

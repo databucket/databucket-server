@@ -1,4 +1,5 @@
 import React, {useContext, useState} from "react";
+import {ViewStream as DuplicateIcon} from "@mui/icons-material";
 import {alpha, Box, LinearProgress, Typography} from "@mui/material";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
 import BucketsContext from "../../context/buckets/BucketsContext";
@@ -15,7 +16,7 @@ import MasterDetail from "../utils/MasterDetail";
 import IndexedProperties from "../utils/IndexedProperties";
 import {accessTab, BUCKET_COLUMNS, GROUP_COLUMNS, linkedTab} from "../utils/LinkedItems";
 import {toOptions} from "../utils/DetailFields";
-import {DESCRIPTION_FIELD, detailsTab, NAME_FIELD} from "../utils/ItemTabs";
+import {copyName, DESCRIPTION_FIELD, detailsTab, NAME_FIELD} from "../utils/ItemTabs";
 import useItemRequests from "../utils/useItemRequests";
 import useLoaded from "../utils/useLoaded";
 
@@ -49,7 +50,7 @@ export default function BucketsTab() {
     useLoaded(classes, fetchClasses);
     useLoaded(teams, fetchTeams);
 
-    const {save, remove, messageBox} = useItemRequests({
+    const {save, remove, duplicate, messageBox} = useItemRequests({
         path: 'buckets', fields: FIELDS, getMapper: getBucketMapper,
         onAdded: bucket => {
             addBucket(bucket);
@@ -70,6 +71,10 @@ export default function BucketsTab() {
             setBuildingIndexes(draft.name);
         return save(draft, original).finally(() => setBuildingIndexes(null));
     };
+
+    // the settings of the bucket (groups, access, indexes...), without its data
+    const duplicateBucket = bucket => duplicate({...bucket, name: copyName(bucket.name, (buckets ?? []).map(({name}) => name),
+        30, bucket.name.includes(' ') ? ' ' : '-')});
 
     // the name of the bucket has to be typed: its data goes too
     const askAndRemove = bucket => new Promise((resolve, reject) => setRemoved({bucket, resolve, reject}));
@@ -121,6 +126,8 @@ export default function BucketsTab() {
                 data={buckets}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                infoTab="groupsIds"
+                split={['details', 'groupsIds']}
                 tabs={[
                     detailsTab(details),
                     linkedTab({field: 'groupsIds', label: 'Groups', columns: GROUP_COLUMNS, data: groups,
@@ -136,6 +143,7 @@ export default function BucketsTab() {
                 onRefresh={() => [fetchBuckets, fetchGroups, fetchClasses, fetchUsers, fetchTeams].forEach(read => read())}
                 onSave={saveBucket}
                 onDelete={askAndRemove}
+                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, inList: true, onClick: duplicateBucket}]}
                 ownQuestion
             />
             {messageBox}

@@ -22,6 +22,10 @@ const validateEmail = (email) => {
         );
 };
 
+
+// a property path: $ and one or more names (PropertyPaths.PATH on the server)
+const PROPERTY_PATH = /^\$(\.[\p{L}\p{N}_\-() ]+)+$/u;
+
 export const validateItem = (data, specification) => {
     // exampleSpecification = {
     //     name: {title: 'Name', check: ['notEmpty', 'min3', 'max5']},
@@ -66,23 +70,9 @@ export const validateItem = (data, specification) => {
                             message += `>>> Every item must have defined an icon! `;
                     }
 
-                    if (validation === 'validJsonPath') {
-                        const subPaths = data[key].split(".");
-                        if (subPaths[0] !== '$')
-                            message += `>>> The path must start with a '$' character! `;
-
-                        const myRegEx  = /[^a-zA-Z0-9_\\(\\)\\-]/i;
-                        for (let i = 1; i < subPaths.length; i++) {
-                            const valid = !(myRegEx.test(subPaths[i]));
-                            if (!valid) {
-                                message += `>>> The path can contain the following characters only '$.a-zA-Z0-9_-()'! `;
-                                break;
-                            }
-                        }
-
-                        if (data[key].includes(".."))
-                            message += `>>> The path can contain double dots! `;
-                    }
+                    // the same rule as PropertyPaths on the server
+                    if (validation === 'validJsonPath' && !PROPERTY_PATH.test(data[key]))
+                        message += `>>> The path must be like $.a.b, the names of letters, digits, _, -, ( ) and spaces! `;
 
                     if (validation === 'validClassPropertyType') {
                         if (data[key] === 'select' && data['enumId'] == null)

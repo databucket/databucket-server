@@ -197,7 +197,6 @@ public class McpBucketCreator {
     private static Map<String, Object> column(String uuid, String editable) {
         Map<String, Object> column = new LinkedHashMap<>();
         column.put("uuid", uuid);
-        column.put("enabled", true);
         column.put("sorting", true);
         column.put("filtering", true);
         column.put("editable", editable);

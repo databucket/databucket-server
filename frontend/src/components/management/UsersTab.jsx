@@ -1,5 +1,4 @@
 import React, {useContext, useState} from "react";
-import {VpnKey as ResetPasswordIcon} from "@mui/icons-material";
 import {getPostOptions} from "../../utils/TableHelper";
 import {handleErrors} from "../../utils/FetchHelper";
 import {getBaseUrl} from "../../utils/UrlBuilder";
@@ -8,7 +7,7 @@ import {getManageUserMapper} from "../../utils/NullValueMappers";
 import ManageUsersContext from "../../context/users/ManageUsersContext";
 import ProjectsContext from "../../context/projects/ProjectsContext";
 import RolesContext from "../../context/roles/RolesContext";
-import ResetPasswordDialog from "./ResetPasswordDialog";
+import ResetPasswordTab from "./ResetPasswordTab";
 import DeleteUserDialog from "./DeleteUserDialog";
 import RestoreUserDialog from "./RestoreUserDialog";
 import {appBarHeight} from '../common/CustomAppBar';
@@ -28,7 +27,6 @@ const ROLES = ['SUPER', 'ADMIN', 'MEMBER', 'ROBOT', 'AGENT'];
 
 export default function UsersTab() {
 
-    const [resetPasswordDialog, setResetPasswordDialog] = useState({open: false, user: null});
     const [deleteUserDialog, setDeleteUserDialog] = useState({open: false, user: null});
     const [restoreUserDialog, setRestoreUserDialog] = useState({open: false});
     const {users, fetchUsers, addUser, editUser, removeUser} = useContext(ManageUsersContext);
@@ -102,15 +100,20 @@ export default function UsersTab() {
                 data={users}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                infoTab="projectsIds"
+                split={['details', 'projectsIds']}
                 tabs={[
                     detailsTab(details),
                     linkedTab({field: 'projectsIds', label: 'Projects', columns: NAME_COLUMNS, data: projects,
-                        emptyText: 'The user is in no project.'})
+                        emptyText: 'The user is in no project.'}),
+                    {
+                        // a reset is its own action, saved at once: it doesn't change the edited user
+                        key: 'password', label: 'Password', existing: true,
+                        // nobody signs in to the account of a script or an agent to change the password
+                        render: ({item, original}) => <ResetPasswordTab username={item.username}
+                                                                        forceChange={!isUsedByPrograms(original ?? item)}/>
+                    }
                 ]}
-                rowActions={[{
-                    title: 'Reset password', icon: ResetPasswordIcon,
-                    onClick: async user => setResetPasswordDialog({open: true, user})
-                }]}
                 onRefresh={() => {
                     fetchUsers();
                     fetchProjects();
@@ -119,13 +122,6 @@ export default function UsersTab() {
                 // soft delete, confirmed in the dialog by typing the user name
                 onDelete={async user => setDeleteUserDialog({open: true, user})}
                 ownQuestion
-            />
-            <ResetPasswordDialog
-                open={resetPasswordDialog.open}
-                username={resetPasswordDialog.user?.username}
-                // nobody signs in to the account of a script or an agent to change the password
-                forceChange={!isUsedByPrograms(resetPasswordDialog.user)}
-                onClose={() => setResetPasswordDialog({...resetPasswordDialog, open: false})}
             />
             <DeleteUserDialog
                 open={deleteUserDialog.open}

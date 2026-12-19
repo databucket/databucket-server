@@ -1,5 +1,6 @@
 package pl.databucket.server.dto;
 
+import jakarta.validation.Valid;
 import lombok.Getter;
 import lombok.Setter;
 import pl.databucket.server.configuration.Constants;
@@ -16,6 +17,7 @@ public class DataColumnsDto {
     @Size(max = Constants.DESCRIPTION_MAX)
     private String description;
     private Long classId;
+    @Valid
     private DataColumnsConfigDto configuration;
 
     private String createdBy;

@@ -44,6 +44,13 @@ import {setUnsavedChangesGuard} from '../../utils/UnsavedChanges';
 // ownQuestion: onDelete asks itself; whyNotDelete(item): the reason when it can't be deleted, or null;
 // rowActions: more actions [{title, icon, onClick(item, place)}], place: of the button, to open a menu at it; one may give a promise of
 // an item to choose, inList: true = over the list next to Add, as it makes a new item (Duplicate); toolbarActions: more buttons over the list [{title, icon, onClick}].
+// split: true = all the tabs side by side, each under its title, instead of the tabs; or the keys of the tabs shown side by
+// side in the place of the first of them, the others stay tabs; an array of keys in it = panels one under the other in
+// one column (['details', ['bucketsIds', 'classesIds']]). The first column (Details) takes a third of the width
+// (narrow window: one under the other).
+// infoTab: the key of a tab (or of combine) whose count is shown in the list after the name, e.g. "QA team (4)".
+// combine: [{key, label, keys, row}] = the tabs of the keys in one tab (label), one under the other (row: side by side,
+// in halves), in the place of the first of them; split may name it by its key (its panels then one under the other).
 
 const NO_ITEMS = [];
 const NO_ERRORS = {};
@@ -72,7 +79,7 @@ const itemNameOf = item => item.name;
 export default function MasterDetail({title, help, itemName, nameOf = itemNameOf, tableKey, data, emptyItem, fields, tabs: allTabs, onSave,
                                          canAdd = true, onDelete, deleteText, ownQuestion = false, whyNotDelete, onRefresh,
                                          rowActions = NO_ITEMS, toolbarActions = NO_ITEMS, columns = NAME_COLUMNS,
-                                         searchColumns = SEARCH_COLUMNS, height = '100vh'}) {
+                                         searchColumns = SEARCH_COLUMNS, height = '100vh', split = false, combine = NO_ITEMS, infoTab}) {
 
     const theme = useTheme();
     const [saved] = useState(() => getTableState(tableKey));
@@ -95,7 +102,33 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
     const item = edited?.draft ?? chosen;
     const adding = edited != null && edited.original == null;
     const tabs = adding ? allTabs.filter(({existing}) => existing !== true) : allTabs;
-    const shownTab = tabs.find(({key}) => key === tab) ?? tabs[0];
+    // Properties: always the last tab
+    const ordered = [...tabs.filter(({key}) => key !== 'properties'), ...tabs.filter(({key}) => key === 'properties')];
+    // the tabs of combine in one, their panels (members) one under the other
+    const panels = combine.reduce((list, {key, label, keys, row}) => {
+        const members = keys.map(member => list.find(shown => shown.key === member)).filter(Boolean);
+        if (members.length === 0)
+            return list;
+        const one = {key, label, members, row, count: item => members.reduce((sum, shown) => sum + (shown.count?.(item) ?? 0), 0)};
+        const first = list.find(shown => members.includes(shown));
+        return list.flatMap(shown => shown === first ? [one] : members.includes(shown) ? [] : [shown]);
+    }, ordered);
+    const membersOf = shown => shown.members ?? [shown];
+    // the tabs side by side: shown together as the first of them
+    const splitColumns = split === true ? panels.map(shown => [shown]) : split ? split
+        .map(entry => (Array.isArray(entry) ? entry : [entry]).map(key => panels.find(shown => shown.key === key)).filter(Boolean))
+        .filter(column => column.length > 0) : NO_ITEMS;
+    const together = splitColumns.flat();
+    const grouped = together.length > 1;
+    const shownTabs = grouped ? panels.filter(shown => shown === together[0] || !together.includes(shown)) : panels;
+    const tabOf = key => {
+        const panel = panels.find(shown => shown.key === key || membersOf(shown).some(member => member.key === key))?.key ?? key;
+        return grouped && together.some(shown => shown.key === panel) ? together[0].key : panel;
+    };
+    const shownTab = shownTabs.find(({key}) => key === tabOf(tab)) ?? shownTabs[0];
+    // the count of infoTab after the name in the list; the search stays on the name
+    const info = infoTab != null ? panels.find(({key}) => key === infoTab)?.count : null;
+    const listColumns = info == null ? columns : columns.map(column => column.title !== 'Name' ? column : {...column, info});
 
     // the edited item is gone (deleted by someone else, seen after Refresh)
     useEffect(() => {
@@ -184,7 +217,7 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
         const wrong = tabs.find(isWrong);
         if (wrong != null) {
             setChecked(true);
-            setTab(wrong.key);
+            setTab(tabOf(wrong.key));
             return;
         }
         if (!adding && !changed) {
@@ -255,6 +288,41 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
         </>;
     };
 
+    // the panel of a tab: its problem, then what it shows
+    const tabBody = shown => <>
+        {checked && edited != null && shown.problem?.(item) != null &&
+            <Alert severity="error" sx={{borderRadius: 0, flexShrink: 0}}>{shown.problem(item)}</Alert>}
+        {/* the key: for another item, or for the edit, the tab starts anew (its search, page, focus) */}
+        <Box key={`${shown.key}-${edited != null ? 'edit' : 'view'}-${item.id}`} role="tabpanel"
+             aria-label={shown.label} sx={{flex: 1, minHeight: 0, overflow: 'auto'}}>
+            <EditedRowContext.Provider value={setRowEdited}>
+                {shown.render({
+                    item, original: edited?.original, editing: edited != null, change,
+                    errors: checked && shown.errors != null ? shown.errors(item) : NO_ERRORS,
+                    save, cancel: () => leave(() => undefined)
+                })}
+            </EditedRowContext.Provider>
+        </Box>
+    </>;
+
+    // panels one under the other, each under its title
+    // panels one under the other, each under its title; a combined one (Available in) under its title, its panels under
+    // smaller ones
+    const stack = (shownPanels, inner = false) => shownPanels.map((shown, place) =>
+        <Box key={shown.key} sx={{flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column',
+            borderTop: place === 0 ? 0 : 1, borderColor: 'divider'}}>
+            <Box sx={{...bar, display: 'flex', alignItems: 'center', minHeight: inner ? 36 : 48, px: 3, borderBottom: 1,
+                borderColor: 'divider'}}>
+                <Typography variant={inner ? 'caption' : 'button'} component={inner ? 'h4' : 'h3'} color="text.secondary"
+                            sx={inner ? {textTransform: 'uppercase', fontWeight: 500} : undefined}>
+                    {shown.count != null ? `${shown.label} (${shown.count(item)})` : shown.label}
+                </Typography>
+            </Box>
+            {shown.members != null
+                ? <Box sx={{flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column'}}>{stack(shown.members, true)}</Box>
+                : tabBody(shown)}
+        </Box>);
+
     const bar = {backgroundColor: getTableToolbarBackgroundColor(theme), flexShrink: 0};
 
     return (
@@ -267,7 +335,7 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
                 <SelectGrid
                     title={title}
                     titleHelp={help}
-                    columns={columns}
+                    columns={listColumns}
                     searchColumns={searchColumns}
                     data={data ?? NO_ITEMS}
                     height="100%"
@@ -281,9 +349,9 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
                     rowActions={actionsOf}
                     emptyText={data == null ? '' : undefined}
                     toolbar={<>
-                        {onSave != null && canAdd &&
-                            <Tooltip title="Add">
-                                <span><IconButton aria-label="Add" disabled={data == null || working} onClick={add}><AddBox/></IconButton></span>
+                        {onRefresh != null &&
+                            <Tooltip title="Refresh">
+                                <IconButton aria-label="Refresh" onClick={onRefresh}><Refresh/></IconButton>
                             </Tooltip>}
                         {rowActions.filter(({inList}) => inList).map(({title: label, icon: Icon}) =>
                             <Tooltip key={label} title={chosen != null && !adding ? `${label} "${nameOf(chosen)}"` : label}>
@@ -292,14 +360,14 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
                                                 onClick={event => actionsOf(chosen).find(({key}) => key === label).onClick(event)}><Icon/></IconButton>
                                 </span>
                             </Tooltip>)}
-                        {onRefresh != null &&
-                            <Tooltip title="Refresh">
-                                <IconButton aria-label="Refresh" onClick={onRefresh}><Refresh/></IconButton>
-                            </Tooltip>}
                         {toolbarActions.map(({title: label, icon: Icon, onClick}) =>
                             <Tooltip key={label} title={label}>
                                 <IconButton aria-label={label} onClick={() => leave(onClick)}><Icon/></IconButton>
                             </Tooltip>)}
+                        {onSave != null && canAdd &&
+                            <Tooltip title="Add">
+                                <span><IconButton aria-label="Add" disabled={data == null || working} onClick={add}><AddBox/></IconButton></span>
+                            </Tooltip>}
                     </>}
                 />
             </Box>
@@ -309,26 +377,34 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
                     {header()}
                 </Box>
                 {item != null ? <>
-                    <Tabs value={shownTab.key} onChange={(event, key) => chooseTab(key)} textColor="secondary"
-                          indicatorColor="secondary" variant="scrollable" scrollButtons="auto"
-                          sx={{...bar, pl: 1, borderBottom: 1, borderColor: 'divider'}}>
-                        {tabs.map(({key, label, count}) =>
-                            <Tab key={key} value={key} disabled={rowEdited && key !== shownTab.key}
-                                 label={count != null ? `${label} (${count(item)})` : label}/>)}
-                    </Tabs>
-                    {checked && edited != null && shownTab.problem?.(item) != null &&
-                        <Alert severity="error" sx={{borderRadius: 0, flexShrink: 0}}>{shownTab.problem(item)}</Alert>}
-                    {/* the key: for another item, or for the edit, the tab starts anew (its search, page, focus) */}
-                    <Box key={`${shownTab.key}-${edited != null ? 'edit' : 'view'}-${item.id}`} role="tabpanel"
-                         aria-label={shownTab.label} sx={{flex: 1, minHeight: 0, overflow: 'auto'}}>
-                        <EditedRowContext.Provider value={setRowEdited}>
-                            {shownTab.render({
-                                item, original: edited?.original, editing: edited != null, change,
-                                errors: checked && shownTab.errors != null ? shownTab.errors(item) : NO_ERRORS,
-                                save, cancel: () => leave(() => undefined)
-                            })}
-                        </EditedRowContext.Provider>
-                    </Box>
+                    {shownTabs.length > 1 &&
+                        <Tabs value={shownTab.key} onChange={(event, key) => chooseTab(key)} textColor="secondary"
+                              indicatorColor="secondary" variant="scrollable" scrollButtons="auto"
+                              sx={{...bar, pl: 1, borderBottom: 1, borderColor: 'divider'}}>
+                            {shownTabs.map(({key, label, count}) =>
+                                <Tab key={key} value={key} disabled={rowEdited && key !== shownTab.key}
+                                     label={count != null && !(grouped && key === together[0].key) ? `${label} (${count(item)})` : label}/>)}
+                        </Tabs>}
+                    {grouped && shownTab === together[0] ?
+                        <Box sx={{flex: 1, minHeight: 0, display: 'flex', flexDirection: {xs: 'column', md: 'row'}}}>
+                            {splitColumns.map((column, index) =>
+                                <Box key={column[0].key} sx={{
+                                    flex: index === 0 ? 1 : 2, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column',
+                                    borderColor: 'divider', borderStyle: 'solid',
+                                    borderWidth: index === 0 ? 0 : {xs: '1px 0 0 0', md: '0 0 0 1px'}
+                                }}>
+                                    {stack(column)}
+                                </Box>)}
+                        </Box> : shownTab.members != null ?
+                            <Box sx={{flex: 1, minHeight: 0, display: 'flex', flexDirection: shownTab.row ? {xs: 'column', md: 'row'} : 'column'}}>
+                                {shownTab.row ? shownTab.members.map((shown, index) =>
+                                    <Box key={shown.key} sx={{flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column',
+                                        borderColor: 'divider', borderStyle: 'solid',
+                                        borderWidth: index === 0 ? 0 : {xs: '1px 0 0 0', md: '0 0 0 1px'}}}>
+                                        {stack([shown])}
+                                    </Box>) : stack(shownTab.members)}
+                            </Box>
+                            : tabBody(shownTab)}
                 </> : data != null &&
                     <Typography color="text.secondary" sx={{p: 3}}>{`There is no ${itemName} yet.`}</Typography>}
             </Box>

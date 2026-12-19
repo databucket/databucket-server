@@ -15,7 +15,7 @@ import {handleErrors} from "../../utils/FetchHelper";
 import {getBaseUrl} from "../../utils/UrlBuilder";
 
 /**
- * Deletes a user (soft delete) after the user name is typed, as in ResetPasswordDialog.
+ * Deletes a user (soft delete) after the user name is typed.
  * props: open, user ({id, username}), onClose(), onDeleted(user)
  */
 export default function DeleteUserDialog(props) {
@@ -49,7 +49,7 @@ export default function DeleteUserDialog(props) {
             open={props.open}
             onClose={handleClose}
             aria-labelledby="delete-user-dialog-title"
-            // the same width as ResetPasswordDialog
+            // the width of a short question
             fullWidth
             maxWidth="xs"
         >

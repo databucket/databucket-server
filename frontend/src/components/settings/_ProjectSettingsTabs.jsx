@@ -81,11 +81,6 @@ const StyledTab = Tab;
 export default function _ProjectSettingsTabs() {
     const location = useLocation();
 
-    console.log('=== DEBUG ===');
-    console.log('Current URL:', window.location.href);
-    console.log('location.pathname:', location.pathname);
-    console.log('getProjectSettingsPath():', getProjectSettingsPath());
-
     const tabs = ['teams', 'users', 'classes', 'icons', 'enums', 'groups', 'buckets', 'tags', 'columns', 'filters', 'views', 'tasks', 'jobs', 'activity', 'templates'];
 
     const getTabsValue = (pathname) => {

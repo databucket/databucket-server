@@ -16,7 +16,7 @@ export default function ColumnsTable(props) {
         {open: false, severity: 'error', title: '', message: ''});
     const columns = props.columns;
     const properties = props.properties;
-    const changeableFields = ['uuid', 'enabled', 'hidden', 'editable',
+    const changeableFields = ['uuid', 'hidden', 'editable',
         'sorting', 'filtering', 'width', 'fullValue']; // disabled: format, align, width
     const fieldsSpecification = {
         uuid: {title: 'Title', check: ['notEmpty']}
@@ -42,12 +42,6 @@ export default function ColumnsTable(props) {
                 readOnly={props.readOnly}
                 onMoveRow={(from, to) => setData(movedRow(columns, from, to))}
                 columns={[
-                    {
-                        title: 'Enabled',
-                        field: 'enabled',
-                        type: 'boolean',
-                        initialEditValue: true
-                    },
                     {
                         title: 'Title',
                         field: 'uuid',
