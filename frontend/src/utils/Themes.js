@@ -16,8 +16,8 @@ export const LightTheme = {
         mode: 'light',
         // light neutral greys, no yellow tint (the tables, toolbars and headers are made darker from them)
         background: {
-            default: '#fbfbfb',
-            paper: '#f3f3f3'
+            default: '#ffffff',
+            paper: '#f7f7f7'
         },
         primary: {
             main: '#0d47a1',

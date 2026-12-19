@@ -143,7 +143,7 @@ const validity = (column, row) => column.validate != null ? column.validate(row)
 
 // the background of a row (all the grids): the light theme a little darker, so that the table isn't the brightest part
 export const rowColor = (theme, amount) => theme.palette.mode === 'light'
-    ? darken(theme.palette.background.default, amount + 0.02)
+    ? darken(theme.palette.background.default, amount + 0.01)
     : lighten(theme.palette.background.default, amount);
 
 // a plain <Table> (where a grid doesn't fit) in the colours of the grids...

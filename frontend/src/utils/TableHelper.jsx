@@ -113,7 +113,7 @@ export const getButtonColor = (theme) => {
 
 export const getTableHeaderBackgroundColor = (theme) => {
     if (theme.palette.mode === 'light') {
-        return darken(theme.palette.background.default, 0.15);
+        return darken(theme.palette.background.default, 0.11);
     } else {
         return lighten(theme.palette.background.default, 0.15);
     }
@@ -124,7 +124,7 @@ export const TABLE_TOOLBAR_HEIGHT = 52;
 
 export const getTableToolbarBackgroundColor = (theme) => {
     if (theme.palette.mode === 'light') {
-        return darken(theme.palette.background.default, 0.07);
+        return darken(theme.palette.background.default, 0.05);
     } else {
         return lighten(theme.palette.background.default, 0.07);
     }
@@ -179,7 +179,7 @@ export const getSettingsTabsColor = (theme) => {
 
 export const getSettingsTabsBackgroundColor = (theme) => {
     if (theme.palette.mode === 'light') {
-        return darken(theme.palette.background.paper, 0.1);
+        return darken(theme.palette.background.paper, 0.07);
     } else {
         return theme.palette.background.paper;
     }
