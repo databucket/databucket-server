@@ -1,5 +1,8 @@
 import React, {useContext, useState} from "react";
+import {useNavigate} from "react-router-dom";
 import {ViewStream as DuplicateIcon} from "@mui/icons-material";
+import DataIcon from "../common/BucketsIcon";
+import {getProjectDataPath} from "../../route/AppRouter";
 import {alpha, Box, LinearProgress, Typography} from "@mui/material";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
 import BucketsContext from "../../context/buckets/BucketsContext";
@@ -33,6 +36,7 @@ const indexesOf = bucket => JSON.stringify(bucket?.indexedProperties ?? []);
 
 export default function BucketsTab() {
 
+    const navigate = useNavigate();
     // the bucket to delete and what to do with the answer: {bucket, resolve, reject}
     const [removed, setRemoved] = useState(null);
     // the name of the bucket whose indexes are being built: saving it waits for CREATE/DROP INDEX CONCURRENTLY
@@ -143,7 +147,9 @@ export default function BucketsTab() {
                 onRefresh={() => [fetchBuckets, fetchGroups, fetchClasses, fetchUsers, fetchTeams].forEach(read => read())}
                 onSave={saveBucket}
                 onDelete={askAndRemove}
-                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, inList: true, onClick: duplicateBucket}]}
+                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, inList: true, onClick: duplicateBucket},
+                    // its table in the data (the changes of the draft are asked about first)
+                    {title: 'Open data', icon: DataIcon, onClick: bucket => navigate(`${getProjectDataPath()}/bucket/${encodeURIComponent(bucket.name)}`)}]}
                 ownQuestion
             />
             {messageBox}
