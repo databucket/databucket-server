@@ -53,7 +53,7 @@ const parseRules = text => {
 
 // the tree of the builder for the rules, or null when the builder can't show them as they are
 const treeOf = (rules, config) => {
-    const logic = rulesToLogic(rules);
+    const logic = rulesToLogic(asJson(rules));
     if (logic == null)
         return null;
     try {
@@ -63,6 +63,9 @@ const treeOf = (rules, config) => {
         return null;
     }
 };
+
+// the rules as they are saved: dates as ISO text
+const asJson = rules => rules == null ? rules : JSON.parse(JSON.stringify(rules));
 
 // what the job keeps: the properties that are not in the class as they are there (null when none)
 export const ownProperties = (properties, dataClass) => {
@@ -109,7 +112,8 @@ export default function JobRules({item, editing, change, properties, tags, users
     };
 
     const onTree = ({tree: rulesTree, logic, isStart}) => {
-        const rules = isStart ? start.rules : logicToRules(logic);
+        // a date of the picker is a Date: as the ISO text, as in the JSON (else the builder can't read it back)
+        const rules = isStart ? start.rules : asJson(logicToRules(logic));
         change(rules == null && !isStart
             ? {rulesTree, rulesError: 'A condition can\'t be saved as rules (e.g. starts with, not any in): change it or edit the rules as JSON.'}
             : {rulesTree, rulesError: null, rules: rules != null && rules.length > 0 ? rules : null});
