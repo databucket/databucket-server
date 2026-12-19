@@ -51,7 +51,7 @@ import SvgProvider from "../../context/svgs/SvgProvider";
 import TeamsTab from "./TeamsTab";
 import UsersTab from "./UsersTab";
 import AreaShell from "../common/AreaShell";
-import BucketsIcon from "../common/BucketsIcon";
+import BucketsIcon from "../common/BucketSettingsIcon";
 
 // the pages of Settings, in the order of the side panel (that of the setup: each uses those above it), in groups
 const PAGES = [
@@ -70,7 +70,9 @@ export default function _ProjectSettingsTabs() {
     const tabs = PAGES.map(([value]) => value);
 
     const getTabsValue = (pathname) => {
-        let value = pathname.split("/").pop();
+        // the page: the part after /settings/ (an id of the chosen item may follow it)
+        const parts = pathname.split("/");
+        let value = parts[parts.indexOf("settings") + 1];
         let tabName = tabs[0];
 
         if (tabs.includes(value)) {
@@ -91,19 +93,19 @@ export default function _ProjectSettingsTabs() {
                     <TagsProvider><ColumnsProvider> <EnumsProvider> <FiltersProvider> <TasksProvider>
                         <EventsProvider><ViewsProvider> <TeamsProvider> <SvgProvider>
                             <Routes>
-                                <Route path="teams" element={<TeamsTab />} />
-                                <Route path="users" element={<UsersTab />} />
-                                <Route path="classes" element={<ClassesTab />} />
-                                <Route path="icons" element={<SvgTab />} />
-                                <Route path="enums" element={<EnumsTab />} />
-                                <Route path="groups" element={<GroupsTab />} />
-                                <Route path="buckets" element={<BucketsTab />} />
-                                <Route path="tags" element={<TagsTab />} />
-                                <Route path="columns" element={<ColumnsTab />} />
-                                <Route path="filters" element={<FiltersTab />} />
-                                <Route path="views" element={<ViewsTab />} />
-                                <Route path="tasks" element={<TasksTab />} />
-                                <Route path="jobs" element={<JobsTab />} />
+                                <Route path="teams/:itemId?" element={<TeamsTab />} />
+                                <Route path="users/:itemId?" element={<UsersTab />} />
+                                <Route path="classes/:itemId?" element={<ClassesTab />} />
+                                <Route path="icons/:itemId?" element={<SvgTab />} />
+                                <Route path="enums/:itemId?" element={<EnumsTab />} />
+                                <Route path="groups/:itemId?" element={<GroupsTab />} />
+                                <Route path="buckets/:itemId?" element={<BucketsTab />} />
+                                <Route path="tags/:itemId?" element={<TagsTab />} />
+                                <Route path="columns/:itemId?" element={<ColumnsTab />} />
+                                <Route path="filters/:itemId?" element={<FiltersTab />} />
+                                <Route path="views/:itemId?" element={<ViewsTab />} />
+                                <Route path="tasks/:itemId?" element={<TasksTab />} />
+                                <Route path="jobs/:itemId?" element={<JobsTab />} />
                                 <Route path="activity" element={<ActivityTab />} />
                                 <Route path="*" element={<NotFoundPage />} />
                             </Routes>

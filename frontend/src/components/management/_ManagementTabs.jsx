@@ -40,7 +40,9 @@ export default function _ManagementTabs() {
     const tabs = pages().map(({value}) => value);
 
     const getTabsValue = (pathname) => {
-        let value = pathname.split("/").pop();
+        // the page: the part after /management/ (an id of the chosen item may follow it)
+        const parts = pathname.split("/");
+        let value = parts[parts.indexOf("management") + 1];
         let tabName = tabs[0];
 
         if (tabs.includes(value)) {
@@ -65,8 +67,8 @@ export default function _ManagementTabs() {
                     <ManageUsersProvider>
                         <RolesProvider>
                             <Routes>
-                                <Route path="projects" element={<ProjectsTab />} />
-                                <Route path="users" element={<UsersTab />} />
+                                <Route path="projects/:itemId?" element={<ProjectsTab />} />
+                                <Route path="users/:itemId?" element={<UsersTab />} />
                                 <Route path="audit" element={<AuditLogTab />} />
                                 <Route path="*" element={<NotFoundPage />} />
                             </Routes>
