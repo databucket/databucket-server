@@ -1,5 +1,6 @@
 package pl.databucket.server.dto;
 
+import pl.databucket.server.dto.validation.PropertyPaths;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
@@ -14,6 +15,7 @@ import java.util.Map;
 @Setter
 public class TaskConfigDto {
 
+    @PropertyPaths
     private List<Map<String, Object>> properties;
     private Map<String, Object> actions;
 

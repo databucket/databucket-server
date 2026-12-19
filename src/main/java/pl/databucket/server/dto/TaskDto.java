@@ -1,5 +1,6 @@
 package pl.databucket.server.dto;
 
+import jakarta.validation.Valid;
 import lombok.Getter;
 import lombok.Setter;
 import pl.databucket.server.configuration.Constants;
@@ -21,6 +22,7 @@ public class TaskDto {
     private Long filterId;
     private Set<Long> classesIds;
     private Set<Long> bucketsIds;
+    @Valid
     private TaskConfigDto configuration;
 
     private String createdBy;

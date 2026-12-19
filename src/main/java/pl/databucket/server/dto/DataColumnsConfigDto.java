@@ -1,5 +1,6 @@
 package pl.databucket.server.dto;
 
+import pl.databucket.server.dto.validation.PropertyPaths;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
@@ -15,5 +16,6 @@ import java.util.Map;
 public class DataColumnsConfigDto {
 
     private List<Map<String, Object>> columns;
+    @PropertyPaths
     private List<Map<String, Object>> properties;
 }
