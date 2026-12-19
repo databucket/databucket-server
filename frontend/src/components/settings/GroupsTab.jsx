@@ -1,4 +1,5 @@
 import React, {useContext} from "react";
+import {ViewStream as DuplicateIcon} from "@mui/icons-material";
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
 import BucketsContext from "../../context/buckets/BucketsContext";
 import GroupsContext from "../../context/groups/GroupsContext";
@@ -8,7 +9,7 @@ import TeamsContext from "../../context/teams/TeamsContext";
 import {getGroupMapper} from "../../utils/NullValueMappers";
 import MasterDetail from "../utils/MasterDetail";
 import {accessTab, BUCKET_COLUMNS, linkedTab} from "../utils/LinkedItems";
-import {DESCRIPTION_FIELD, detailsTab} from "../utils/ItemTabs";
+import {copyName, DESCRIPTION_FIELD, detailsTab} from "../utils/ItemTabs";
 import useItemRequests from "../utils/useItemRequests";
 import useLoaded from "../utils/useLoaded";
 
@@ -38,7 +39,7 @@ export default function GroupsTab() {
     useLoaded(users, fetchUsers);
     useLoaded(teams, fetchTeams);
 
-    const {save, remove, messageBox} = useItemRequests({
+    const {save, remove, duplicate, messageBox} = useItemRequests({
         path: 'groups', fields: FIELDS, getMapper: getGroupMapper,
         onAdded: group => {
             addGroup(group);
@@ -53,6 +54,10 @@ export default function GroupsTab() {
             notifyBuckets('GROUP', id, []);
         }
     });
+
+    // the same short name (at most 5 characters), the name with "copy"
+    const duplicateGroup = group => duplicate({...group,
+        name: copyName(nameOf(group), (groups ?? []).map(nameOf), 30, ' ')});
 
     return (
         <>
@@ -78,6 +83,7 @@ export default function GroupsTab() {
                 onRefresh={() => [fetchGroups, fetchBuckets, fetchUsers, fetchTeams].forEach(read => read())}
                 onSave={save}
                 onDelete={remove}
+                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, inList: true, onClick: duplicateGroup}]}
                 deleteText={() => 'Its buckets stay.'}
             />
             {messageBox}

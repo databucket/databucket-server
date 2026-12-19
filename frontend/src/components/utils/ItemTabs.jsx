@@ -8,6 +8,20 @@ import useLoaded from './useLoaded';
 // Tabs of MasterDetail that several pages have.
 
 export const NAME_FIELD = {title: 'Name', field: 'name', required: true, max: 30};
+/**
+ * The name of a copy, not used by any of the names yet: "name-copy", "name-copy-2"... (separator " " for a name with
+ * spaces), shortened to max.
+ */
+export const copyName = (name, names, max = 30, separator = '-') => {
+    const taken = new Set(names);
+    for (let n = 1; ; n++) {
+        const suffix = `${separator}copy${n > 1 ? separator + n : ''}`;
+        const copy = name.slice(0, max - suffix.length) + suffix;
+        if (!taken.has(copy))
+            return copy;
+    }
+};
+
 export const DESCRIPTION_FIELD = {title: 'Description', field: 'description', max: 250, type: 'multiline'};
 
 /** The fields of the item itself (see DetailFields). */
@@ -39,7 +53,7 @@ export function OwnProperties({properties, dataClass, used, editing, onChange}) 
     const {enums, fetchEnums} = useContext(EnumsContext);
     useLoaded(enums, fetchEnums);
     const merged = useProperties(properties, dataClass);
-    return <ListTab hint={editing && 'The properties of the class, and others that only this item uses.'}>
+    return <ListTab>
         <PropertiesTable
             title=""
             height="100%"
