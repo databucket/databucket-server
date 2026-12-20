@@ -1,8 +1,12 @@
 import React, {useState} from 'react';
 import PropTypes from 'prop-types';
-import {Box, ButtonBase, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip, Typography} from '@mui/material';
+import {Box, ButtonBase, Divider, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip, Typography} from '@mui/material';
 import Check from '@mui/icons-material/Check';
+import Edit from '@mui/icons-material/Edit';
 import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
+import LeavingLink from '../utils/LeavingLink';
+import {hasAdminRole} from '../../utils/ConfigurationStorage';
+import {getProjectSettingsPath} from '../../route/AppRouter';
 
 ViewMenuSelector.propTypes = {
     views: PropTypes.array.isRequired,
@@ -13,10 +17,12 @@ ViewMenuSelector.propTypes = {
 const MAX_WIDTH = 420;
 
 // The name of the view in the toolbar of the data: with more views it is the button of their menu. The description of a
-// view shows up next to the menu when the pointer (or the keyboard) is on it.
+// view shows up next to the menu when the pointer (or the keyboard) is on it. For an admin the menu ends with Edit view
+// (the active view in Settings > Views), so it is a menu for them even with one view.
 export default function ViewMenuSelector({views, activeView, onChange}) {
     const [anchorEl, setAnchorEl] = useState(null);
     const open = anchorEl != null;
+    const admin = hasAdminRole();
 
     const select = view => {
         setAnchorEl(null);
@@ -27,7 +33,7 @@ export default function ViewMenuSelector({views, activeView, onChange}) {
 
     return (
         <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5, pl: 1}}>
-            {views.length > 1
+            {views.length > 1 || admin
                 ? <ButtonBase
                     onClick={event => setAnchorEl(event.currentTarget)}
                     aria-haspopup="menu"
@@ -56,6 +62,13 @@ export default function ViewMenuSelector({views, activeView, onChange}) {
                         </Tooltip>
                     );
                 })}
+                {admin && <Divider/>}
+                {admin &&
+                    <MenuItem dense component={LeavingLink} to={`${getProjectSettingsPath()}/views/${activeView.id}`}
+                              onClick={() => setAnchorEl(null)}>
+                        <ListItemIcon><Edit fontSize="small"/></ListItemIcon>
+                        <ListItemText primary="Edit view"/>
+                    </MenuItem>}
             </Menu>
         </Box>
     );
