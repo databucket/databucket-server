@@ -81,6 +81,9 @@ const itemNameOf = item => item.name;
 // the id in the address: a number for the items with numeric ids
 const idOf = text => /^\d+$/.test(text) ? Number(text) : text;
 
+
+// the details narrower than this: their panels one under the other (a container query on the region of the details)
+const NARROW = '@container details (max-width: 959px)';
 export default function MasterDetail({title, help, itemName, nameOf = itemNameOf, tableKey, data, emptyItem, fields, tabs: allTabs, onSave,
                                          canAdd = true, onDelete, deleteText, ownQuestion = false, whyNotDelete, onRefresh,
                                          rowActions = NO_ITEMS, toolbarActions = NO_ITEMS, columns = NAME_COLUMNS,
@@ -350,6 +353,11 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
         </Box>);
 
     const bar = {backgroundColor: getTableToolbarBackgroundColor(theme), flexShrink: 0};
+    // panels side by side, one under the other when the details are narrow: by the width of the details, not of the
+    // window (the side panel of the pages takes a part of it); the first panel never narrower than its fields need
+    const panelsRow = {flexDirection: 'row', [NARROW]: {flexDirection: 'column'}};
+    const panelBorder = index => index === 0 ? {borderWidth: 0}
+        : {borderWidth: '0 0 0 1px', [NARROW]: {borderWidth: '1px 0 0 0'}};
 
     return (
         // in a narrow window the list is over the chosen item
@@ -398,7 +406,8 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
                 />
             </Box>
             <Box role="region" aria-label={`Details of the ${itemName}`}
-                 sx={{flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: 'background.paper'}}>
+                 sx={{flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column', backgroundColor: 'background.paper',
+                     containerType: 'inline-size', containerName: 'details'}}>
                 <Box sx={{...bar, display: 'flex', alignItems: 'center', gap: 1, height: TABLE_TOOLBAR_HEIGHT, pl: 3, pr: 2, ...TOOLBAR_ICONS}}>
                     {header()}
                 </Box>
@@ -412,21 +421,21 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
                                      label={count != null && !(grouped && key === together[0].key) ? `${label} (${count(item)})` : label}/>)}
                         </Tabs>}
                     {grouped && shownTab === together[0] ?
-                        <Box sx={{flex: 1, minHeight: 0, display: 'flex', flexDirection: {xs: 'column', md: 'row'}}}>
+                        <Box sx={{flex: 1, minHeight: 0, display: 'flex', ...panelsRow}}>
                             {splitColumns.map((column, index) =>
                                 <Box key={column[0].key} sx={{
                                     flex: index === 0 ? 1 : 2, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column',
-                                    borderColor: 'divider', borderStyle: 'solid',
-                                    borderWidth: index === 0 ? 0 : {xs: '1px 0 0 0', md: '0 0 0 1px'}
+                                    borderColor: 'divider', borderStyle: 'solid', ...panelBorder(index),
+                                    // one under the other: the first (Details) as high as its fields, up to a half
+                                    ...(index === 0 && {[NARROW]: {flex: '0 1 auto', maxHeight: '50%'}})
                                 }}>
                                     {stack(column)}
                                 </Box>)}
                         </Box> : shownTab.members != null ?
-                            <Box sx={{flex: 1, minHeight: 0, display: 'flex', flexDirection: shownTab.row ? {xs: 'column', md: 'row'} : 'column'}}>
+                            <Box sx={{flex: 1, minHeight: 0, display: 'flex', ...(shownTab.row ? panelsRow : {flexDirection: 'column'})}}>
                                 {shownTab.row ? shownTab.members.map((shown, index) =>
                                     <Box key={shown.key} sx={{flex: 1, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column',
-                                        borderColor: 'divider', borderStyle: 'solid',
-                                        borderWidth: index === 0 ? 0 : {xs: '1px 0 0 0', md: '0 0 0 1px'}}}>
+                                        borderColor: 'divider', borderStyle: 'solid', ...panelBorder(index)}}>
                                         {stack([shown])}
                                     </Box>) : stack(shownTab.members)}
                             </Box>
