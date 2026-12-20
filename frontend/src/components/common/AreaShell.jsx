@@ -18,6 +18,7 @@ import {
 import {styled, useTheme} from '@mui/material/styles';
 import {ChevronLeft as ChevronLeftIcon, Menu as MenuIcon} from '@mui/icons-material';
 import AreaLinks from './AreaLinks';
+import QuickSearch from './QuickSearch';
 import {appBarHeight, CustomAppBar, drawerClosedWidth, drawerWidth} from './CustomAppBar';
 import UserProfile from '../data/UserProfile';
 import LeavingLink from '../utils/LeavingLink';
@@ -112,6 +113,7 @@ export default function AreaShell({area, title, pages, value, children}) {
                         <MenuIcon/>
                     </IconButton>
                     <Typography variant="h6" component="div" sx={{flexGrow: 1}}>{title}</Typography>
+                    <QuickSearch/>
                     <AreaLinks area={area}/>
                     <UserProfile projects={projects} onOpen={fetchProjects} onLogout={onLogout} onChangeProject={onChangeProject}/>
                 </Toolbar>

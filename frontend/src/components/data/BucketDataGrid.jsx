@@ -60,6 +60,7 @@ import {copyToClipboard, toMarkdownTable} from '../../utils/MarkdownTable';
 import AccessContext from '../../context/access/AccessContext';
 import ColumnsMenu from './ColumnsMenu';
 import ViewMenuSelector from './ViewMenuSelector';
+import {OPEN_VIEW_EVENT} from '../common/QuickSearch';
 import {appBarHeight} from '../common/CustomAppBar';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
 import {actionButtons, rowColor, useCheckColor} from '../utils/SettingsGrid';
@@ -544,6 +545,17 @@ export default function BucketDataGrid() {
         applyFilterValues(values);
         setPaginationModel(model => ({...model, page: 0}));
     }, () => setFilterInputs(version => version + 1));
+
+    // a view of this bucket chosen in the search (QuickSearch); unsaved changes were asked about there
+    useEffect(() => {
+        const onOpenView = ({detail}) => {
+            const view = detail.bucketId === activeBucket?.id ? bucketViews.find(({id}) => id === detail.viewId) : null;
+            if (view != null && view.id !== activeView?.id)
+                startView(view);
+        };
+        window.addEventListener(OPEN_VIEW_EVENT, onOpenView);
+        return () => window.removeEventListener(OPEN_VIEW_EVENT, onOpenView);
+    });
 
     useEffect(() => {
         if (activeBucket == null || bucketViews.length === 0) {

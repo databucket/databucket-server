@@ -1,15 +1,6 @@
 import React, {Suspense, lazy} from 'react';
 import {Navigate, Route, Routes, useLocation} from "react-router-dom";
-import {
-    FactCheck as AuditIcon,
-    FolderOpen as ProjectsIcon,
-    People as UsersIcon
-} from "@mui/icons-material";
-import {
-    getManagementProjectsPath,
-    getManagementUsersPath,
-    getManagementAuditPath
-} from "../../route/AppRouter";
+import {managementPages as pages} from "./ManagementPages";
 import {
     getLastManagementPageName,
     hasToken,
@@ -26,12 +17,6 @@ const ProjectsTab = lazy(() => import("./ProjectsTab"));
 const UsersTab = lazy(() => import("./UsersTab"));
 const AuditLogTab = lazy(() => import("./AuditLogTab"));
 
-// a function: AppRouter imports this file, so its paths are not ready while it loads
-const pages = () => [
-    {value: 'projects', label: 'Projects', icon: ProjectsIcon, to: getManagementProjectsPath()},
-    {value: 'users', label: 'Users', icon: UsersIcon, to: getManagementUsersPath()},
-    {value: 'audit', label: 'Audit log', icon: AuditIcon, to: getManagementAuditPath()}
-];
 
 export default function _ManagementTabs() {
     document.title = 'Databucket';
