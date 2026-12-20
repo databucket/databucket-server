@@ -12,6 +12,7 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.web.filter.OncePerRequestFilter;
 import pl.databucket.server.exception.NoAccessToProjectException;
 import pl.databucket.server.logging.LogContext;
+import pl.databucket.server.service.ApiTokenService;
 import pl.databucket.server.service.UserService;
 
 import jakarta.servlet.FilterChain;
@@ -24,6 +25,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     public static final String TOKEN_PREFIX = "Bearer ";
     public static final String HEADER_AUTHORIZATION = "Authorization";
+    /** In the answers to a request with an API token: when the token expires (ISO 8601). */
+    public static final String TOKEN_EXPIRES_HEADER = "Databucket-Token-Expires";
     /** The only request a password change token is good for. */
     static final String PASSWORD_CHANGE_PATH = "/api/users/password/change";
     static final String PASSWORD_CHANGE_REQUIRED = "The password has to be changed first: POST " + PASSWORD_CHANGE_PATH
@@ -35,6 +38,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Autowired
     private TokenProvider jwtTokenUtil;
 
+    @Autowired
+    private ApiTokenService apiTokenService;
+
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws IOException, ServletException {
         String header = req.getHeader(HEADER_AUTHORIZATION);
@@ -42,6 +48,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String authToken = null;
         if (header != null && header.startsWith(TOKEN_PREFIX)) {
             authToken = header.trim().replaceFirst("\ufeff", "").replace(TOKEN_PREFIX, "");    // Fixing: Unexpected character ('�' (code 65533 / 0xfffd))
+            if (authToken.startsWith(ApiTokenService.PREFIX)) {
+                // an API token (Settings > Users > API tokens), not a JWT
+                if (SecurityContextHolder.getContext().getAuthentication() == null)
+                    authenticateApiToken(req, res, authToken);
+                chain.doFilter(req, res);
+                return;
+            }
             try {
                 username = jwtTokenUtil.getUsernameFromToken(authToken);
             } catch (io.jsonwebtoken.MalformedJwtException e) {
@@ -87,6 +100,25 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         chain.doFilter(req, res);
+    }
+
+    private void authenticateApiToken(HttpServletRequest req, HttpServletResponse res, String token) {
+        try {
+            CustomUserDetails customUserDetails = apiTokenService.authenticate(token);
+            if (customUserDetails == null)
+                return;
+            UsernamePasswordAuthenticationToken authentication = jwtTokenUtil.getAuthentication(customUserDetails);
+            authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(req));
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+            // the clients warn before the token expires
+            res.setHeader(TOKEN_EXPIRES_HEADER, customUserDetails.getApiTokenExpiresAt().toString());
+            MDC.put(LogContext.USER, customUserDetails.getUsername());
+            MDC.put(LogContext.PROJECT, String.valueOf(customUserDetails.getProjectId()));
+        } catch (UsernameNotFoundException e) {
+            logger.warn("API token of an unknown user");
+        } catch (NoAccessToProjectException e) {
+            logger.info("API token refused: " + e.getMessage());
+        }
     }
 
     static boolean isPasswordChange(HttpServletRequest req) {

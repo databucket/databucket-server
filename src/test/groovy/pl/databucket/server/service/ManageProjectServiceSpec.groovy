@@ -13,6 +13,8 @@ class ManageProjectServiceSpec extends Specification {
     UserRepository userRepository = Mock()
     ProjectContentService projectContentService = Mock()
 
+    ApiTokenService apiTokenService = Mock()
+
     @Subject
     ManageProjectService service = new ManageProjectService()
 
@@ -20,6 +22,7 @@ class ManageProjectServiceSpec extends Specification {
         service.projectRepository = projectRepository
         service.userRepository = userRepository
         service.projectContentService = projectContentService
+        service.apiTokenService = apiTokenService
     }
 
     def "should refuse to delete a project that is not empty"() {
@@ -49,5 +52,6 @@ class ManageProjectServiceSpec extends Specification {
         then:
         1 * projectContentService.clearProject(5)
         1 * projectRepository.save({ it.deleted })
+        1 * apiTokenService.deleteTokensOfProject(5)
     }
 }

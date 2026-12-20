@@ -39,10 +39,15 @@ databucket:
     max-failures: 5
     # runs kept per job (Settings > Jobs > History)
     history-size: 100
+  # API tokens (Settings > Users > API tokens): an admin of a project makes them for its users, for AI agents and
+  # robots, valid for a chosen time (no token without an end); "Authorization: Bearer dbk_..." as a sign-in token
+  api-tokens:
+    # the longest validity of a new token
+    max-days: 365
   # MCP server for AI agents (Claude, Cursor, Copilot, ...) at <databucket url>/mcp (streamable HTTP, stateless).
-  # An agent signs in like an API client: the header "Authorization: Bearer <token>" with a token from
-  # /api/public/signin (the token holds the project). It acts as that user: their buckets and role; a user with
-  # the AGENT role can't remove rows or clear the history.
+  # An agent signs in like an API client: the header "Authorization: Bearer <token>" with an API token (above) or a
+  # token from /api/public/signin (valid for jwt.expire.hours; both hold the project). It acts as that user: their
+  # buckets and role; a user with the AGENT role can't remove rows or clear the history.
   mcp:
     enabled: false
 
@@ -112,6 +117,8 @@ spring:
           An admin can see who changed the project's settings with get_activity. Rules: a list of [left, operator, right],
           combined with 'and', e.g. [["$.status", "==", "active"], ["reserved", "==", false]]; nest with
           {"or": [...]}, {"and": [...]}, {"!": rule}. You act as the signed-in user, only in their project.
+          A refused token (401) has expired or was revoked: tell the user to ask an admin of the project for a new
+          API token (Settings > Users > API tokens, valid up to a year) - don't ask for a password.
 
 server:
   port: 8080

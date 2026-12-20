@@ -90,7 +90,7 @@ export default function UsersTab() {
         <>
             <MasterDetail
                 title="Users"
-                help="The accounts of everyone and everything that uses Databucket: people, test robots and AI agents. Each has one role and the projects it can work in."
+                help="The accounts of everyone and everything that uses Databucket: people, test robots and AI agents. Each has one role and the projects it can work in. Robots and AI agents work best with an API token, made by an admin of the project in Settings > Users > API tokens."
                 itemName="user"
                 nameOf={user => user.username}
                 tableKey="management-users"

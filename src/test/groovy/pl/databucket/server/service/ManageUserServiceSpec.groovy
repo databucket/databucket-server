@@ -31,6 +31,7 @@ class ManageUserServiceSpec extends Specification {
     UserRepository userRepository = Mock()
     RoleRepository roleRepository = Mock()
     ProjectRepository projectRepository = Mock()
+    ApiTokenService apiTokenService = Mock()
 
     @Subject
     ManageUserService manageUserService
@@ -40,6 +41,7 @@ class ManageUserServiceSpec extends Specification {
         setField(manageUserService, "userRepository", userRepository)
         setField(manageUserService, "roleRepository", roleRepository)
         setField(manageUserService, "projectRepository", projectRepository)
+        setField(manageUserService, "apiTokenService", apiTokenService)
     }
 
     // ==================== getUsers Tests ====================
@@ -240,7 +242,7 @@ class ManageUserServiceSpec extends Specification {
         then: "the change is rejected and the user is untouched"
         thrown(ItemAlreadyExistsException)
         user.email == "john@example.com"
-        0 * userRepository.save(_)
+        0 * userRepository.saveAndFlush(_)
     }
 
     @Unroll
@@ -255,7 +257,8 @@ class ManageUserServiceSpec extends Specification {
         manageUserService.modifyUser(new ManageUserDtoRequest(username: "john", email: email))
 
         then: "the email stays and the mail throttling dates are kept"
-        1 * userRepository.save(user) >> user
+        1 * userRepository.saveAndFlush(user) >> user
+        1 * apiTokenService.deleteTokensOutsideProjects()
         user.email == "john@example.com"
         user.lastSendEmailForgotPasswordLinkDate != null
 
@@ -423,6 +426,7 @@ class ManageUserServiceSpec extends Specification {
         1 * jdbc.update({ it.contains("buckets_users") }, [id: 7L])
         1 * jdbc.update({ it.contains("views_users") }, [id: 7L])
         1 * jdbc.update({ it.contains("groups_users") }, [id: 7L])
+        1 * apiTokenService.deleteTokensOfUser(7L)
     }
 
     def "should refuse to delete a user that jobs run as, naming the jobs"() {
@@ -475,7 +479,7 @@ class ManageUserServiceSpec extends Specification {
 
         then:
         thrown(IllegalArgumentException)
-        0 * userRepository.save(_)
+        0 * userRepository.saveAndFlush(_)
     }
 
     private void setField(Object target, String fieldName, Object value) {

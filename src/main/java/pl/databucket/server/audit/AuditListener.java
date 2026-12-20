@@ -39,7 +39,7 @@ public class AuditListener implements PostInsertEventListener, PostUpdateEventLi
             Map.entry(DataFilter.class, "Filter"), Map.entry(Group.class, "Group"), Map.entry(Svg.class, "Icon"),
             Map.entry(Tag.class, "Tag"), Map.entry(Task.class, "Task"), Map.entry(TaskSchedule.class, "Job"),
             Map.entry(Team.class, "Team"), Map.entry(View.class, "View"), Map.entry(Project.class, "Project"),
-            Map.entry(User.class, "User"));
+            Map.entry(User.class, "User"), Map.entry(ApiToken.class, "API token"));
 
     private static final List<String> NAME_PROPERTIES = List.of("name", "username");
 
