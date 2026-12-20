@@ -1,7 +1,11 @@
-import React, {useContext} from "react";
-import {Box, MenuItem, Select} from "@mui/material";
+import React, {useContext, useState} from "react";
+import {useNavigate} from "react-router-dom";
+import {Box, ListItemIcon, ListItemText, Menu, MenuItem, Select} from "@mui/material";
 import {ViewStream as DuplicateIcon} from "@mui/icons-material";
-import {getProjectTableKey} from "../../utils/ConfigurationStorage";
+import DataIcon from "../common/BucketsIcon";
+import StyledIcon from "../utils/StyledIcon";
+import {getProjectDataPath} from "../../route/AppRouter";
+import {getProjectTableKey, setLastActiveView} from "../../utils/ConfigurationStorage";
 import ViewsContext from "../../context/views/ViewsContext";
 import UsersContext from "../../context/users/UsersContext";
 import RolesContext from "../../context/roles/RolesContext";
@@ -78,6 +82,31 @@ export default function ViewsTab() {
         onAdded: addView, onEdited: editView, onRemoved: removeView
     });
 
+    const navigate = useNavigate();
+    // Open data: the menu of the buckets of a view {position, view, buckets}
+    const [dataMenu, setDataMenu] = useState(null);
+
+    // the buckets that show a view: chosen or of a chosen class (as getBucketViews in the data)
+    const bucketsOf = view => (buckets ?? [])
+        .filter(bucket => view.bucketsIds?.includes(bucket.id) || view.classesIds?.includes(bucket.classId))
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+    // the table of the bucket in the data, with the view active
+    const openData = (view, bucket) => {
+        setDataMenu(null);
+        setLastActiveView(bucket.id, view.id);
+        navigate(`${getProjectDataPath()}/bucket/${encodeURIComponent(bucket.name)}`);
+    };
+
+    // one bucket: its table at once; more or none: a menu at the button
+    const openDataOf = (view, place) => {
+        const shownIn = bucketsOf(view);
+        if (shownIn.length === 1)
+            openData(view, shownIn[0]);
+        else
+            setDataMenu({position: {top: place.bottom, left: place.left}, view, buckets: shownIn});
+    };
+
     // the columns definition chosen for a view
     const columnsOf = view => (columns ?? []).find(({id}) => id === view.columnsId);
 
@@ -116,13 +145,26 @@ export default function ViewsTab() {
                         hint: 'The view is shown in every bucket of these classes.', emptyText: 'No classes chosen.'}),
                     accessTab({users, roles, teams})
                 ]}
-                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, inList: true, onClick: duplicate}]}
+                rowActions={[{title: 'Duplicate', icon: DuplicateIcon, inList: true, onClick: duplicate},
+                    {title: 'Open data', icon: DataIcon, onClick: openDataOf}]}
                 onRefresh={() => [fetchViews, fetchColumns, fetchFilters, fetchBuckets, fetchClasses, fetchUsers, fetchTeams]
                     .forEach(read => read())}
                 onSave={save}
                 onDelete={remove}
             />
             {messageBox}
+            <Menu anchorReference="anchorPosition" anchorPosition={dataMenu?.position}
+                  open={dataMenu != null} onClose={() => setDataMenu(null)}>
+                {dataMenu?.buckets.length === 0 &&
+                    <MenuItem disabled>Not shown in any bucket: choose buckets or classes</MenuItem>}
+                {dataMenu?.buckets.map(bucket =>
+                    <MenuItem key={bucket.id} dense onClick={() => openData(dataMenu.view, bucket)}>
+                        <ListItemIcon>
+                            {bucket.icon != null && <StyledIcon iconName={bucket.icon.name} iconColor={bucket.icon.color} iconSvg={bucket.icon.svg}/>}
+                        </ListItemIcon>
+                        <ListItemText primary={bucket.name}/>
+                    </MenuItem>)}
+            </Menu>
         </>
     );
 }
