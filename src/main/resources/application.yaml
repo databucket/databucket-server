@@ -117,6 +117,8 @@ spring:
           An admin can see who changed the project's settings with get_activity. Rules: a list of [left, operator, right],
           combined with 'and', e.g. [["$.status", "==", "active"], ["reserved", "==", false]]; nest with
           {"or": [...]}, {"and": [...]}, {"!": rule}. You act as the signed-in user, only in their project.
+          A refused token (401) has expired or was revoked: tell the user to ask an admin of the project for a new
+          API token (Settings > Users > API tokens, valid up to a year) - don't ask for a password.
 
 server:
   port: 8080
