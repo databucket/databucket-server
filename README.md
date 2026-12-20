@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source srcset="docs/logo-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/logo.svg" alt="Databucket" width="180">
+    <img src="docs/logo.svg" alt="Databucket" width="270">
   </picture>
 </p>
 
