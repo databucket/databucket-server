@@ -30,6 +30,9 @@ public class ManageProjectService {
     private UserRepository userRepository;
 
     @Autowired
+    private ApiTokenService apiTokenService;
+
+    @Autowired
     private ModelMapper modelMapper;
 
     @Autowired
@@ -103,7 +106,9 @@ public class ManageProjectService {
             }
         }
 
-        modelMapper.map(projectRepository.save(project), manageProjectDto);
+        modelMapper.map(projectRepository.saveAndFlush(project), manageProjectDto);
+        // users out of the project: their API tokens there go too
+        apiTokenService.deleteTokensOutsideProjects();
         manageProjectDto.setEmpty(projectContentService.isEmpty(project.getId()));
         AuditLog.log("project.modify", "id={} name={}", project.getId(), project.getName());
         return manageProjectDto;
@@ -131,6 +136,7 @@ public class ManageProjectService {
 
         project.setDeleted(true);
         projectRepository.save(project);
+        apiTokenService.deleteTokensOfProject(projectId);
         AuditLog.log("project.delete", "id={} name={}", project.getId(), project.getName());
     }
 

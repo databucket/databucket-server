@@ -12,6 +12,7 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.web.filter.OncePerRequestFilter;
 import pl.databucket.server.exception.NoAccessToProjectException;
 import pl.databucket.server.logging.LogContext;
+import pl.databucket.server.service.ApiTokenService;
 import pl.databucket.server.service.UserService;
 
 import jakarta.servlet.FilterChain;
@@ -35,6 +36,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Autowired
     private TokenProvider jwtTokenUtil;
 
+    @Autowired
+    private ApiTokenService apiTokenService;
+
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws IOException, ServletException {
         String header = req.getHeader(HEADER_AUTHORIZATION);
@@ -42,6 +46,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String authToken = null;
         if (header != null && header.startsWith(TOKEN_PREFIX)) {
             authToken = header.trim().replaceFirst("\ufeff", "").replace(TOKEN_PREFIX, "");    // Fixing: Unexpected character ('�' (code 65533 / 0xfffd))
+            if (authToken.startsWith(ApiTokenService.PREFIX)) {
+                // an API token (Settings > Users > API tokens), not a JWT
+                if (SecurityContextHolder.getContext().getAuthentication() == null)
+                    authenticateApiToken(req, authToken);
+                chain.doFilter(req, res);
+                return;
+            }
             try {
                 username = jwtTokenUtil.getUsernameFromToken(authToken);
             } catch (io.jsonwebtoken.MalformedJwtException e) {
@@ -87,6 +98,23 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         chain.doFilter(req, res);
+    }
+
+    private void authenticateApiToken(HttpServletRequest req, String token) {
+        try {
+            CustomUserDetails customUserDetails = apiTokenService.authenticate(token);
+            if (customUserDetails == null)
+                return;
+            UsernamePasswordAuthenticationToken authentication = jwtTokenUtil.getAuthentication(customUserDetails);
+            authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(req));
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+            MDC.put(LogContext.USER, customUserDetails.getUsername());
+            MDC.put(LogContext.PROJECT, String.valueOf(customUserDetails.getProjectId()));
+        } catch (UsernameNotFoundException e) {
+            logger.warn("API token of an unknown user");
+        } catch (NoAccessToProjectException e) {
+            logger.info("API token refused: " + e.getMessage());
+        }
     }
 
     static boolean isPasswordChange(HttpServletRequest req) {

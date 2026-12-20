@@ -45,6 +45,9 @@ public class ManageUserService {
     private UserRepository userRepository;
 
     @Autowired
+    private ApiTokenService apiTokenService;
+
+    @Autowired
     private RoleRepository roleRepository;
 
     @Autowired
@@ -298,7 +301,9 @@ public class ManageUserService {
             user.setProjects(new HashSet<>(projects));
         }
 
-        User saved = userRepository.save(user);
+        User saved = userRepository.saveAndFlush(user);
+        // out of a project: its API tokens there go too
+        apiTokenService.deleteTokensOutsideProjects();
 
         AuditLog.log("user.modify", "id={} name={}", saved.getId(), saved.getUsername());
 
@@ -395,6 +400,7 @@ public class ManageUserService {
         Map<String, Object> params = Map.of("id", id);
         for (String table : List.of("buckets_users", "views_users", "groups_users"))
             jdbcTemplate.update("DELETE FROM " + table + " WHERE user_id = :id", params);
+        apiTokenService.deleteTokensOfUser(id);
 
         AuditLog.log("user.delete", "id={} name={}", user.getId(), user.getUsername());
     }

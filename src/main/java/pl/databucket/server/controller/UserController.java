@@ -15,6 +15,7 @@ import pl.databucket.server.exception.SomeItemsNotFoundException;
 import pl.databucket.server.logging.AuditLog;
 import pl.databucket.server.security.CustomUserDetails;
 import pl.databucket.server.security.TokenProvider;
+import pl.databucket.server.service.ApiTokenService;
 import pl.databucket.server.service.UserService;
 
 import jakarta.validation.Valid;
@@ -77,11 +78,14 @@ public class UserController {
     @PostMapping(value = "/change-project")
     public ResponseEntity<?> changeProject(@Valid @RequestBody AuthReqDTO userDto) {
         try {
+            ApiTokenService.refuseApiToken((CustomUserDetails) SecurityContextHolder.getContext().getAuthentication().getPrincipal());
             userService.checkProjectAccess(SecurityContextHolder.getContext().getAuthentication().getName(), userDto.getProjectId());
             AuthRespDTO authDtoResponse = new AuthRespDTO();
             authDtoResponse.setToken(jwtTokenUtil.generateToken(SecurityContextHolder.getContext().getAuthentication(), userDto.getProjectId()));
             AuditLog.log("auth.change-project", "project={}", userDto.getProjectId());
             return new ResponseEntity<>(authDtoResponse, HttpStatus.OK);
+        } catch (ApiTokenService.ApiTokenNotAllowedException e) {
+            return exceptionFormatter.customException(e, HttpStatus.FORBIDDEN);
         } catch (NoAccessToProjectException e) {
             AuditLog.log("auth.change-project-denied", "project={} reason={}", userDto.getProjectId(), e.getMessage());
             return exceptionFormatter.customException(e, HttpStatus.FORBIDDEN);

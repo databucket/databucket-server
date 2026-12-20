@@ -10,6 +10,7 @@ import {linkedTab, NAME_COLUMNS, USER_ICON_COLUMN} from "../utils/LinkedItems";
 import {detailsTab} from "../utils/ItemTabs";
 import useItemRequests from "../utils/useItemRequests";
 import useLoaded from "../utils/useLoaded";
+import ApiTokens from "./ApiTokens";
 
 const FIELDS = ['username', 'rolesIds', 'teamsIds'];
 const COLUMNS = [USER_ICON_COLUMN, {title: 'Name', field: 'username'}];
@@ -43,7 +44,7 @@ export default function UsersTab() {
         <>
             <MasterDetail
                 title="Users"
-                help="The users of this project. Here they are assigned to teams, which give them access. Accounts, roles and projects of the users are managed by a SUPER user in Management."
+                help="The users of this project. Here they are assigned to teams, which give them access, and get API tokens for AI agents and robots. Accounts, roles and projects of the users are managed by a SUPER user in Management."
                 itemName="user"
                 nameOf={user => user.username}
                 tableKey={getProjectTableKey('settings-users')}
@@ -52,11 +53,13 @@ export default function UsersTab() {
                 data={users}
                 fields={FIELDS}
                 infoTab="teamsIds"
-                split
+                split={['details', 'teamsIds']}
                 tabs={[
                     detailsTab(details),
                     linkedTab({field: 'teamsIds', label: 'Teams', columns: NAME_COLUMNS, data: teams,
-                        emptyText: 'The user is in no team.'})
+                        emptyText: 'The user is in no team.'}),
+                    {key: 'apiTokens', label: 'API tokens', existing: true,
+                        render: ({item}) => <ApiTokens user={item} roleName={getRolesNames(roles, item.rolesIds)}/>}
                 ]}
                 onRefresh={() => {
                     fetchUsers();
