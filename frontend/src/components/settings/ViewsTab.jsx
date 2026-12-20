@@ -1,4 +1,4 @@
-import React, {useContext, useState} from "react";
+import React, {useContext, useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {Box, ListItemIcon, ListItemText, Menu, MenuItem, Select} from "@mui/material";
 import {ViewStream as DuplicateIcon} from "@mui/icons-material";
@@ -98,14 +98,22 @@ export default function ViewsTab() {
         navigate(`${getProjectDataPath()}/bucket/${encodeURIComponent(bucket.name)}`);
     };
 
+    // Open data clicked {view, place}: done once the buckets are loaded (before, the view would be in none)
+    const [dataRequest, setDataRequest] = useState(null);
+    const openDataOf = (view, place) => setDataRequest({view, place});
+
     // one bucket: its table at once; more or none: a menu at the button
-    const openDataOf = (view, place) => {
+    useEffect(() => {
+        if (dataRequest == null || buckets == null)
+            return;
+        const {view, place} = dataRequest;
+        setDataRequest(null);
         const shownIn = bucketsOf(view);
         if (shownIn.length === 1)
             openData(view, shownIn[0]);
         else
             setDataMenu({position: {top: place.bottom, left: place.left}, view, buckets: shownIn});
-    };
+    }, [dataRequest, buckets]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // the columns definition chosen for a view
     const columnsOf = view => (columns ?? []).find(({id}) => id === view.columnsId);
