@@ -6,6 +6,7 @@ import {
     DialogContent,
     DialogTitle,
     IconButton,
+    Link,
     Tab,
     Table,
     TableBody,
@@ -20,6 +21,9 @@ import AccessContext from '../../context/access/AccessContext';
 import StyledIcon from '../utils/StyledIcon';
 import ViewGrid from '../utils/ViewGrid';
 import {copyToClipboard} from '../../utils/MarkdownTable';
+import LeavingLink from '../utils/LeavingLink';
+import {hasAdminRole} from '../../utils/ConfigurationStorage';
+import {getProjectSettingsPath} from '../../route/AppRouter';
 
 // What is needed to use the bucket in a test or through the API: its id and class, the tags with their ids and the
 // properties of its class with their paths and allowed values. Only to read; `tags`: null = not shown (the view feature
@@ -29,15 +33,24 @@ const TYPES = {string: 'String', numeric: 'Numeric', datetime: 'Datetime', date:
 
 const COPIED_FOR = 1500;
 
-// a value with a button that copies it; the icon says that it is done
-const CopiedValue = ({value, label}) => {
+// the name of an item of Settings: for an admin a link to it there (e.g. Settings > Buckets > this bucket), else a text
+const SettingsLink = ({page, id, children}) => hasAdminRole() && id != null
+    ? <Tooltip title={`Open in Settings > ${page[0].toUpperCase()}${page.slice(1)}`} disableInteractive describeChild>
+        <Link component={LeavingLink} to={`${getProjectSettingsPath()}/${page}/${id}`} color="secondary" underline="hover">{children}</Link>
+    </Tooltip>
+    : children;
+
+// a value with a button that copies it; the icon says that it is done; link: the value as a link to it in Settings
+const CopiedValue = ({value, label, link}) => {
     const [result, setResult] = useState(null);
     const copy = () => copyToClipboard(String(value))
         .then(() => setResult('Copied'), () => setResult('The browser did not allow copying'))
         .then(() => setTimeout(() => setResult(null), COPIED_FOR));
     return (
         <Box component="span" sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5, maxWidth: '100%'}}>
-            <Box component="span" sx={{overflow: 'hidden', textOverflow: 'ellipsis'}}>{value}</Box>
+            <Box component="span" sx={{overflow: 'hidden', textOverflow: 'ellipsis'}}>
+                {link != null ? <SettingsLink {...link}>{value}</SettingsLink> : value}
+            </Box>
             <Tooltip title={result ?? label} disableInteractive>
                 <IconButton size="small" aria-label={`${label} ${value}`} onClick={copy} sx={{p: 0.25, color: 'text.secondary'}}>
                     {result === 'Copied' ? <Check sx={{fontSize: 16}}/> : <ContentCopy sx={{fontSize: 16}}/>}
@@ -60,7 +73,8 @@ const enumValues = items => (items ?? [])
     .map(item => item.text != null && item.text !== '' && item.text !== item.value ? `${item.value} (${item.text})` : item.value)
     .join(', ');
 
-export default function BucketInfoDialog({bucket, tags}) {
+// view: the view shown in the table (a link to it in Settings, for an admin)
+export default function BucketInfoDialog({bucket, tags, view}) {
     const {classes, enums} = useContext(AccessContext);
     const [open, setOpen] = useState(false);
     const [tab, setTab] = useState('bucket');
@@ -86,10 +100,14 @@ export default function BucketInfoDialog({bucket, tags}) {
     ];
 
     const about = [
-        ['Name', <CopiedValue value={bucket.name} label="Copy the name"/>],
+        ['Name', <CopiedValue value={bucket.name} label="Copy the name" link={{page: 'buckets', id: bucket.id}}/>],
         ['Id', bucket.id],
         ['Description', bucket.description],
-        ['Class', dataClass != null && (dataClass.description ? `${dataClass.name} – ${dataClass.description}` : dataClass.name)],
+        ['Class', dataClass != null && <>
+            <SettingsLink page="classes" id={dataClass.id}>{dataClass.name}</SettingsLink>
+            {dataClass.description ? ` – ${dataClass.description}` : ''}
+        </>],
+        ['View', view != null && <SettingsLink page="views" id={view.id}>{view.name}</SettingsLink>],
         ['Data history', bucket.history ? 'on' : 'off']
     ].filter(([, value]) => value != null && value !== '' && value !== false);
 

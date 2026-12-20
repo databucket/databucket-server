@@ -1,4 +1,5 @@
 import React, {useCallback, useContext, useEffect, useMemo, useRef, useState} from 'react';
+import {useParams} from 'react-router-dom';
 import {DataGrid, GRID_CHECKBOX_SELECTION_COL_DEF, GridEditSingleSelectCell, useGridApiContext, useGridApiRef} from '@mui/x-data-grid';
 import {
     Alert,
@@ -59,6 +60,7 @@ import {copyToClipboard, toMarkdownTable} from '../../utils/MarkdownTable';
 import AccessContext from '../../context/access/AccessContext';
 import ColumnsMenu from './ColumnsMenu';
 import ViewMenuSelector from './ViewMenuSelector';
+import {OPEN_VIEW_EVENT} from '../common/QuickSearch';
 import {appBarHeight} from '../common/CustomAppBar';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
 import {actionButtons, rowColor, useCheckColor} from '../utils/SettingsGrid';
@@ -93,6 +95,7 @@ import {
 import {getDataByIdUrl, getDataHistoryUrl, getDataUrl} from '../../utils/UrlBuilder';
 import {handleErrors} from '../../utils/FetchHelper';
 import {setUnsavedChangesGuard, whenLeaving} from '../../utils/UnsavedChanges';
+import {bucketAddress} from './useBucketAddress';
 import {
     FEATURE_AVAILABLE_TAGS,
     FEATURE_CREATION,
@@ -542,6 +545,17 @@ export default function BucketDataGrid() {
         applyFilterValues(values);
         setPaginationModel(model => ({...model, page: 0}));
     }, () => setFilterInputs(version => version + 1));
+
+    // a view of this bucket chosen in the search (QuickSearch); unsaved changes were asked about there
+    useEffect(() => {
+        const onOpenView = ({detail}) => {
+            const view = detail.bucketId === activeBucket?.id ? bucketViews.find(({id}) => id === detail.viewId) : null;
+            if (view != null && view.id !== activeView?.id)
+                startView(view);
+        };
+        window.addEventListener(OPEN_VIEW_EVENT, onOpenView);
+        return () => window.removeEventListener(OPEN_VIEW_EVENT, onOpenView);
+    });
 
     useEffect(() => {
         if (activeBucket == null || bucketViews.length === 0) {
@@ -1072,16 +1086,37 @@ export default function BucketDataGrid() {
     // --- the actions of the clicked row (reservation, details, history, duplicate, delete)
 
     // the dialog gives back all the properties of the row: unsaved cells are saved or discarded before it opens
-    const openDetails = row => whenLeaving(() => fetch(getDataByIdUrl(activeBucket, row[ID]), getGetOptions())
+    const openDetails = (row, jsonPath = null) => whenLeaving(() => fetch(getDataByIdUrl(activeBucket, row[ID]), getGetOptions())
         .then(handleErrors)
-        .then(dataRow => setDetails({open: true, dataRow}))
+        .then(dataRow => {
+            setDetails({open: true, dataRow, jsonPath});
+            showAddress(`/data/${dataRow.id}`);
+        })
         .catch(showError));
+
+    // the open row in the address (…/bucket/orders/data/5), written without the router (it would draw the page again)
+    const showAddress = (row = '') => {
+        const wanted = bucketAddress(window.location.pathname, activeBucket) + row;
+        if (wanted !== window.location.pathname)
+            window.history.replaceState(window.history.state, '', wanted + window.location.search);
+    };
+
+    // a link to a row (/bucket/<name>/data/<id>[/<JSON path>]): its details open once its bucket is the active one
+    const {bucketName: linkBucket, dataId: linkRow, jsonPath: linkPath} = useParams();
+    const linkOpened = useRef(false);
+    useEffect(() => {
+        if (linkOpened.current || linkRow == null || activeBucket?.name !== linkBucket)
+            return;
+        linkOpened.current = true;
+        openDetails({[ID]: linkRow}, linkPath ?? null);
+    }, [activeBucket?.name]);
 
     // the dialog gives the row back with its properties, changed or not
     // a row reserved by someone else is saved only after "Edit anyway?" (or when unlocked already); any other row
     // isn't changed if someone reserved it in the meantime
     const closeDetails = (dataRow, changed) => {
         setDetails(state => ({...state, open: false}));
+        showAddress();
         if (!changed)
             return;
         const othersRow = dataRow.reserved === true && dataRow.owner !== getUsername();
@@ -1430,7 +1465,7 @@ export default function BucketDataGrid() {
                             <FilterList color={filtering && filtersSet ? 'secondary' : undefined}/>
                         </IconButton>
                     </Tooltip>}
-                <BucketInfoDialog bucket={activeBucket}
+                <BucketInfoDialog bucket={activeBucket} view={activeView}
                                   tags={isFeatureEnabled(FEATURE_AVAILABLE_TAGS, activeView) ? bucketTags : null}/>
                 {creation &&
                     <Tooltip title="Add">
@@ -1645,6 +1680,7 @@ export default function BucketDataGrid() {
                 bucket={activeBucket}
                 open={details.open}
                 dataRow={details.dataRow}
+                jsonPath={details.jsonPath}
                 tags={tags}
                 onChange={closeDetails}
             />

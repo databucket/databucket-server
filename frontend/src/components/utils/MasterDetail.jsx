@@ -1,4 +1,6 @@
+import {AREA_PAGE_HEIGHT} from '../common/CustomAppBar';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
+import {useParams} from 'react-router-dom';
 import {
     Alert,
     Box,
@@ -76,14 +78,19 @@ const sameField = (a, b) => field => {
 
 const itemNameOf = item => item.name;
 
+// the id in the address: a number for the items with numeric ids
+const idOf = text => /^\d+$/.test(text) ? Number(text) : text;
+
 export default function MasterDetail({title, help, itemName, nameOf = itemNameOf, tableKey, data, emptyItem, fields, tabs: allTabs, onSave,
                                          canAdd = true, onDelete, deleteText, ownQuestion = false, whyNotDelete, onRefresh,
                                          rowActions = NO_ITEMS, toolbarActions = NO_ITEMS, columns = NAME_COLUMNS,
-                                         searchColumns = SEARCH_COLUMNS, height = '100vh', split = false, combine = NO_ITEMS, infoTab}) {
+                                         searchColumns = SEARCH_COLUMNS, height = AREA_PAGE_HEIGHT, split = false, combine = NO_ITEMS, infoTab}) {
 
     const theme = useTheme();
     const [saved] = useState(() => getTableState(tableKey));
-    const [chosenId, setChosenId] = useState(saved.itemId ?? null);
+    // the chosen item is in the address (…/buckets/12): a link or a reload opens it; else the last chosen one
+    const {itemId} = useParams();
+    const [chosenId, setChosenId] = useState(() => itemId != null ? idOf(itemId) : saved.itemId ?? null);
     const [tab, setTab] = useState(saved.tab);
     // {draft, original}; original = null: a new item
     const [edited, setEdited] = useState(null);
@@ -129,6 +136,25 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
     // the count of infoTab after the name in the list; the search stays on the name
     const info = infoTab != null ? panels.find(({key}) => key === infoTab)?.count : null;
     const listColumns = info == null ? columns : columns.map(column => column.title !== 'Name' ? column : {...column, info});
+
+    // another id in the address (back, a link): that item is chosen
+    useEffect(() => {
+        if (itemId != null && idOf(itemId) !== chosenId)
+            setChosenId(idOf(itemId));
+    }, [itemId]);
+
+    // the address follows the chosen item (also the first one shown, or another one when the id of the address is gone):
+    // written without the router, which would draw the whole page again (slow with a long list, e.g. all users)
+    useEffect(() => {
+        if (data == null || chosen == null || adding)
+            return;
+        // the address of the page, without an id at its end (the names of the pages are not numbers)
+        const path = window.location.pathname;
+        const page = path.replace(/\/$/, '').replace(/\/\d+$/, '');
+        const wanted = `${page}/${chosen.id}`;
+        if (wanted !== path)
+            window.history.replaceState(window.history.state, '', wanted + window.location.search);
+    }, [data, chosen?.id, adding, itemId]);
 
     // the edited item is gone (deleted by someone else, seen after Refresh)
     useEffect(() => {
