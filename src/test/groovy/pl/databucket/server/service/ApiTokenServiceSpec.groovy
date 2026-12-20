@@ -187,6 +187,7 @@ class ApiTokenServiceSpec extends Specification {
         1 * userService.loadTokenUser("agent", 10) >> details
         result.is(details)
         result.apiTokenId == 3
+        result.apiTokenExpiresAt == token.expiresAt
         1 * jdbc.update({ it.contains("last_used_at") }, _ as Map)
     }
 

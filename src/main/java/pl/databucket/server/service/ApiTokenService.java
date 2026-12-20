@@ -148,6 +148,7 @@ public class ApiTokenService {
             return null;
 
         details.setApiTokenId(token.getId());
+        details.setApiTokenExpiresAt(token.getExpiresAt());
         if (token.getLastUsedAt() == null || token.getLastUsedAt().plus(LAST_USED_STEP).isBefore(now))
             jdbcTemplate.update("UPDATE api_tokens SET last_used_at = :now WHERE token_id = :id",
                     Map.of("now", java.sql.Timestamp.from(now), "id", token.getId()));

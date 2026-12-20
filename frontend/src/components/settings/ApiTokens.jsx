@@ -63,9 +63,7 @@ export default function ApiTokens({user, roleName}) {
         {title: 'Name', field: 'name', minWidth: 140, flex: 1},
         {title: 'Token', field: 'prefix', width: 125, render: token =>
                 <Typography variant="body2" component="span" sx={{fontFamily: 'monospace'}}>{`${token.prefix}…`}</Typography>},
-        {title: 'Expires', field: 'expiresAt', width: 165, render: token => token.expired
-                ? <Typography variant="body2" component="span" color="error">{`Expired ${formatDate(token.expiresAt)}`}</Typography>
-                : formatDate(token.expiresAt)},
+        {title: 'Expires', field: 'expiresAt', width: 165, render: token => <Expires token={token}/>},
         {title: 'Last used', field: 'lastUsedAt', width: 165, render: token => token.lastUsedAt != null ? formatDate(token.lastUsedAt)
                 : <Typography variant="body2" component="span" color="text.secondary">Never</Typography>},
         {title: 'Created', field: 'createdAt', width: 165, render: token =>
@@ -103,6 +101,24 @@ export default function ApiTokens({user, roleName}) {
             {revoking != null && <RevokeTokenDialog user={user} token={revoking}
                                                     onRevoked={() => setReloadKey(key => key + 1)}
                                                     onClose={() => setRevoking(null)}/>}
+        </Box>
+    );
+}
+
+// a token ending within this many days is marked, so a new one is made in time
+const SOON_DAYS = 14;
+
+function Expires({token}) {
+    const days = Math.ceil((new Date(token.expiresAt).getTime() - Date.now()) / DAY);
+    if (token.expired || days <= 0)
+        return <Typography variant="body2" component="span" color="error">{`Expired ${formatDate(token.expiresAt)}`}</Typography>;
+    return (
+        <Box component="span">
+            {formatDate(token.expiresAt)}
+            {days <= SOON_DAYS &&
+                <Typography variant="body2" component="span" display="block" sx={{color: 'warning.main', fontWeight: 500}}>
+                    {days === 1 ? 'Expires within a day' : `Expires in ${days} days`}
+                </Typography>}
         </Box>
     );
 }

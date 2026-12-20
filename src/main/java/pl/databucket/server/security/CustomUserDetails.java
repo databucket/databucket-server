@@ -22,6 +22,8 @@ public class CustomUserDetails implements UserDetails {
     private Date tokensValidFrom;
     /** The API token of the request (Settings > Users > API tokens); null = signed in (JWT). */
     private Long apiTokenId;
+    /** When the API token of the request expires; null = signed in (JWT). */
+    private java.time.Instant apiTokenExpiresAt;
 
     public CustomUserDetails(String username,
                              String password,

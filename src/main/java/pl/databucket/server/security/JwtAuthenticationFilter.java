@@ -25,6 +25,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     public static final String TOKEN_PREFIX = "Bearer ";
     public static final String HEADER_AUTHORIZATION = "Authorization";
+    /** In the answers to a request with an API token: when the token expires (ISO 8601). */
+    public static final String TOKEN_EXPIRES_HEADER = "Databucket-Token-Expires";
     /** The only request a password change token is good for. */
     static final String PASSWORD_CHANGE_PATH = "/api/users/password/change";
     static final String PASSWORD_CHANGE_REQUIRED = "The password has to be changed first: POST " + PASSWORD_CHANGE_PATH
@@ -49,7 +51,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (authToken.startsWith(ApiTokenService.PREFIX)) {
                 // an API token (Settings > Users > API tokens), not a JWT
                 if (SecurityContextHolder.getContext().getAuthentication() == null)
-                    authenticateApiToken(req, authToken);
+                    authenticateApiToken(req, res, authToken);
                 chain.doFilter(req, res);
                 return;
             }
@@ -100,7 +102,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         chain.doFilter(req, res);
     }
 
-    private void authenticateApiToken(HttpServletRequest req, String token) {
+    private void authenticateApiToken(HttpServletRequest req, HttpServletResponse res, String token) {
         try {
             CustomUserDetails customUserDetails = apiTokenService.authenticate(token);
             if (customUserDetails == null)
@@ -108,6 +110,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             UsernamePasswordAuthenticationToken authentication = jwtTokenUtil.getAuthentication(customUserDetails);
             authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(req));
             SecurityContextHolder.getContext().setAuthentication(authentication);
+            // the clients warn before the token expires
+            res.setHeader(TOKEN_EXPIRES_HEADER, customUserDetails.getApiTokenExpiresAt().toString());
             MDC.put(LogContext.USER, customUserDetails.getUsername());
             MDC.put(LogContext.PROJECT, String.valueOf(customUserDetails.getProjectId()));
         } catch (UsernameNotFoundException e) {
