@@ -34,9 +34,7 @@ export default function AreaLinks({area}) {
             {areas.map(({key, label, icon: Icon, to}) => (
                 <Tooltip key={key} title={label}>
                     <IconButton color={key === area ? 'secondary' : 'inherit'} component={LeavingLink} to={to} aria-label={label}
-                                aria-current={key === area ? 'page' : undefined}
-                                // the bar gives all its buttons its own color: the current one has to say it again
-                                sx={key === area ? {'&&': {color: 'secondary.main'}} : undefined}>
+                                aria-current={key === area ? 'page' : undefined}>
                         <Icon/>
                     </IconButton>
                 </Tooltip>

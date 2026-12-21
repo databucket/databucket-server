@@ -16,7 +16,8 @@ export const CustomAppBar = styled(AppBar, {
 })(({ theme, open }) => ({
     background: theme.common.toolbar.backgroundColor,
     zIndex: theme.zIndex.drawer + 1,
-    '& .MuiIconButton-root': {color: BAR_COLOR},
+    // not the current area (secondary): its own color must not depend on the order of the rules in the style sheet
+    '& .MuiIconButton-root:not(.MuiIconButton-colorSecondary)': {color: BAR_COLOR},
     transition: theme.transitions.create(['margin', 'width'], {
         easing: theme.transitions.easing.sharp,
         duration: theme.transitions.duration.leavingScreen,
