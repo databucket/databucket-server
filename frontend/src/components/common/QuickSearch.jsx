@@ -16,14 +16,9 @@ import {
     Typography
 } from '@mui/material';
 import {
-    Category as ClassesIcon,
-    FilterAlt as FiltersIcon,
+    DataObject as RowIcon,
     FolderOpen as ProjectIcon,
-    FormatListBulleted as EnumsIcon,
-    LocalOffer as TagsIcon,
-    PlaylistPlay as TasksIcon,
     Search as SearchIcon,
-    ViewColumn as ColumnsIcon,
     ViewQuilt as ViewsIcon
 } from '@mui/icons-material';
 import DataIcon from './BucketsIcon';
@@ -42,20 +37,38 @@ import {
 } from '../../utils/ConfigurationStorage';
 import {getGetOptions} from '../../utils/TableHelper';
 import {handleErrors} from '../../utils/FetchHelper';
-import {getBaseUrl, getSessionUrl} from '../../utils/UrlBuilder';
+import {getBaseUrl, getDataByIdUrl2, getSessionUrl} from '../../utils/UrlBuilder';
 import {whenLeaving} from '../../utils/UnsavedChanges';
 
-// the items of Settings found by name (admin): endpoint, page of Settings, icon
+// the items of Settings found by name (admin), in the order of the pages: endpoint, page of Settings, the field of the name
 const SETTINGS_ITEMS = [
-    ['classes', 'classes', 'Classes', ClassesIcon], ['enums', 'enums', 'Enums', EnumsIcon], ['tags', 'tags', 'Tags', TagsIcon],
-    ['columns', 'columns', 'Columns', ColumnsIcon], ['filters', 'filters', 'Filters', FiltersIcon],
-    ['tasks', 'tasks', 'Tasks', TasksIcon]];
+    ['teams', 'teams'], ['users', 'users', 'username'], ['classes', 'classes'], ['svg', 'icons'], ['enums', 'enums'],
+    ['groups', 'groups'], ['buckets', 'buckets'], ['tags', 'tags'], ['columns', 'columns'], ['filters', 'filters'],
+    ['views', 'views'], ['tasks', 'tasks'], ['task-schedules', 'jobs']
+].map(([endpoint, page, field = 'name']) => {
+    const [, title, icon] = SETTINGS_PAGES.find(([value]) => value === page);
+    return {endpoint, page, field, title, icon};
+});
 
 // the event of a view chosen in the search for the active bucket: {bucketId, viewId}, BucketDataGrid shows it
 export const OPEN_VIEW_EVENT = 'databucket-open-view';
+// the event of a row chosen in the search: BucketDataGrid of its bucket opens its details (takeSearchedRow)
+export const OPEN_ROW_EVENT = 'databucket-open-row';
+let searchedRow = null;
+/** The row chosen in the search for the bucket (once): its id or null. */
+export const takeSearchedRow = bucketId => {
+    if (searchedRow?.bucketId !== bucketId)
+        return null;
+    const {rowId} = searchedRow;
+    searchedRow = null;
+    return rowId;
+};
 
-const SECTIONS = ['Buckets', 'Views', 'Pages', 'Settings', 'Projects'];
+const SECTIONS = ['Rows', 'Buckets', 'Views', 'Pages', 'Settings', 'Projects'];
 const PER_SECTION = 8;
+
+// a row by its id: "15" or "#15" (in the buckets last opened), "orders 15" (in the buckets found by the name)
+const ROW_QUERY = /^(?:(.*\S)\s+)?#?(\d{1,18})$/;
 
 const read = url => fetch(url, getGetOptions()).then(handleErrors);
 
@@ -82,12 +95,13 @@ const load = () => {
     return Promise.all([
         hasProject() ? read(getSessionUrl('access-tree')) : Promise.resolve(null),
         read(getSessionUrl('projects')).catch(() => []),
-        ...SETTINGS_ITEMS.map(([endpoint]) => admin ? read(getBaseUrl(endpoint)).catch(() => []) : Promise.resolve([]))
-    ]).then(([tree, projects, ...settings]) => ({tree, projects, settings}));
+        hasSuperRole() ? read(getBaseUrl('manage/projects')).catch(() => []) : Promise.resolve([]),
+        ...SETTINGS_ITEMS.map(({endpoint}) => admin ? read(getBaseUrl(endpoint)).catch(() => []) : Promise.resolve([]))
+    ]).then(([tree, projects, allProjects, ...settings]) => ({tree, projects, allProjects, settings}));
 };
 
 // all the items: {key, section, label, secondary, icon, go(navigate, onOpenBucket)}
-const itemsOf = ({tree, projects, settings}) => {
+const itemsOf = ({tree, projects, allProjects, settings}) => {
     const items = [];
     const buckets = tree?.buckets ?? [];
     const open = (bucket, viewId) => (navigate, onOpenBucket) => {
@@ -118,9 +132,13 @@ const itemsOf = ({tree, projects, settings}) => {
     if (hasSuperRole())
         managementPages().forEach(({value, label, icon, to}) => page(`p-m-${value}`, `Management › ${label}`, null, icon, to));
 
-    SETTINGS_ITEMS.forEach(([, settingsPage, title, icon], i) => (settings[i] ?? []).forEach(item =>
-        items.push({key: `s-${settingsPage}-${item.id}`, section: 'Settings', label: item.name, secondary: `Settings › ${title}`,
+    SETTINGS_ITEMS.forEach(({page: settingsPage, field, title, icon}, i) => (settings[i] ?? []).forEach(item =>
+        items.push({key: `s-${settingsPage}-${item.id}`, section: 'Settings', label: item[field] ?? '', secondary: `Settings › ${title}`,
             icon, go: navigate => navigate(`${getProjectSettingsPath()}/${settingsPage}/${item.id}`)})));
+    const projectsPage = managementPages().find(({value}) => value === 'projects');
+    (allProjects ?? []).forEach(project =>
+        items.push({key: `m-p-${project.id}`, section: 'Settings', label: project.name ?? '', secondary: 'Management › Projects',
+            icon: projectsPage.icon, go: navigate => navigate(`${projectsPage.to}/${project.id}`)}));
 
     // another project: only when there is one to switch to
     (projects ?? []).filter(project => project.id !== getActiveProjectId()).forEach(project =>
@@ -128,6 +146,45 @@ const itemsOf = ({tree, projects, settings}) => {
             icon: ProjectIcon, go: () => openProject(project.id).catch(error => console.log(error))}));
     return items;
 };
+
+// the buckets in which a row is looked for: {query, id, buckets: [{id, name, iconName…}]}, or null when the text isn't one
+const rowQuery = (tree, text) => {
+    const match = ROW_QUERY.exec(text.trim());
+    const buckets = tree?.buckets ?? [];
+    if (match == null || buckets.length === 0)
+        return null;
+    const [, name, id] = match;
+    let found;
+    if (name == null) {
+        const recent = getLastOpenedBuckets().map(bucketId => buckets.find(bucket => bucket.id === bucketId)).filter(Boolean);
+        found = recent.length > 0 ? recent : buckets;
+    } else {
+        const query = name.toLowerCase();
+        found = buckets.map(bucket => ({bucket, score: score(bucket.name, query)}))
+            .filter(({score}) => score > 0)
+            .sort((a, b) => b.score - a.score || a.bucket.name.localeCompare(b.bucket.name))
+            .map(({bucket}) => bucket);
+    }
+    return found.length > 0 ? {query: text.trim(), id, buckets: found.slice(0, PER_SECTION)} : null;
+};
+
+// a few properties of a row, to tell it: "name: Anna, city: Kraków"
+const preview = properties => Object.entries(properties ?? {})
+    .filter(([, value]) => value != null && typeof value !== 'object')
+    .slice(0, 4)
+    .map(([key, value]) => `${key}: ${value}`)
+    .join(', ');
+
+const rowItem = (bucket, row) => ({
+    key: `r${bucket.id}-${row.id}`, section: 'Rows', label: `${bucket.name} › ${row.id}`, secondary: preview(row.properties),
+    icon: RowIcon, bucket: true, go: (navigate, onOpenBucket) => {
+        if (onOpenBucket != null) {
+            searchedRow = {bucketId: bucket.id, rowId: row.id};
+            onOpenBucket(bucket, null, true);
+        } else
+            navigate(`${getProjectDataPath()}/bucket/${encodeURIComponent(bucket.name)}/data/${row.id}`);
+    }
+});
 
 // the items for the query in their sections, best first; no query: the buckets last opened (the tabs), else the first ones
 const find = (items, text) => {
@@ -147,9 +204,10 @@ const find = (items, text) => {
 };
 
 /**
- * Search (Ctrl+K, ⌘K on a Mac, or the button in the bar): buckets, views of buckets, pages, items of Settings (admin) and
- * projects by name; Enter or a click goes there. onOpenBucket(bucket, viewId): in the data, opens the bucket (the address
- * is read only when the page opens); elsewhere the address of the bucket.
+ * Search (Ctrl+K, ⌘K on a Mac, or the button in the bar): buckets, views of buckets, pages, items of Settings (admin),
+ * projects of Management (super) and projects by name, a row by its id; Enter or a click goes there.
+ * onOpenBucket(bucket, viewId, row): in the data, opens the bucket, with row its row chosen (takeSearchedRow; the address
+ * is read only when the page opens); elsewhere the address of the bucket or of the row.
  */
 export default function QuickSearch({onOpenBucket}) {
     const navigate = useNavigate();
@@ -160,16 +218,19 @@ export default function QuickSearch({onOpenBucket}) {
     const listRef = useRef(null);
     // Enter before the items were read: the first one found is opened once they are
     const [pendingEnter, setPendingEnter] = useState(false);
+    // the rows found by the id in the text: {query, items}; read a moment after the typing stops
+    const [rows, setRows] = useState(null);
 
     const start = () => {
         setText('');
         setIndex(0);
         setData(null);
         setPendingEnter(false);
+        setRows(null);
         setOpen(true);
         load().then(setData).catch(error => {
             console.log(error);
-            setData({tree: null, projects: [], settings: []});
+            setData({tree: null, projects: [], allProjects: [], settings: []});
         });
     };
 
@@ -186,7 +247,25 @@ export default function QuickSearch({onOpenBucket}) {
     }, [open]);
 
     const items = useMemo(() => data != null ? itemsOf(data) : [], [data]);
-    const found = useMemo(() => find(items, text), [items, text]);
+    const wanted = useMemo(() => rowQuery(data?.tree, text), [data, text]);
+    useEffect(() => {
+        if (wanted == null)
+            return;
+        let current = true;
+        const timer = setTimeout(() => Promise.all(wanted.buckets.map(bucket =>
+            read(getDataByIdUrl2(encodeURIComponent(bucket.name), wanted.id))
+                // one id gives the row, an id that isn't there an empty list
+                .then(row => row != null && !Array.isArray(row) ? rowItem(bucket, row) : null)
+                .catch(() => null)))
+            .then(found => current && setRows({query: wanted.query, items: found.filter(Boolean)})), 250);
+        return () => {
+            current = false;
+            clearTimeout(timer);
+        };
+    }, [wanted]);
+    const rowsReading = wanted != null && rows?.query !== wanted.query;
+    const found = useMemo(() => [...(wanted != null && rows?.query === wanted.query ? rows.items : []), ...find(items, text)],
+        [items, text, wanted, rows]);
 
     // in braces: an effect must return nothing (scrollIntoView gives a promise in newer browsers)
     useEffect(() => {
@@ -206,12 +285,12 @@ export default function QuickSearch({onOpenBucket}) {
     };
 
     useEffect(() => {
-        if (pendingEnter && data != null) {
+        if (pendingEnter && data != null && !rowsReading) {
             setPendingEnter(false);
             if (found[0] != null)
                 go(found[0]);
         }
-    }, [pendingEnter, data]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [pendingEnter, data, rowsReading]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const onKeyDown = event => {
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -220,7 +299,7 @@ export default function QuickSearch({onOpenBucket}) {
                 setIndex(i => (i + (event.key === 'ArrowDown' ? 1 : found.length - 1)) % found.length);
         } else if (event.key === 'Enter') {
             event.preventDefault();
-            if (data == null)
+            if (data == null || rowsReading)
                 setPendingEnter(true);
             else if (found[index] != null)
                 go(found[index]);
@@ -238,16 +317,16 @@ export default function QuickSearch({onOpenBucket}) {
             </Tooltip>
             <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm"
                     PaperProps={{"aria-label": "Search", sx: {position: "fixed", top: 64, m: 0}}}>
-                <TextField autoFocus fullWidth placeholder="Buckets, views, pages, settings, projects…" value={text}
+                <TextField autoFocus fullWidth placeholder="Buckets, views, pages, settings, projects, a row: 15 or orders 15…" value={text}
                            onChange={event => setText(event.target.value)} onKeyDown={onKeyDown}
                            inputProps={{'aria-label': 'Search', role: 'combobox', 'aria-expanded': true,
                                'aria-controls': 'quick-search-list',
                                'aria-activedescendant': found[index] != null ? `qs-${found[index].key}` : undefined}}
                            InputProps={{startAdornment: <InputAdornment position="start"><SearchIcon/></InputAdornment>}}
                            sx={{'& fieldset': {border: 'none'}, borderBottom: 1, borderColor: 'divider'}}/>
-                {data == null && <LinearProgress/>}
+                {(data == null || rowsReading) && <LinearProgress/>}
                 <List id="quick-search-list" role="listbox" dense ref={listRef} sx={{maxHeight: '60vh', overflow: 'auto', py: 0}}>
-                    {data != null && found.length === 0 &&
+                    {data != null && !rowsReading && found.length === 0 &&
                         <Typography sx={{p: 2}} color="text.secondary">{text.trim() === '' ? 'No buckets.' : 'Nothing found.'}</Typography>}
                     {found.map((item, i) => {
                         const Icon = item.icon;

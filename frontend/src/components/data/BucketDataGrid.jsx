@@ -60,7 +60,7 @@ import {copyToClipboard, toMarkdownTable} from '../../utils/MarkdownTable';
 import AccessContext from '../../context/access/AccessContext';
 import ColumnsMenu from './ColumnsMenu';
 import ViewMenuSelector from './ViewMenuSelector';
-import {OPEN_VIEW_EVENT} from '../common/QuickSearch';
+import {OPEN_ROW_EVENT, OPEN_VIEW_EVENT, takeSearchedRow} from '../common/QuickSearch';
 import {appBarHeight} from '../common/CustomAppBar';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
 import {actionButtons, rowColor, useCheckColor} from '../utils/SettingsGrid';
@@ -1110,6 +1110,18 @@ export default function BucketDataGrid() {
         linkOpened.current = true;
         openDetails({[ID]: linkRow}, linkPath ?? null);
     }, [activeBucket?.name]);
+
+    // a row chosen in the search (QuickSearch): of this bucket, or of a bucket opened for it
+    useEffect(() => {
+        const onOpenRow = () => {
+            const rowId = activeBucket != null ? takeSearchedRow(activeBucket.id) : null;
+            if (rowId != null)
+                openDetails({[ID]: rowId});
+        };
+        onOpenRow();
+        window.addEventListener(OPEN_ROW_EVENT, onOpenRow);
+        return () => window.removeEventListener(OPEN_ROW_EVENT, onOpenRow);
+    }, [activeBucket?.id]);
 
     // the dialog gives the row back with its properties, changed or not
     // a row reserved by someone else is saved only after "Edit anyway?" (or when unlocked already); any other row
