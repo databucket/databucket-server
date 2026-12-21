@@ -64,7 +64,9 @@ export const takeSearchedRow = bucketId => {
     return rowId;
 };
 
-const SECTIONS = ['Rows', 'Buckets', 'Views', 'Pages', 'Settings', 'Projects'];
+const SECTIONS = ['Rows', 'Buckets', 'Views', 'Pages', 'Settings', 'Management', 'Projects'];
+// the users of Management are searched on the server from this many characters
+const USER_QUERY_MIN = 2;
 const PER_SECTION = 8;
 
 // a row by its id: "15" or "#15" (in the buckets last opened), "orders 15" (in the buckets found by the name)
@@ -137,7 +139,7 @@ const itemsOf = ({tree, projects, allProjects, settings}) => {
             icon, go: navigate => navigate(`${getProjectSettingsPath()}/${settingsPage}/${item.id}`)})));
     const projectsPage = managementPages().find(({value}) => value === 'projects');
     (allProjects ?? []).forEach(project =>
-        items.push({key: `m-p-${project.id}`, section: 'Settings', label: project.name ?? '', secondary: 'Management › Projects',
+        items.push({key: `m-p-${project.id}`, section: 'Management', label: project.name ?? '', secondary: 'Management › Projects',
             icon: projectsPage.icon, go: navigate => navigate(`${projectsPage.to}/${project.id}`)}));
 
     // another project: only when there is one to switch to
@@ -186,26 +188,57 @@ const rowItem = (bucket, row) => ({
     }
 });
 
-// the items for the query in their sections, best first; no query: the buckets last opened (the tabs), else the first ones
-const find = (items, text) => {
+// a user of Management found on the server (super)
+const userItem = user => {
+    const usersPage = managementPages().find(({value}) => value === 'users');
+    return {key: `m-u-${user.id}`, section: 'Management', label: user.username,
+        secondary: `Management › Users${user.email ? ` · ${user.email}` : ''}`, icon: usersPage.icon,
+        go: navigate => navigate(`${usersPage.to}/${user.id}`)};
+};
+
+// what is looked for on the server, read a moment after the typing stops: {key, read() → Promise of {Rows, Management}}
+const remoteQuery = (tree, text) => {
+    const rows = rowQuery(tree, text);
+    const query = text.trim();
+    const users = hasSuperRole() && query.length >= USER_QUERY_MIN ? query : null;
+    if (rows == null && users == null)
+        return null;
+    return {
+        key: query,
+        read: () => Promise.all([
+            rows == null ? [] : Promise.all(rows.buckets.map(bucket =>
+                read(getDataByIdUrl2(encodeURIComponent(bucket.name), rows.id))
+                    // one id gives the row, an id that isn't there an empty list
+                    .then(row => row != null && !Array.isArray(row) ? rowItem(bucket, row) : null)
+                    .catch(() => null))),
+            users == null ? [] : read(getBaseUrl(`manage/users?search=${encodeURIComponent(users)}&limit=${PER_SECTION}`))
+                .then(found => found.map(userItem))
+                .catch(() => [])
+        ]).then(([rowItems, userItems]) => ({Rows: rowItems.filter(Boolean), Management: userItems}))
+    };
+};
+
+// the items for the query in their sections, best first, those found on the server (by section) before the others;
+// no query: the buckets last opened (the tabs), else the first ones
+const find = (items, text, remote = {}) => {
     const query = text.trim().toLowerCase();
     if (query === '') {
         const buckets = items.filter(({section}) => section === 'Buckets');
         const recent = getLastOpenedBuckets().map(id => buckets.find(item => item.id === id)).filter(Boolean);
         return (recent.length > 0 ? recent : buckets).slice(0, PER_SECTION);
     }
-    return SECTIONS.flatMap(section => items
+    return SECTIONS.flatMap(section => [...(remote[section] ?? []), ...items
         .filter(item => item.section === section)
         .map(item => ({item, score: score(item.label, query)}))
         .filter(({score}) => score > 0)
         .sort((a, b) => b.score - a.score || a.item.label.localeCompare(b.item.label))
-        .slice(0, PER_SECTION)
-        .map(({item}) => item));
+        .map(({item}) => item)].slice(0, PER_SECTION));
 };
 
 /**
  * Search (Ctrl+K, ⌘K on a Mac, or the button in the bar): buckets, views of buckets, pages, items of Settings (admin),
- * projects of Management (super) and projects by name, a row by its id; Enter or a click goes there.
+ * projects and users of Management (super; the users searched on the server) and projects by name, a row by its id;
+ * Enter or a click goes there.
  * onOpenBucket(bucket, viewId, row): in the data, opens the bucket, with row its row chosen (takeSearchedRow; the address
  * is read only when the page opens); elsewhere the address of the bucket or of the row.
  */
@@ -218,15 +251,15 @@ export default function QuickSearch({onOpenBucket}) {
     const listRef = useRef(null);
     // Enter before the items were read: the first one found is opened once they are
     const [pendingEnter, setPendingEnter] = useState(false);
-    // the rows found by the id in the text: {query, items}; read a moment after the typing stops
-    const [rows, setRows] = useState(null);
+    // what was found on the server for the text: {key, found: {Rows, Management}}
+    const [remote, setRemote] = useState(null);
 
     const start = () => {
         setText('');
         setIndex(0);
         setData(null);
         setPendingEnter(false);
-        setRows(null);
+        setRemote(null);
         setOpen(true);
         load().then(setData).catch(error => {
             console.log(error);
@@ -247,25 +280,20 @@ export default function QuickSearch({onOpenBucket}) {
     }, [open]);
 
     const items = useMemo(() => data != null ? itemsOf(data) : [], [data]);
-    const wanted = useMemo(() => rowQuery(data?.tree, text), [data, text]);
+    const wanted = useMemo(() => data != null ? remoteQuery(data.tree, text) : null, [data, text]);
     useEffect(() => {
         if (wanted == null)
             return;
         let current = true;
-        const timer = setTimeout(() => Promise.all(wanted.buckets.map(bucket =>
-            read(getDataByIdUrl2(encodeURIComponent(bucket.name), wanted.id))
-                // one id gives the row, an id that isn't there an empty list
-                .then(row => row != null && !Array.isArray(row) ? rowItem(bucket, row) : null)
-                .catch(() => null)))
-            .then(found => current && setRows({query: wanted.query, items: found.filter(Boolean)})), 250);
+        const timer = setTimeout(() => wanted.read().then(found => current && setRemote({key: wanted.key, found})), 250);
         return () => {
             current = false;
             clearTimeout(timer);
         };
     }, [wanted]);
-    const rowsReading = wanted != null && rows?.query !== wanted.query;
-    const found = useMemo(() => [...(wanted != null && rows?.query === wanted.query ? rows.items : []), ...find(items, text)],
-        [items, text, wanted, rows]);
+    const rowsReading = wanted != null && remote?.key !== wanted.key;
+    const found = useMemo(() => find(items, text, wanted != null && remote?.key === wanted.key ? remote.found : {}),
+        [items, text, wanted, remote]);
 
     // in braces: an effect must return nothing (scrollIntoView gives a promise in newer browsers)
     useEffect(() => {
