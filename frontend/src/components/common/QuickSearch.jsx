@@ -218,7 +218,12 @@ const remoteQuery = (tree, text) => {
     };
 };
 
+// the least score of what the server found: a row by its id, a user by the name or email containing the text
+const REMOTE_SCORE = 2;
+
 // the items for the query in their sections, best first, those found on the server (by section) before the others;
+// the sections with the best items first (otherwise in their order); the letters in order alone ("dm" in "demo") only
+// when nothing has the text itself, so that they don't push down what does;
 // no query: the buckets last opened (the tabs), else the first ones
 const find = (items, text, remote = {}) => {
     const query = text.trim().toLowerCase();
@@ -227,12 +232,21 @@ const find = (items, text, remote = {}) => {
         const recent = getLastOpenedBuckets().map(id => buckets.find(item => item.id === id)).filter(Boolean);
         return (recent.length > 0 ? recent : buckets).slice(0, PER_SECTION);
     }
-    return SECTIONS.flatMap(section => [...(remote[section] ?? []), ...items
-        .filter(item => item.section === section)
-        .map(item => ({item, score: score(item.label, query)}))
-        .filter(({score}) => score > 0)
-        .sort((a, b) => b.score - a.score || a.item.label.localeCompare(b.item.label))
-        .map(({item}) => item)].slice(0, PER_SECTION));
+    const sections = SECTIONS.map(section => [
+        ...(remote[section] ?? []).map(item => ({item, score: Math.max(REMOTE_SCORE, score(item.label, query))})),
+        ...items
+            .filter(item => item.section === section)
+            .map(item => ({item, score: score(item.label, query)}))
+            .filter(({score}) => score > 0)
+            .sort((a, b) => b.score - a.score || a.item.label.localeCompare(b.item.label))
+    ]);
+    const best = Math.max(0, ...sections.flat().map(({score}) => score));
+    const least = best > 1 ? 2 : 1;
+    return sections
+        .map(found => found.filter(({score}) => score >= least).slice(0, PER_SECTION))
+        .map((found, order) => ({found, order, top: Math.max(0, ...found.map(({score}) => score))}))
+        .sort((a, b) => b.top - a.top || a.order - b.order)
+        .flatMap(({found}) => found.map(({item}) => item));
 };
 
 /**
