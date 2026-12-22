@@ -24,7 +24,7 @@
 |---|---|
 | <picture><source srcset="docs/screens/rich-filter-dark.webp" media="(prefers-color-scheme: dark)"><img src="docs/screens/rich-filter-light.webp" alt="Rich filter with rules on nested JSON properties"></picture> | <picture><source srcset="docs/screens/data-details-dark.webp" media="(prefers-color-scheme: dark)"><img src="docs/screens/data-details-light.webp" alt="Data details dialog with the JSON of a record"></picture> |
 | **History diff** | **Reserving data** |
-| <picture><source srcset="docs/screens/history-diff-dark.webp" media="(prefers-color-scheme: dark)"><img src="docs/screens/history-diff-light.webp" alt="Side-by-side diff of two versions of a record"></picture> | <picture><source srcset="docs/screens/reserve-flow-dark.gif" media="(prefers-color-scheme: dark)"><img src="docs/screens/reserve-flow-light.gif" alt="A saved filter is applied and three records are reserved"></picture> |
+| <picture><source srcset="docs/screens/history-diff-dark.webp" media="(prefers-color-scheme: dark)"><img src="docs/screens/history-diff-light.webp" alt="Side-by-side diff of two versions of a record"></picture> | <picture><source srcset="docs/screens/reserve-rows-dark.webp" media="(prefers-color-scheme: dark)"><img src="docs/screens/reserve-rows-light.webp" alt="Three records are selected and reserved"></picture> |
 
 The screenshots show the DEMO dataset that comes with Databucket (Management → Projects → Import dataset).
 
