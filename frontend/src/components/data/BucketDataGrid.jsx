@@ -60,7 +60,7 @@ import {copyToClipboard, toMarkdownTable} from '../../utils/MarkdownTable';
 import AccessContext from '../../context/access/AccessContext';
 import ColumnsMenu from './ColumnsMenu';
 import ViewMenuSelector from './ViewMenuSelector';
-import {OPEN_ROW_EVENT, OPEN_VIEW_EVENT, takeSearchedRow} from '../common/QuickSearch';
+import {OPEN_ROW_EVENT, OPEN_VIEW_EVENT, SEARCH_TEXT_EVENT, takeSearchedRow, takeSearchedText} from '../common/QuickSearch';
 import {appBarHeight} from '../common/CustomAppBar';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
 import {actionButtons, rowColor, useCheckColor} from '../utils/SettingsGrid';
@@ -1134,6 +1134,28 @@ export default function BucketDataGrid() {
         return () => window.removeEventListener(OPEN_ROW_EVENT, onOpenRow);
     }, [activeBucket?.id]);
 
+    // a text found in the data of this bucket (QuickSearch), of the open bucket or of one opened for it: searched in the
+    // table instead of the search and the column filters it was left with; only once the view is started, which reads them
+    useEffect(() => {
+        const onSearchText = () => {
+            const text = activeView != null && startedBucketId === activeBucket?.id ? takeSearchedText(activeBucket.id) : null;
+            if (text == null)
+                return;
+            whenLeaving(() => {
+                setOnlyRow(null);
+                setBucketTableState(activeBucket.id, {searchText: text, filters: {}, page: 0});
+                setSearch(text);
+                setAppliedSearch(text);
+                applyFilterValues({});
+                setFilterInputs(version => version + 1);
+                setPaginationModel(model => ({...model, page: 0}));
+            });
+        };
+        onSearchText();
+        window.addEventListener(SEARCH_TEXT_EVENT, onSearchText);
+        return () => window.removeEventListener(SEARCH_TEXT_EVENT, onSearchText);
+    }, [activeBucket?.id, activeView?.id, startedBucketId]);
+
     // the table with only this row, which is clicked (its actions in the toolbar), and its details
     const showOnlyRow = (rowId, jsonPath = null) => whenLeaving(() => {
         setOnlyRow({bucketId: activeBucket.id, id: rowId});
@@ -1452,7 +1474,8 @@ export default function BucketDataGrid() {
                                 startIcon={<Undo/>} sx={{flexShrink: 0}}>Discard</Button>
                     </>}
                 <Box sx={{flexGrow: 1}}/>
-                {isFeatureEnabled(FEATURE_SEARCH, activeView) &&
+                {/* also in a view without the search while a text from Ctrl+K is searched, to see and clear it */}
+                {(isFeatureEnabled(FEATURE_SEARCH, activeView) || search !== '' || appliedSearch !== '') &&
                     <TextField size="small" variant="standard" placeholder="Search" inputProps={{'aria-label': 'Search'}} value={search}
                                onChange={event => setSearch(event.target.value)} sx={{flex: '0 1 350px', minWidth: 100}}
                                InputProps={{

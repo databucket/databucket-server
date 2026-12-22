@@ -12,6 +12,7 @@ import pl.databucket.server.dto.*;
 import pl.databucket.server.entity.*;
 import pl.databucket.server.exception.ExceptionFormatter;
 import pl.databucket.server.service.*;
+import pl.databucket.server.service.data.DataSearchService;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -33,6 +34,9 @@ public class SessionController {
 
     @Autowired
     private TaskService taskService;
+
+    @Autowired
+    private DataSearchService dataSearchService;
 
     @Autowired
     private ModelMapper modelMapper;
@@ -57,6 +61,22 @@ public class SessionController {
     public ResponseEntity<?> getProjects() {
         try {
             return new ResponseEntity<>(accessTreeService.getProjects(SecurityContextHolder.getContext().getAuthentication().getName()), HttpStatus.OK);
+        } catch (Exception ee) {
+            return exceptionFormatter.defaultException(ee);
+        }
+    }
+
+    public record DataSearchDto(String text) {
+    }
+
+    // a text in the data of all the buckets of the user (Ctrl+K)
+    @PreAuthorize("hasAnyRole('MEMBER', 'ADMIN')")
+    @PostMapping(value="/search-data")
+    public ResponseEntity<?> searchData(@RequestBody DataSearchDto search) {
+        try {
+            return new ResponseEntity<>(dataSearchService.search(search.text()), HttpStatus.OK);
+        } catch (IllegalArgumentException e) {
+            return exceptionFormatter.customException(e, HttpStatus.BAD_REQUEST);
         } catch (Exception ee) {
             return exceptionFormatter.defaultException(ee);
         }
