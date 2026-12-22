@@ -59,8 +59,12 @@ public class ManageUserController {
         }
     }
 
+    /** All users not deleted; with search: up to limit users whose name or email contains it (the search, Ctrl+K). */
     @GetMapping
-    public ResponseEntity<?> getUsers() {
+    public ResponseEntity<?> getUsers(@RequestParam(required = false) String search,
+                                      @RequestParam(required = false, defaultValue = "8") int limit) {
+        if (search != null)
+            return new ResponseEntity<>(manageUserService.searchUsers(search, limit), HttpStatus.OK);
         try {
             List<ManageUserDtoResponse> usersDto = manageUserService.getUsers();
             return new ResponseEntity<>(usersDto, HttpStatus.OK);

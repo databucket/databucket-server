@@ -34,7 +34,7 @@ import BucketListSelector from "./BucketListSelector";
 import InfoDialog from "../dialogs/InfoDialog";
 import OverviewDialog from "../dialogs/OverviewDialog";
 import AreaLinks from "../common/AreaLinks";
-import QuickSearch, {OPEN_VIEW_EVENT} from "../common/QuickSearch";
+import QuickSearch, {OPEN_ROW_EVENT, OPEN_VIEW_EVENT, SEARCH_TEXT_EVENT} from "../common/QuickSearch";
 import BucketTabSelector from "./BucketTabSelector";
 import useBucketAddress from "./useBucketAddress";
 import {MessageBox} from "../utils/MessageBox";
@@ -189,12 +189,16 @@ export default function ProjectData() {
     // a bucket or a view of one chosen in the search: the address is read only when the page opens, so the bucket is
     // opened as from the side panel; a view of the active bucket goes to its table (the last active view of the bucket
     // is already set, for another bucket)
-    const openFromSearch = (bucket, viewId) => {
+    const openFromSearch = (bucket, viewId, row = false, text = false) => {
         const known = accessContext.buckets?.find(({id}) => id === bucket.id);
         if (known == null)
             return;
         if (accessContext.activeBucket?.id === known.id) {
-            if (viewId != null)
+            if (row)
+                window.dispatchEvent(new CustomEvent(OPEN_ROW_EVENT));
+            else if (text)
+                window.dispatchEvent(new CustomEvent(SEARCH_TEXT_EVENT));
+            else if (viewId != null)
                 whenLeaving(() => window.dispatchEvent(new CustomEvent(OPEN_VIEW_EVENT, {detail: {bucketId: known.id, viewId}})));
         } else
             accessContext.addTab(known);

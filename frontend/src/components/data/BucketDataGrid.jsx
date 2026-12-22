@@ -60,7 +60,7 @@ import {copyToClipboard, toMarkdownTable} from '../../utils/MarkdownTable';
 import AccessContext from '../../context/access/AccessContext';
 import ColumnsMenu from './ColumnsMenu';
 import ViewMenuSelector from './ViewMenuSelector';
-import {OPEN_VIEW_EVENT} from '../common/QuickSearch';
+import {OPEN_ROW_EVENT, OPEN_VIEW_EVENT, SEARCH_TEXT_EVENT, takeSearchedRow, takeSearchedText} from '../common/QuickSearch';
 import {appBarHeight} from '../common/CustomAppBar';
 import TableDynamicIcon from '../utils/TableDynamicIcon';
 import {actionButtons, rowColor, useCheckColor} from '../utils/SettingsGrid';
@@ -447,6 +447,9 @@ export default function BucketDataGrid() {
     const [selectionDialog, setSelectionDialog] = useState(null);
     // the clicked row: its actions are next to the view selector, as in Settings
     const [clickedRowId, setClickedRowId] = useState(null);
+    // only one row in the table, the one found in the search or opened by a link: {bucketId, id}; instead of the
+    // search, filters and sort until the user removes it (its chip) or changes them
+    const [onlyRow, setOnlyRow] = useState(null);
     // the Import / Export / Generate menu and its dialogs
     const [importExportAnchor, setImportExportAnchor] = useState(null);
     const [importOpen, setImportOpen] = useState(false);
@@ -540,6 +543,7 @@ export default function BucketDataGrid() {
     };
 
     const changeFilter = (field, value) => whenLeaving(() => {
+        setOnlyRow(null);
         const values = {...filterValuesRef.current, [field]: value};
         setBucketTableState(activeBucket.id, {filters: values});
         applyFilterValues(values);
@@ -550,8 +554,10 @@ export default function BucketDataGrid() {
     useEffect(() => {
         const onOpenView = ({detail}) => {
             const view = detail.bucketId === activeBucket?.id ? bucketViews.find(({id}) => id === detail.viewId) : null;
-            if (view != null && view.id !== activeView?.id)
+            if (view != null && view.id !== activeView?.id) {
+                setOnlyRow(null);
                 startView(view);
+            }
         };
         window.addEventListener(OPEN_VIEW_EVENT, onOpenView);
         return () => window.removeEventListener(OPEN_VIEW_EVENT, onOpenView);
@@ -592,6 +598,7 @@ export default function BucketDataGrid() {
 
     // the rich filter replaces the view's filter for the bucket and view, from page 1
     const setActiveLogic = logic => whenLeaving(() => {
+        setOnlyRow(null);
         setBucketTableState(activeBucket.id, {logic});
         setLogicVersion(version => version + 1);
         setPaginationModel(model => ({...model, page: 0}));
@@ -1086,13 +1093,14 @@ export default function BucketDataGrid() {
     // --- the actions of the clicked row (reservation, details, history, duplicate, delete)
 
     // the dialog gives back all the properties of the row: unsaved cells are saved or discarded before it opens
-    const openDetails = (row, jsonPath = null) => whenLeaving(() => fetch(getDataByIdUrl(activeBucket, row[ID]), getGetOptions())
+    const fetchDetails = (rowId, jsonPath) => fetch(getDataByIdUrl(activeBucket, rowId), getGetOptions())
         .then(handleErrors)
         .then(dataRow => {
             setDetails({open: true, dataRow, jsonPath});
             showAddress(`/data/${dataRow.id}`);
         })
-        .catch(showError));
+        .catch(showError);
+    const openDetails = (row, jsonPath = null) => whenLeaving(() => fetchDetails(row[ID], jsonPath));
 
     // the open row in the address (…/bucket/orders/data/5), written without the router (it would draw the page again)
     const showAddress = (row = '') => {
@@ -1108,8 +1116,58 @@ export default function BucketDataGrid() {
         if (linkOpened.current || linkRow == null || activeBucket?.name !== linkBucket)
             return;
         linkOpened.current = true;
-        openDetails({[ID]: linkRow}, linkPath ?? null);
+        showOnlyRow(Number(linkRow), linkPath ?? null);
     }, [activeBucket?.name]);
+
+    // a row chosen in the search (QuickSearch): of this bucket, or of a bucket opened for it
+    useEffect(() => {
+        const onOpenRow = () => {
+            const rowId = activeBucket != null ? takeSearchedRow(activeBucket.id) : null;
+            if (rowId != null)
+                showOnlyRow(rowId);
+        };
+        // the row of another bucket isn't shown here
+        if (onlyRow != null && onlyRow.bucketId !== activeBucket?.id)
+            setOnlyRow(null);
+        onOpenRow();
+        window.addEventListener(OPEN_ROW_EVENT, onOpenRow);
+        return () => window.removeEventListener(OPEN_ROW_EVENT, onOpenRow);
+    }, [activeBucket?.id]);
+
+    // a text found in the data of this bucket (QuickSearch), of the open bucket or of one opened for it: searched in the
+    // table instead of the search and the column filters it was left with; only once the view is started, which reads them
+    useEffect(() => {
+        const onSearchText = () => {
+            const text = activeView != null && startedBucketId === activeBucket?.id ? takeSearchedText(activeBucket.id) : null;
+            if (text == null)
+                return;
+            whenLeaving(() => {
+                setOnlyRow(null);
+                setBucketTableState(activeBucket.id, {searchText: text, filters: {}, page: 0});
+                setSearch(text);
+                setAppliedSearch(text);
+                applyFilterValues({});
+                setFilterInputs(version => version + 1);
+                setPaginationModel(model => ({...model, page: 0}));
+            });
+        };
+        onSearchText();
+        window.addEventListener(SEARCH_TEXT_EVENT, onSearchText);
+        return () => window.removeEventListener(SEARCH_TEXT_EVENT, onSearchText);
+    }, [activeBucket?.id, activeView?.id, startedBucketId]);
+
+    // the table with only this row, which is clicked (its actions in the toolbar), and its details
+    const showOnlyRow = (rowId, jsonPath = null) => whenLeaving(() => {
+        setOnlyRow({bucketId: activeBucket.id, id: rowId});
+        setClickedRowId(rowId);
+        fetchDetails(rowId, jsonPath);
+    });
+    // the page stays as it was while the one row is shown; the number of rows is unknown to the grid until they are
+    // read again (a smaller one would make it move back to the first page)
+    const showAllRows = () => whenLeaving(() => {
+        setRowCount(-1);
+        setOnlyRow(null);
+    });
 
     // the dialog gives the row back with its properties, changed or not
     // a row reserved by someone else is saved only after "Edit anyway?" (or when unlocked already); any other row
@@ -1237,7 +1295,11 @@ export default function BucketDataGrid() {
 
 
     // the data request of the view, its search, filters and sort: a page of the given size
+    const shownRow = onlyRow != null && onlyRow.bucketId === activeBucket?.id ? onlyRow.id : null;
     const dataRequest = (limit, page, count = true) => {
+        if (shownRow != null)
+            return {url: `${getDataUrl(activeBucket)}/get?limit=1&page=1${count ? '&count=true' : ''}`,
+                payload: {columns: fetchColumns(), logic: {'==': [{var: 'id'}, shownRow]}}};
         const parts = [];
         if (appliedSearch.length > 0)
             parts.push(searchLogic(appliedSearch, bucketTags));
@@ -1282,18 +1344,21 @@ export default function BucketDataGrid() {
                 knownTotal.current = {key: countKey, total};
                 // the page may not exist any more (rows removed in the meantime, a page kept from before): the last one
                 const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
-                if (page > lastPage) {
+                if (shownRow == null && page > lastPage) {
                     setPaginationModel(model => ({...model, page: lastPage}));
                     return;
                 }
-                setBucketTableState(activeBucket.id, {page});
+                if (shownRow == null)
+                    setBucketTableState(activeBucket.id, {page});
                 // the loaded rows replace the edited ones (the user was asked before)
                 setPending({});
                 setUnlocked({});
                 // the selection is of the page shown
                 setSelection(NO_SELECTION);
                 setRows(result.customData || []);
-                setRowCount(total);
+                // the one row: the number of all rows stays unknown to the grid (below)
+                if (shownRow == null)
+                    setRowCount(total);
             })
             .catch(error => !cancelled && showError(error))
             .finally(() => !cancelled && setLoading(false));
@@ -1304,13 +1369,14 @@ export default function BucketDataGrid() {
         // with equal values in new objects, which must not load the same page again
     }, [activeBucket?.id, activeView?.id, viewOfBucket, JSON.stringify(getFetchColumns(tableColumns)),
         JSON.stringify(activeLogic), paginationModel.page, paginationModel.pageSize, JSON.stringify(sortModel),
-        appliedSearch, reloadKey, columnFiltersKey]);
+        appliedSearch, reloadKey, columnFiltersKey, shownRow]);
 
     // search after a pause in typing; with unsaved changes the user is asked, and staying puts the old text back
     useEffect(() => {
         const timer = setTimeout(() => {
             if (search !== appliedSearch)
                 whenLeaving(() => {
+                    setOnlyRow(null);
                     setAppliedSearch(search);
                     // kept for the bucket and view
                     setBucketTableState(activeBucket.id, {searchText: search});
@@ -1380,9 +1446,13 @@ export default function BucketDataGrid() {
                 <Box sx={{flexGrow: 0}}>
                     <ViewMenuSelector views={bucketViews} activeView={activeView} onChange={view => whenLeaving(() => {
                         setLastActiveView(activeBucket.id, view.id);
+                        setOnlyRow(null);
                         startView(view);
                     })}/>
                 </Box>
+                {shownRow != null &&
+                    <Chip size="small" color="info" sx={{minWidth: 80}} label={`Row ${shownRow}`}
+                          title={`Only the row ${shownRow}; remove to show all rows`} onDelete={showAllRows}/>}
                 {clickedRow != null && actionButtons(actionsOfRow(clickedRow))}
                 {selectedCount > 0 &&
                     <>
@@ -1404,7 +1474,8 @@ export default function BucketDataGrid() {
                                 startIcon={<Undo/>} sx={{flexShrink: 0}}>Discard</Button>
                     </>}
                 <Box sx={{flexGrow: 1}}/>
-                {isFeatureEnabled(FEATURE_SEARCH, activeView) &&
+                {/* also in a view without the search while a text from Ctrl+K is searched, to see and clear it */}
+                {(isFeatureEnabled(FEATURE_SEARCH, activeView) || search !== '' || appliedSearch !== '') &&
                     <TextField size="small" variant="standard" placeholder="Search" inputProps={{'aria-label': 'Search'}} value={search}
                                onChange={event => setSearch(event.target.value)} sx={{flex: '0 1 350px', minWidth: 100}}
                                InputProps={{
@@ -1484,7 +1555,8 @@ export default function BucketDataGrid() {
                 onColumnWidthChange={({colDef, width}) => tableColumns.some(column => column.field === colDef.field)
                     && saveLayout(orderedFields, visibility, {...layout?.widths, [colDef.field]: Math.round(width)})}
                 getRowId={row => row[ID]}
-                rowCount={rowCount}
+                rowCount={shownRow != null ? -1 : rowCount}
+                hideFooterPagination={shownRow != null}
                 loading={loading}
                 density="compact"
                 // the filter row under the titles needs a higher header (compact density takes 0.7 of it)
@@ -1511,6 +1583,7 @@ export default function BucketDataGrid() {
                 }}
                 sortModel={sortModel}
                 onSortModelChange={model => whenLeaving(() => {
+                    setOnlyRow(null);
                     setSortModel(model);
                     saveSort(model);
                     // another order starts on its first page

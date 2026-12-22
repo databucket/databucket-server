@@ -1,6 +1,7 @@
 package pl.databucket.server.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.authentication.AccountExpiredException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -15,6 +16,7 @@ import pl.databucket.server.dto.ManageUserDtoRequest;
 import pl.databucket.server.dto.ManageUserDtoResponse;
 import pl.databucket.server.dto.ResetPasswordDtoRequest;
 import pl.databucket.server.dto.SignUpDtoRequest;
+import pl.databucket.server.dto.UserMatchDto;
 import pl.databucket.server.entity.Project;
 import pl.databucket.server.entity.Role;
 import pl.databucket.server.entity.User;
@@ -75,6 +77,25 @@ public class ManageUserService {
     public List<ManageUserDtoResponse> getUsers() {
         return userRepository.findAllWithProjectsAndRolesByDeletedFalseOrderById().stream().map(ManageUserService::toDto)
                 .collect(Collectors.toList());
+    }
+
+    /** The most users the search gives at once. */
+    public static final int SEARCH_LIMIT = 20;
+
+    /**
+     * The users not deleted whose name or email contains the text (ignoring case), those whose name starts with it
+     * first, at most limit (1..SEARCH_LIMIT); a blank text finds nobody.
+     */
+    @Transactional(readOnly = true)
+    public List<UserMatchDto> searchUsers(String text, int limit) {
+        String query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
+        if (query.isEmpty())
+            return List.of();
+        String escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        return userRepository.searchActive("%" + escaped + "%", escaped + "%",
+                        PageRequest.of(0, Math.max(1, Math.min(limit, SEARCH_LIMIT))))
+                .stream().map(user -> new UserMatchDto(user.getId(), user.getUsername(), user.getEmail(), user.getDescription()))
+                .toList();
     }
 
     @Transactional
