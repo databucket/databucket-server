@@ -147,8 +147,7 @@ public class BucketService {
                 + "created_at timestamp without time zone NOT NULL DEFAULT current_timestamp,"
                 + "modified_by character varying(50),"
                 + "modified_at timestamp without time zone NOT NULL DEFAULT current_timestamp,"
-                + "PRIMARY KEY (data_id),"
-                + "CONSTRAINT fk_tag_id FOREIGN KEY(tag_id) REFERENCES tags(tag_id))";
+                + "PRIMARY KEY (data_id))";
 
         logger.debug(sql);
         jdbcTemplate.getJdbcTemplate().execute(sql);
@@ -181,6 +180,7 @@ public class BucketService {
         // the indexed properties of the bucket: the table is empty, so in the transaction
         bucketIndexService.createIndexes(bucket.getTableName(), bucket.getIndexedProperties());
 
+        createCheckTagTrigger(bucket);
         createBeforeDeleteTrigger(bucket);
 
         // Create after insert and after update triggers if history is enabled
@@ -359,6 +359,20 @@ public class BucketService {
         query = new Query(bucket.getTableName()).dropTable();
         jdbcTemplate.getJdbcTemplate().execute(query.toString(logger, null));
         AuditLog.log("bucket.delete", "id={} name={}", bucket.getId(), bucket.getName());
+    }
+
+    // Instead of a foreign key to "tags": creating or dropping a table with one locks "tags", shared by all projects,
+    // until the end of the transaction (a dataset import made everybody else wait). See check_tag in schema.sql.
+    private void createCheckTagTrigger(Bucket bucket) {
+        String sql = "CREATE TRIGGER trigger_check_tag\n" +
+                "BEFORE INSERT OR UPDATE OF tag_id\n" +
+                "ON \"" + bucket.getTableName() + "\"\n" +
+                "FOR EACH ROW\n" +
+                "WHEN (NEW.tag_id IS NOT NULL)\n" +
+                "EXECUTE PROCEDURE check_tag()";
+
+        logger.debug(sql);
+        jdbcTemplate.getJdbcTemplate().execute(sql);
     }
 
     private void createBeforeDeleteTrigger(Bucket bucket) {

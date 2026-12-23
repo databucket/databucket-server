@@ -72,3 +72,19 @@ BEGIN
     RETURN NULL;
 END;
 ' LANGUAGE plpgsql;
+
+
+-- The tag of a row exists: the check, the lock of the tag and the error of a foreign key to "tags", without the lock of
+-- the whole table "tags" that creating or dropping a table with such a key takes. upgrade/4.5.1.sql has a copy.
+CREATE
+OR REPLACE FUNCTION check_tag() RETURNS trigger AS '
+BEGIN
+    PERFORM 1 FROM public.tags WHERE tag_id = NEW.tag_id FOR KEY SHARE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION ''insert or update on table "%" violates the check of its tag'', TG_TABLE_NAME
+            USING ERRCODE = ''foreign_key_violation'',
+                  DETAIL = format(''Key (tag_id)=(%s) is not present in table "tags".'', NEW.tag_id);
+    END IF;
+    RETURN NEW;
+END;
+' LANGUAGE plpgsql;

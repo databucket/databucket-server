@@ -41,7 +41,7 @@ public record ApiError(String message, HttpStatus status) {
         String text = server != null && server.getMessage() != null ? server.getMessage() : "";
         String detail = server != null ? server.getDetail() : null;
 
-        // a tag of the data that doesn't exist (foreign key of the bucket tables to tags)
+        // a tag of the data that doesn't exist (the trigger check_tag of the bucket tables, or their foreign key before 4.5.1)
         if (state.equals("23503") && detail != null && detail.contains("\"tags\"")) {
             Matcher tag = TAG_KEY.matcher(detail);
             String id = tag.find() ? " " + tag.group(1) : "";
