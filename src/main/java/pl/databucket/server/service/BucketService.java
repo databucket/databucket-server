@@ -58,6 +58,9 @@ public class BucketService {
     private UserRepository userRepository;
 
     @Autowired
+    private ProjectUsers projectUsers;
+
+    @Autowired
     private TeamRepository teamRepository;
 
     @Autowired
@@ -125,7 +128,7 @@ public class BucketService {
         }
 
         if (bucketDto.getUsersIds() != null && bucketDto.getUsersIds().size() > 0) {
-            List<User> users = userRepository.findAllByIdIn(bucketDto.getUsersIds());
+            List<User> users = projectUsers.find(bucketDto.getUsersIds());
             bucket.setUsers(new HashSet<>(users));
         }
 
@@ -270,7 +273,7 @@ public class BucketService {
         }
 
         if (bucketDto.getUsersIds() != null && bucketDto.getUsersIds().size() > 0) {
-            List<User> users = userRepository.findAllByIdIn(bucketDto.getUsersIds());
+            List<User> users = projectUsers.find(bucketDto.getUsersIds());
             bucket.setUsers(new HashSet<>(users));
         } else
             bucket.setUsers(null);

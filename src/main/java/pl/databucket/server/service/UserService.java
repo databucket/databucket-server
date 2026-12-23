@@ -159,18 +159,38 @@ public class UserService implements UserDetailsService {
     }
 
 
+    /**
+     * Sets the teams of a user of the current project. A user has the teams of all their projects in one collection:
+     * only those of the current project are changed and returned.
+     */
     @Transactional
-    public UserDtoResponse modifyUser(UserDtoRequest userDtoRequest) throws SomeItemsNotFoundException {
+    public UserDtoResponse modifyUser(UserDtoRequest userDtoRequest) throws ItemNotFoundException, SomeItemsNotFoundException {
         User user = userRepository.findByUsername(userDtoRequest.getUsername());
+        // the same answer for a user of another project as for one that doesn't exist
+        if (!ProjectUsers.isInCurrentProject(user))
+            throw new ItemNotFoundException(User.class, userDtoRequest.getUsername());
+
+        // the current project's only (@TenantId)
+        List<Team> projectTeams = teamRepository.findAllByDeletedOrderById(false);
+        Set<Short> projectTeamsIds = projectTeams.stream().map(Team::getId).collect(Collectors.toSet());
 
         if (userDtoRequest.getTeamsIds() != null) {
-            List<Team> teams = teamRepository.findAllByDeletedAndIdIn(false, userDtoRequest.getTeamsIds());
-            user.setTeams(new HashSet<>(teams));
+            if (user.getTeams() == null)
+                user.setTeams(new HashSet<>());
+            Set<Short> requested = new HashSet<>(userDtoRequest.getTeamsIds());
+            user.getTeams().removeIf(team -> projectTeamsIds.contains(team.getId()) && !requested.contains(team.getId()));
+            Set<Short> current = user.getTeams().stream().map(Team::getId).collect(Collectors.toSet());
+            projectTeams.stream()
+                    .filter(team -> requested.contains(team.getId()) && !current.contains(team.getId()))
+                    .forEach(user.getTeams()::add);
         }
 
         User saved = userRepository.save(user);
-        AuditLog.log("user.modify-teams", "id={} name={} teams={}", saved.getId(), saved.getUsername(), saved.getTeamsIds());
-        return modelMapper.map(saved, UserDtoResponse.class);
+        UserDtoResponse response = modelMapper.map(saved, UserDtoResponse.class);
+        if (response.getTeamsIds() != null)
+            response.getTeamsIds().retainAll(projectTeamsIds);
+        AuditLog.log("user.modify-teams", "id={} name={} teams={}", saved.getId(), saved.getUsername(), response.getTeamsIds());
+        return response;
     }
 
     public void changePassword(ChangePasswordDtoRequest changePasswordDtoRequest) {

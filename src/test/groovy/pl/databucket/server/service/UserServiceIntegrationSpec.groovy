@@ -1,5 +1,6 @@
 package pl.databucket.server.service
 
+import pl.databucket.server.security.CustomUserDetails
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
@@ -50,6 +51,9 @@ class UserServiceIntegrationSpec extends Specification {
 
     @Autowired
     BCryptPasswordEncoder bcryptEncoder
+
+    @Autowired
+    ProjectUsers projectUsers
 
     Role userRole
     Role robotRole
@@ -179,9 +183,11 @@ class UserServiceIntegrationSpec extends Specification {
                 password: bcryptEncoder.encode("password"),
                 email: "modify@example.com",
                 enabled: true,
-                roles: [userRole] as Set
+                roles: [userRole] as Set,
+                projects: [testProject] as Set
         )
         userRepository.save(user)
+        signIn("modifyuser")
 
         and: "user DTO with teams to assign"
         def userDto = new UserDtoRequest(
@@ -387,9 +393,11 @@ class UserServiceIntegrationSpec extends Specification {
                 email: "userteam@example.com",
                 enabled: true,
                 roles: [userRole] as Set,
+                projects: [testProject] as Set,
                 teams: [testTeam] as Set
         )
         userRepository.save(user)
+        signIn("userteam")
 
         and: "user DTO without teams"
         def userDto = new UserDtoRequest(
@@ -402,5 +410,34 @@ class UserServiceIntegrationSpec extends Specification {
 
         then: "teams remain unchanged"
         result.teamsIds == [testTeam.id] as Set
+    }
+
+    def "should link only the users of the project and the signed-in user, none deleted"() {
+        given:
+        def otherProject = projectRepository.save(new Project(name: "Other Project"))
+        def save = { String name, List<Project> projects, boolean deleted ->
+            userRepository.save(new User(username: name, password: "x", enabled: true, deleted: deleted,
+                    roles: [userRole] as Set, projects: projects as Set))
+        }
+        def member = save("link-member", [testProject], false)
+        def shared = save("link-shared", [testProject, otherProject], false)
+        def foreign = save("link-foreign", [otherProject], false)
+        def deleted = save("link-deleted", [testProject], true)
+        def caller = save("link-caller", [], false)
+        userRepository.flush()
+        signIn("link-caller")
+
+        expect:
+        projectUsers.find([member, shared, foreign, deleted, caller]*.id)*.username as Set ==
+                ["link-member", "link-shared", "link-caller"] as Set
+        projectUsers.find([foreign.id]) == []
+        projectUsers.find([]) == []
+        projectUsers.find(null) == []
+    }
+
+    private void signIn(String username) {
+        def details = new CustomUserDetails(username, "x", [], true, false)
+        details.setProjectId(testProject.id)
+        SecurityContextHolder.context.authentication = new UsernamePasswordAuthenticationToken(details, null, [])
     }
 }

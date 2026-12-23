@@ -29,7 +29,7 @@ public class GroupService {
     private GroupRepository groupRepository;
 
     @Autowired
-    private UserRepository userRepository;
+    private ProjectUsers projectUsers;
 
     @Autowired
     private BucketRepository bucketRepository;
@@ -59,7 +59,7 @@ public class GroupService {
         }
 
         if (groupDto.getUsersIds() != null && groupDto.getUsersIds().size() > 0) {
-            List<User> users = userRepository.findAllByIdIn(groupDto.getUsersIds());
+            List<User> users = projectUsers.find(groupDto.getUsersIds());
             group.setUsers(new HashSet<>(users));
         }
 
@@ -106,7 +106,7 @@ public class GroupService {
             group.setBuckets(null);
 
         if (groupDto.getUsersIds() != null && groupDto.getUsersIds().size() > 0) {
-            List<User> users = userRepository.findAllByIdIn(groupDto.getUsersIds());
+            List<User> users = projectUsers.find(groupDto.getUsersIds());
             group.setUsers(new HashSet<>(users));
         } else
             group.setUsers(null);
