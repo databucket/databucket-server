@@ -59,6 +59,7 @@ public class TeamService {
             team.setUsers(new HashSet<>(users));
         }
 
+        teamDto.setUsersIds(null);  // the mapper would add the users of the team to the requested ones
         modelMapper.map(teamRepository.save(team), teamDto);
         AuditLog.log("team.create", "id={} name={}", team.getId(), team.getName());
         return teamDto;
@@ -97,6 +98,7 @@ public class TeamService {
             team.setUsers(new HashSet<>(users));
         }
 
+        teamDto.setUsersIds(null);  // the mapper would add the users of the team to the requested ones
         modelMapper.map(teamRepository.save(team), teamDto);
         AuditLog.log("team.modify", "id={} name={}", team.getId(), team.getName());
         return teamDto;
