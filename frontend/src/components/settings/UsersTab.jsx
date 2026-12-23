@@ -56,7 +56,7 @@ export default function UsersTab() {
                 split={['details', 'teamsIds']}
                 tabs={[
                     detailsTab(details),
-                    linkedTab({field: 'teamsIds', label: 'Teams', columns: NAME_COLUMNS, data: teams,
+                    linkedTab({field: 'teamsIds', label: 'Teams', page: 'teams', columns: NAME_COLUMNS, data: teams,
                         emptyText: 'The user is in no team.'}),
                     {key: 'apiTokens', label: 'API tokens', existing: true,
                         render: ({item}) => <ApiTokens user={item} roleName={getRolesNames(roles, item.rolesIds)}/>}

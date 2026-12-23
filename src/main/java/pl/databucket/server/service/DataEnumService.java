@@ -4,21 +4,24 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.databucket.server.dto.DataEnumDto;
+import pl.databucket.server.entity.DataClass;
 import pl.databucket.server.entity.DataColumns;
 import pl.databucket.server.entity.DataEnum;
 import pl.databucket.server.entity.DataFilter;
 import pl.databucket.server.entity.Task;
+import pl.databucket.server.entity.TaskSchedule;
 import pl.databucket.server.exception.ItemAlreadyExistsException;
 import pl.databucket.server.exception.ItemAlreadyUsedException;
 import pl.databucket.server.exception.ItemNotFoundException;
 import pl.databucket.server.exception.ModifyByNullEntityIdException;
 import pl.databucket.server.logging.AuditLog;
+import pl.databucket.server.repository.DataClassRepository;
 import pl.databucket.server.repository.DataColumnsRepository;
 import pl.databucket.server.repository.DataEnumRepository;
 import pl.databucket.server.repository.DataFilterRepository;
 import pl.databucket.server.repository.TaskRepository;
+import pl.databucket.server.repository.TaskScheduleRepository;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +35,9 @@ public class DataEnumService {
     private DataEnumRepository dataEnumRepository;
 
     @Autowired
+    private DataClassRepository dataClassRepository;
+
+    @Autowired
     private DataColumnsRepository dataColumnsRepository;
 
     @Autowired
@@ -39,6 +45,9 @@ public class DataEnumService {
 
     @Autowired
     private TaskRepository taskRepository;
+
+    @Autowired
+    private TaskScheduleRepository taskScheduleRepository;
 
 
     public DataEnum createDataEnum(DataEnumDto dataEnumDto) throws ItemAlreadyExistsException {
@@ -81,6 +90,12 @@ public class DataEnumService {
         return saved;
     }
 
+    // the properties of columns, filters, tasks and jobs; a configuration made with the API may have none
+    private static boolean usesEnum(List<Map<String, Object>> properties, int enumId) {
+        return properties != null && properties.stream()
+                .anyMatch(property -> property.get("enumId") instanceof Number id && id.intValue() == enumId);
+    }
+
     public void deleteDataEnum(int dataEnumId) throws ItemNotFoundException, ItemAlreadyUsedException {
         DataEnum dataEnum = dataEnumRepository.findByIdAndDeleted(dataEnumId, false);
 
@@ -89,35 +104,36 @@ public class DataEnumService {
 
         Map<String, List<String>> usedByItems = new HashMap<>();
 
-        List<DataColumns> dataColumnsList = dataColumnsRepository.findAllByDeletedOrderById(false);
-        List<String> columnsNames = new ArrayList<>();
-        dataColumnsList.forEach(dataColumns -> dataColumns.getConfiguration().getProperties().forEach(property -> {
-            if (property.containsKey("enumId") && property.get("enumId") != null && (int) property.get("enumId") == dataEnumId)
-                columnsNames.add(dataColumns.getName());
-        }));
+        List<String> classes = dataClassRepository.findAllByDeletedOrderById(false).stream()
+                .filter(item -> item.getConfiguration() != null && item.getConfiguration().stream()
+                        .anyMatch(property -> property.getEnumId() != null && property.getEnumId() == dataEnumId))
+                .map(DataClass::getName).toList();
+        if (!classes.isEmpty())
+            usedByItems.put("classes", classes);
 
-        if (columnsNames.size() > 0)
-            usedByItems.put("columns", columnsNames);
+        List<String> columns = dataColumnsRepository.findAllByDeletedOrderById(false).stream()
+                .filter(item -> item.getConfiguration() != null && usesEnum(item.getConfiguration().getProperties(), dataEnumId))
+                .map(DataColumns::getName).toList();
+        if (!columns.isEmpty())
+            usedByItems.put("columns", columns);
 
-        List<DataFilter> dataFilterList = dataFilterRepository.findAllByDeletedOrderById(false);
-        List<String> filterNames = new ArrayList<>();
-        dataFilterList.forEach(dataFilter -> dataFilter.getConfiguration().getProperties().forEach(property -> {
-            if (property.containsKey("enumId") && property.get("enumId") != null && (int) property.get("enumId") == dataEnumId)
-                filterNames.add(dataFilter.getName());
-        }));
+        List<String> filters = dataFilterRepository.findAllByDeletedOrderById(false).stream()
+                .filter(item -> item.getConfiguration() != null && usesEnum(item.getConfiguration().getProperties(), dataEnumId))
+                .map(DataFilter::getName).toList();
+        if (!filters.isEmpty())
+            usedByItems.put("filters", filters);
 
-        if (filterNames.size() > 0)
-            usedByItems.put("filters", filterNames);
+        List<String> tasks = taskRepository.findAllByDeletedOrderById(false).stream()
+                .filter(item -> item.getConfiguration() != null && usesEnum(item.getConfiguration().getProperties(), dataEnumId))
+                .map(Task::getName).toList();
+        if (!tasks.isEmpty())
+            usedByItems.put("tasks", tasks);
 
-        List<Task> taskList = taskRepository.findAllByDeletedOrderById(false);
-        List<String> taskNames = new ArrayList<>();
-        taskList.forEach(task -> task.getConfiguration().getProperties().forEach(property -> {
-            if (property.containsKey("enumId") && property.get("enumId") != null && (int) property.get("enumId") == dataEnumId)
-                taskNames.add(task.getName());
-        }));
-
-        if (taskNames.size() > 0)
-            usedByItems.put("tasks", taskNames);
+        List<String> jobs = taskScheduleRepository.findAllByDeletedOrderById(false).stream()
+                .filter(item -> usesEnum(item.getProperties(), dataEnumId))
+                .map(TaskSchedule::getName).toList();
+        if (!jobs.isEmpty())
+            usedByItems.put("jobs", jobs);
 
         if (usedByItems.size() > 0)
             throw new ItemAlreadyUsedException("Enum", dataEnum.getName(), usedByItems.toString());

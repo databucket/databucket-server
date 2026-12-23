@@ -51,6 +51,7 @@ import {setUnsavedChangesGuard} from '../../utils/UnsavedChanges';
 // one column (['details', ['bucketsIds', 'classesIds']]). The first column (Details) takes a third of the width
 // (narrow window: one under the other).
 // infoTab: the key of a tab (or of combine) whose count is shown in the list after the name, e.g. "QA team (4)".
+// notUsed(item): why the item is shown as not used in the list (grey, in italics; the text is its tooltip), or null.
 // combine: [{key, label, keys, row}] = the tabs of the keys in one tab (label), one under the other (row: side by side,
 // in halves), in the place of the first of them; split may name it by its key (its panels then one under the other).
 
@@ -87,7 +88,7 @@ const NARROW = '@container details (max-width: 959px)';
 export default function MasterDetail({title, help, itemName, nameOf = itemNameOf, tableKey, data, emptyItem, fields, tabs: allTabs, onSave,
                                          canAdd = true, onDelete, deleteText, ownQuestion = false, whyNotDelete, onRefresh,
                                          rowActions = NO_ITEMS, toolbarActions = NO_ITEMS, columns = NAME_COLUMNS,
-                                         searchColumns = SEARCH_COLUMNS, height = AREA_PAGE_HEIGHT, split = false, combine = NO_ITEMS, infoTab}) {
+                                         searchColumns = SEARCH_COLUMNS, height = AREA_PAGE_HEIGHT, split = false, combine = NO_ITEMS, infoTab, notUsed}) {
 
     const theme = useTheme();
     const [saved] = useState(() => getTableState(tableKey));
@@ -138,7 +139,8 @@ export default function MasterDetail({title, help, itemName, nameOf = itemNameOf
     const shownTab = shownTabs.find(({key}) => key === tabOf(tab)) ?? shownTabs[0];
     // the count of infoTab after the name in the list; the search stays on the name
     const info = infoTab != null ? panels.find(({key}) => key === infoTab)?.count : null;
-    const listColumns = info == null ? columns : columns.map(column => column.title !== 'Name' ? column : {...column, info});
+    const listColumns = columns.map(column => column.title !== 'Name' ? column
+        : {...column, ...(info != null && {info}), muted: notUsed});
 
     // another id in the address (back, a link): that item is chosen
     useEffect(() => {

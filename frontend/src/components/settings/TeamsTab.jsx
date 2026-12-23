@@ -61,7 +61,7 @@ export default function TeamsTab() {
                 split
                 tabs={[
                     detailsTab(DETAILS),
-                    linkedTab({field: 'usersIds', label: 'Users', columns: userColumns, data: users,
+                    linkedTab({field: 'usersIds', label: 'Users', page: 'users', columns: userColumns, data: users,
                         emptyText: 'There are no users in this team.'})
                 ]}
                 onRefresh={() => {

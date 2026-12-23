@@ -10,7 +10,8 @@ const InnerStyledIcon = styled(Icon)(({theme}) => ({
     verticalAlign: 'middle'
 }));
 
-export default function StyledIcon({onClick, iconName, iconColor, iconSvg, ...props}) {
+// exactColor: the color is ready (the bar is the same in both themes), else an SVG gets it darker or lighter for the theme
+export default function StyledIcon({onClick, iconName, iconColor, iconSvg, exactColor, ...props}) {
     const theme = useTheme();
 
     if (!iconSvg) {
@@ -18,7 +19,7 @@ export default function StyledIcon({onClick, iconName, iconColor, iconSvg, ...pr
     }
     return (
         <SvgIcon {...props} sx={{verticalAlign: 'middle', ...props.sx}}>
-            {parseCustomSvg(iconSvg, getIconColor(theme.palette.mode, iconColor))}
+            {parseCustomSvg(iconSvg, exactColor ? iconColor : getIconColor(theme.palette.mode, iconColor))}
         </SvgIcon>
     );
 }

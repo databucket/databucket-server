@@ -4,6 +4,8 @@ import SelectGrid from './SelectGrid';
 import DetailFields from './DetailFields';
 import {ListTab} from './ItemTabs';
 import StyledIcon from './StyledIcon';
+import OpenItemLink from './OpenItemLink';
+import {OPEN_LINK} from './SelectGrid';
 import {getUserIcon} from '../../utils/TableHelper';
 import {getRolesNames} from '../../utils/JsonHelper';
 
@@ -34,6 +36,12 @@ export const getUserColumns = roles => [
     {title: 'Role', field: 'rolesIds', sorting: false, render: user => getRolesNames(roles, user.rolesIds)}
 ];
 
+// the link to the item in its row
+const openColumn = linkOf => ({
+    ...ICON, field: '__open',
+    render: item => <OpenItemLink className={OPEN_LINK} {...linkOf(item)} name={item.name ?? item.username}/>
+});
+
 /** How many of the linked items are in the list (a user may have left the project). */
 export const linkedCount = (data, ids) => {
     const linked = new Set(ids);
@@ -42,9 +50,10 @@ export const linkedCount = (data, ids) => {
 
 /**
  * Only the linked items are shown; when edited, all of them with checkboxes, those linked so far at the top.
- * title: may be left out; columns: as of SettingsGrid; data: all the items that may be linked.
+ * page: where the items are opened from their rows when only shown (see OpenItemLink); linkOf(item): {page, id}, when they
+ * are of different pages; title: may be left out; columns: as of SettingsGrid; data: all the items that may be linked.
  */
-export default function LinkedItems({title, columns, data, ids, originalIds, editing, onChange, emptyText}) {
+export default function LinkedItems({title, page, linkOf = page != null ? ({id}) => ({page, id}) : undefined, columns, data, ids, originalIds, editing, onChange, emptyText}) {
     const shown = useMemo(() => {
         const linked = new Set(ids);
         return (data ?? NO_ITEMS).filter(({id}) => editing || linked.has(id));
@@ -52,7 +61,7 @@ export default function LinkedItems({title, columns, data, ids, originalIds, edi
 
     return <SelectGrid
         title={title}
-        columns={columns}
+        columns={linkOf != null && !editing ? [...columns, openColumn(linkOf)] : columns}
         data={shown}
         height="100%"
         fullPages
@@ -70,11 +79,11 @@ export default function LinkedItems({title, columns, data, ids, originalIds, edi
 }
 
 /** A tab of MasterDetail with the items linked by the field (a list of ids). hint: what the link means, over the table. */
-export const linkedTab = ({field, label, columns, data, hint, emptyText}) => ({
+export const linkedTab = ({field, label, page, columns, data, hint, emptyText}) => ({
     key: field, label,
     count: item => linkedCount(data, item[field]),
     render: ({item, original, editing, change}) => <ListTab hint={hint}>
-        <LinkedItems columns={columns} data={data} ids={item[field]} originalIds={original?.[field]} editing={editing}
+        <LinkedItems page={page} columns={columns} data={data} ids={item[field]} originalIds={original?.[field]} editing={editing}
                      onChange={ids => change({[field]: ids})} emptyText={emptyText}/>
     </ListTab>
 });
@@ -104,12 +113,12 @@ function AccessPanel({item, original, editing, change, users, roles, teams}) {
             </Box>
             <Box sx={{flex: 1, minHeight: 0, overflow: 'auto', display: 'flex', flexDirection: {xs: 'column', lg: 'row'}, borderTop: 1, borderColor: 'divider'}}>
                 <Box role="group" aria-label="Users" sx={{...BOX, borderRight: {lg: 1}, borderColor: {lg: 'divider'}}}>
-                    <LinkedItems title={`Users (${linkedCount(users, item.usersIds)})`} columns={userColumns} data={users}
+                    <LinkedItems title={`Users (${linkedCount(users, item.usersIds)})`} page="users" columns={userColumns} data={users}
                                  ids={item.usersIds} originalIds={original?.usersIds} editing={editing}
                                  onChange={usersIds => change({usersIds})} emptyText="No users chosen."/>
                 </Box>
                 <Box role="group" aria-label="Teams" sx={BOX}>
-                    <LinkedItems title={`Teams (${linkedCount(teams, item.teamsIds)})`} columns={NAME_COLUMNS} data={teams}
+                    <LinkedItems title={`Teams (${linkedCount(teams, item.teamsIds)})`} page="teams" columns={NAME_COLUMNS} data={teams}
                                  ids={item.teamsIds} originalIds={original?.teamsIds} editing={editing}
                                  onChange={teamsIds => change({teamsIds})} emptyText="No teams chosen."/>
                 </Box>

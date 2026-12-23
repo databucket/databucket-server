@@ -18,6 +18,7 @@ import {getViewsMapper} from "../../utils/NullValueMappers";
 import {formatViewSort, getSortableColumns, parseViewSort} from "../../utils/ViewSort";
 import {features} from "../utils/ViewFeatures";
 import MasterDetail from "../utils/MasterDetail";
+import {notAvailable} from "../utils/Usage";
 import {accessTab, BUCKET_COLUMNS, linkedTab, NAME_COLUMNS} from "../utils/LinkedItems";
 import {inputSx, toOptions} from "../utils/DetailFields";
 import {DESCRIPTION_FIELD, detailsTab, NAME_FIELD} from "../utils/ItemTabs";
@@ -121,9 +122,9 @@ export default function ViewsTab() {
     const details = [
         NAME_FIELD,
         DESCRIPTION_FIELD,
-        {title: 'Columns', field: 'columnsId', type: 'select', required: true, options: toOptions(columns),
+        {title: 'Columns', field: 'columnsId', type: 'select', required: true, options: toOptions(columns), page: 'columns',
             help: 'The columns definition of the data table.'},
-        {title: 'Filter', field: 'filterId', type: 'select', emptyValue: null, options: toOptions(filters),
+        {title: 'Filter', field: 'filterId', type: 'select', emptyValue: null, options: toOptions(filters), page: 'filters',
             help: 'The filter of the data table.'},
         {title: 'Default sort', field: 'sort',
             edit: ({item, value, onChange, readOnly}) =>
@@ -141,15 +142,16 @@ export default function ViewsTab() {
                 emptyItem={EMPTY}
                 fields={FIELDS}
                 infoTab="availableIn"
+                notUsed={notAvailable(buckets, classes)}
                 split={['details', 'featuresIds']}
                 combine={[{key: 'availableIn', label: 'Available in', keys: ['classesIds', 'bucketsIds'], row: true}]}
                 tabs={[
                     detailsTab(details),
                     linkedTab({field: 'featuresIds', label: 'Features', columns: FEATURE_COLUMNS, data: features,
                         hint: 'What users can do in the view.', emptyText: 'No features enabled.'}),
-                    linkedTab({field: 'bucketsIds', label: 'Buckets', columns: BUCKET_COLUMNS, data: buckets,
+                    linkedTab({field: 'bucketsIds', label: 'Buckets', page: 'buckets', columns: BUCKET_COLUMNS, data: buckets,
                         hint: 'The view is shown in these buckets.', emptyText: 'No buckets chosen.'}),
-                    linkedTab({field: 'classesIds', label: 'Classes', columns: NAME_COLUMNS, data: classes,
+                    linkedTab({field: 'classesIds', label: 'Classes', page: 'classes', columns: NAME_COLUMNS, data: classes,
                         hint: 'The view is shown in every bucket of these classes.', emptyText: 'No classes chosen.'}),
                     accessTab({users, roles, teams})
                 ]}

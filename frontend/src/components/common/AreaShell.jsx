@@ -21,6 +21,7 @@ import AreaLinks from './AreaLinks';
 import QuickSearch from './QuickSearch';
 import {appBarHeight, CustomAppBar, drawerClosedWidth, drawerWidth} from './CustomAppBar';
 import UserProfile from '../data/UserProfile';
+import InfoDialog from '../dialogs/InfoDialog';
 import LeavingLink from '../utils/LeavingLink';
 import {MessageBox} from '../utils/MessageBox';
 import {openProject, signOut} from '../utils/AuthHelper';
@@ -144,6 +145,10 @@ export default function AreaShell({area, title, pages, value, children}) {
                     })}
                 </List>
                 <Divider/>
+                {/* at the bottom, as in the data */}
+                <List sx={{mt: 'auto', flexShrink: 0}}>
+                    <InfoDialog/>
+                </List>
             </Drawer>
             <Box component="main" sx={{
                 flexGrow: 1, minWidth: 0,

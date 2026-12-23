@@ -7,8 +7,10 @@ import pl.databucket.server.dto.BucketDto
 import pl.databucket.server.dto.IconDto
 import pl.databucket.server.entity.Bucket
 import pl.databucket.server.entity.Group
+import pl.databucket.server.entity.Task
 import pl.databucket.server.repository.BucketRepository
 import pl.databucket.server.repository.GroupRepository
+import pl.databucket.server.repository.TaskRepository
 import spock.lang.Specification
 import spock.lang.Subject
 
@@ -21,6 +23,7 @@ class BucketServiceSpec extends Specification {
     NamedParameterJdbcTemplate namedJdbcTemplate = Mock()
     JdbcTemplate jdbcTemplate = Mock()
     BucketDropLock bucketDropLock = Mock()
+    TaskRepository taskRepository = Mock()
 
     @Subject
     BucketService bucketService
@@ -32,6 +35,7 @@ class BucketServiceSpec extends Specification {
         setField(bucketService, "jdbcTemplate", namedJdbcTemplate)
         setField(bucketService, "bucketIndexService", Mock(BucketIndexService))
         setField(bucketService, "bucketDropLock", bucketDropLock)
+        setField(bucketService, "taskRepository", taskRepository)
         setField(bucketService, "taskScheduleRepository", Stub(pl.databucket.server.repository.TaskScheduleRepository))
         setField(bucketService, "modelMapper", new ApplicationConfiguration().modelMapper())
         namedJdbcTemplate.getJdbcTemplate() >> jdbcTemplate
@@ -42,6 +46,7 @@ class BucketServiceSpec extends Specification {
     def "should lock the bucket tables and tags before reading the bucket and dropping its tables"() {
         given:
         def bucket = new Bucket(id: 7L, name: "orders", groups: [] as Set, tags: [] as Set, views: [] as Set)
+        taskRepository.findAllByDeletedOrderById(false) >> []
 
         when:
         bucketService.deleteBucket(7L)
@@ -67,6 +72,24 @@ class BucketServiceSpec extends Specification {
         then:
         thrown(pl.databucket.server.exception.ItemNotFoundException)
         0 * jdbcTemplate.execute({ it.startsWith("DROP TABLE") })
+    }
+
+    def "should take a deleted bucket out of the tasks available in it"() {
+        given: "a task of the bucket and another one"
+        def bucket = new Bucket(id: 7L, name: "orders", groups: [] as Set, tags: [] as Set, views: [] as Set)
+        def other = new Bucket(id: 8L, name: "users")
+        def task = new Task(id: 1L, buckets: [bucket, other] as Set)
+        def otherTask = new Task(id: 2L, buckets: [other] as Set)
+        bucketRepository.findByIdAndDeleted(7L, false) >> bucket
+        taskRepository.findAllByDeletedOrderById(false) >> [task, otherTask, new Task(id: 3L)]
+
+        when:
+        bucketService.deleteBucket(7L)
+
+        then: "only the task of the bucket is changed"
+        1 * taskRepository.save(task)
+        0 * taskRepository.save(_)
+        task.bucketsIds == [8L] as Set
     }
 
     // ==================== createBucket Tests ====================

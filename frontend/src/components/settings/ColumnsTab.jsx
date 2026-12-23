@@ -4,7 +4,9 @@ import {getProjectTableKey} from "../../utils/ConfigurationStorage";
 import {getClassById} from "../../utils/JsonHelper";
 import ColumnsContext from "../../context/columns/ColumnsContext";
 import ClassesContext from "../../context/classes/ClassesContext";
+import ViewsContext from "../../context/views/ViewsContext";
 import MasterDetail from "../utils/MasterDetail";
+import {notUsedBy, usedInTab} from "../utils/Usage";
 import ColumnsTable from "../utils/ColumnsTable";
 import {toOptions} from "../utils/DetailFields";
 import {DESCRIPTION_FIELD, detailsTab, ListTab, NAME_FIELD, OwnProperties, propertiesCount, useProperties} from "../utils/ItemTabs";
@@ -31,7 +33,9 @@ export default function ColumnsTab() {
     const {classes, fetchClasses} = useContext(ClassesContext);
     const {columns, fetchColumns, addColumns, editColumns, removeColumns} = useContext(ColumnsContext);
     useLoaded(classes, fetchClasses);
+    const {views, fetchViews} = useContext(ViewsContext);
     useLoaded(columns, fetchColumns);
+    useLoaded(views, fetchViews);
 
     const {save, remove, duplicate, messageBox} = useItemRequests({
         path: 'columns', fields: FIELDS, getMapper,
@@ -41,9 +45,10 @@ export default function ColumnsTab() {
     const details = [
         NAME_FIELD,
         DESCRIPTION_FIELD,
-        {title: 'Class', field: 'classId', type: 'select', emptyValue: 'none', options: toOptions(classes),
+        {title: 'Class', field: 'classId', type: 'select', emptyValue: 'none', options: toOptions(classes), page: 'classes',
             help: 'The class whose properties can be chosen for the columns.'}
     ];
+    const usedBy = [{type: 'View', page: 'views', data: views, uses: (view, {id}) => view.columnsId === id}];
     const classOf = item => getClassById(classes, item.classId);
 
     return (
@@ -57,6 +62,7 @@ export default function ColumnsTab() {
                 emptyItem={EMPTY}
                 fields={FIELDS}
                 infoTab="columns"
+                notUsed={notUsedBy(usedBy, 'Not used in any view')}
                 split={['details', 'columns']}
                 tabs={[
                     detailsTab(details),
@@ -65,6 +71,7 @@ export default function ColumnsTab() {
                         count: item => columnsOf(item).length,
                         render: props => <ColumnList {...props} dataClass={classOf(props.item)}/>
                     },
+                    usedInTab(usedBy),
                     {
                         key: 'properties', label: 'Properties',
                         count: item => propertiesCount(item.configuration.properties, classOf(item)),
@@ -78,6 +85,7 @@ export default function ColumnsTab() {
                 onRefresh={() => {
                     fetchColumns();
                     fetchClasses();
+                    fetchViews();
                 }}
                 onSave={save}
                 onDelete={remove}

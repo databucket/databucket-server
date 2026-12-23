@@ -11,6 +11,7 @@ import ManageUsersContext from "../../context/users/ManageUsersContext";
 import RolesContext from "../../context/roles/RolesContext";
 import ProjectContentDialog from "./ProjectContentDialog";
 import DatasetImportDialog from "./DatasetImportDialog";
+import {getManagementUsersPath} from "../../route/AppRouter";
 import MasterDetail from "../utils/MasterDetail";
 import {getUserColumns, linkedTab} from "../utils/LinkedItems";
 import {DESCRIPTION_FIELD, detailsTab, NAME_FIELD} from "../utils/ItemTabs";
@@ -120,7 +121,7 @@ export default function ProjectsTab() {
                 split={['details', 'usersIds']}
                 tabs={[
                     detailsTab(DETAILS),
-                    linkedTab({field: 'usersIds', label: 'Users', columns: userColumns, data: users,
+                    linkedTab({field: 'usersIds', label: 'Users', page: getManagementUsersPath, columns: userColumns, data: users,
                         emptyText: 'There are no users in this project.'})
                 ]}
                 rowActions={[

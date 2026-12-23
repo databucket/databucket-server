@@ -95,7 +95,7 @@ export default function BucketsTab() {
             <SelectIconDialog icon={value} onChange={onChange} readOnly={readOnly}/>},
         NAME_FIELD,
         DESCRIPTION_FIELD,
-        {title: 'Class', field: 'classId', type: 'select', emptyValue: 'none', options: toOptions(classes),
+        {title: 'Class', field: 'classId', type: 'select', emptyValue: 'none', options: toOptions(classes), page: 'classes',
             help: 'The class with the properties of the data. The tags, tasks and views of the class are also in the bucket.'},
         {title: 'Protected', field: 'protectedData', type: 'boolean',
             help: 'Everyone but the admins sees and changes only the rows reserved by themselves.'},
@@ -134,7 +134,7 @@ export default function BucketsTab() {
                 split={['details', 'groupsIds']}
                 tabs={[
                     detailsTab(details),
-                    linkedTab({field: 'groupsIds', label: 'Groups', columns: GROUP_COLUMNS, data: groups,
+                    linkedTab({field: 'groupsIds', label: 'Groups', page: 'groups', columns: GROUP_COLUMNS, data: groups,
                         emptyText: 'The bucket is in no group.'}),
                     accessTab({users, roles, teams}),
                     {

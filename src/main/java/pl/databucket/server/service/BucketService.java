@@ -46,6 +46,9 @@ public class BucketService {
     private BucketRepository bucketRepository;
 
     @Autowired
+    private TaskRepository taskRepository;
+
+    @Autowired
     private TaskScheduleRepository taskScheduleRepository;
 
     @Autowired
@@ -332,6 +335,10 @@ public class BucketService {
             view.getBuckets().remove(bucket);
             viewRepository.save(view);
         }
+
+        for (Task task : taskRepository.findAllByDeletedOrderById(false))
+            if (task.getBuckets() != null && task.getBuckets().remove(bucket))
+                taskRepository.save(task);
 
         // its schedules go with it
         for (TaskSchedule schedule : taskScheduleRepository.findAllByDeletedAndBucket(false, bucket)) {

@@ -104,6 +104,7 @@ export default function BucketTabSelector() {
                            iconPosition="start"
                            icon={<StyledIcon iconName={bucket.iconName}
                                              iconColor={getIconColor('banner', bucket.iconColor)}
+                                             exactColor
                                              iconSvg={bucket.iconSvg}
                                              sx={{marginRight: 1}}
                            />}

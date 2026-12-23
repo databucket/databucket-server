@@ -120,7 +120,12 @@ public class DataClassService {
         if (views.size() > 0)
             usedByItems.put("views", views.stream().map(View::getName).collect(Collectors.toList()));
 
-        List<Task> tasks = taskRepository.findAllByDeletedAndDataClass(false, dataClass);
+        // the class of its properties, or one of those in whose buckets the task is available
+        List<Task> tasks = taskRepository.findAllByDeletedOrderById(false)
+                .stream()
+                .filter(task -> (task.getDataClass() != null && task.getDataClass().getId() == dataClassId)
+                        || (task.getClassesIds() != null && task.getClassesIds().contains(dataClassId)))
+                .collect(Collectors.toList());
         if (tasks.size() > 0)
             usedByItems.put("tasks", tasks.stream().map(Task::getName).collect(Collectors.toList()));
 
