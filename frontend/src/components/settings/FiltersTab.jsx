@@ -8,7 +8,10 @@ import ClassesContext from "../../context/classes/ClassesContext";
 import TagsContext from "../../context/tags/TagsContext";
 import UsersContext from "../../context/users/UsersContext";
 import EnumsContext from "../../context/enums/EnumsContext";
+import ViewsContext from "../../context/views/ViewsContext";
+import TasksContext from "../../context/tasks/TasksContext";
 import MasterDetail from "../utils/MasterDetail";
+import {notUsedBy, usedInTab} from "../utils/Usage";
 import RulesBuilder, {treeOfLogic, useBuilderConfig} from "../utils/RulesBuilder";
 import {toOptions} from "../utils/DetailFields";
 import {DESCRIPTION_FIELD, detailsTab, NAME_FIELD, OwnProperties, propertiesCount, useProperties} from "../utils/ItemTabs";
@@ -52,7 +55,11 @@ export default function FiltersTab() {
     const {users, fetchUsers} = useContext(UsersContext);
     const {enums, fetchEnums} = useContext(EnumsContext);
     const {filters, fetchFilters, addFilter, editFilter, removeFilter} = useContext(FiltersContext);
+    const {views, fetchViews} = useContext(ViewsContext);
+    const {tasks, fetchTasks} = useContext(TasksContext);
     useLoaded(filters, fetchFilters);
+    useLoaded(views, fetchViews);
+    useLoaded(tasks, fetchTasks);
     useLoaded(classes, fetchClasses);
     useLoaded(tags, fetchTags);
     useLoaded(users, fetchUsers);
@@ -66,8 +73,13 @@ export default function FiltersTab() {
     const details = [
         NAME_FIELD,
         DESCRIPTION_FIELD,
-        {title: 'Class', field: 'classId', type: 'select', emptyValue: 'none', options: toOptions(classes),
+        {title: 'Class', field: 'classId', type: 'select', emptyValue: 'none', options: toOptions(classes), page: 'classes',
             help: 'The class whose properties can be chosen in the rules.'}
+    ];
+    const uses = (user, {id}) => user.filterId === id;
+    const usedBy = [
+        {type: 'View', page: 'views', data: views, uses},
+        {type: 'Task', page: 'tasks', data: tasks, uses}
     ];
     const classOf = item => getClassById(classes, item.classId);
     const loaded = [classes, tags, users, enums].every(list => list != null);
@@ -83,6 +95,7 @@ export default function FiltersTab() {
                 emptyItem={EMPTY}
                 fields={FIELDS}
                 infoTab="rules"
+                notUsed={notUsedBy(usedBy, 'Not used in any view or task')}
                 split={['details', 'rules']}
                 tabs={[
                     detailsTab(details),
@@ -92,6 +105,7 @@ export default function FiltersTab() {
                         render: props => loaded &&
                             <FilterRules {...props} dataClass={classOf(props.item)} tags={tags} users={users} enums={enums}/>
                     },
+                    usedInTab(usedBy),
                     {
                         key: 'properties', label: 'Properties',
                         count: item => propertiesCount(item.configuration.properties, classOf(item)),
@@ -102,7 +116,7 @@ export default function FiltersTab() {
                     }
                 ]}
                 rowActions={[{title: 'Duplicate', icon: DuplicateIcon, inList: true, onClick: duplicate}]}
-                onRefresh={() => [fetchFilters, fetchClasses, fetchTags, fetchUsers, fetchEnums].forEach(read => read())}
+                onRefresh={() => [fetchFilters, fetchClasses, fetchTags, fetchUsers, fetchEnums, fetchViews, fetchTasks].forEach(read => read())}
                 onSave={save}
                 onDelete={remove}
             />

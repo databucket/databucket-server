@@ -14,7 +14,7 @@ const ICON_COLUMN = {
     title: 'Icon', field: 'icon', searchable: false, width: 100, initialEditValue: NO_ICON,
     // an item added before the icons were turned on has none yet
     render: ({icon}) => icon != null && <StyledIcon iconName={icon.name} iconColor={icon.color} iconSvg={icon.svg}/>,
-    editComponent: ({value, onChange}) => <SelectIconDialog icon={value ?? NO_ICON} onChange={onChange}/>
+    editComponent: ({value, onChange}) => <SelectIconDialog icon={value ?? NO_ICON} onChange={onChange} inRow/>
 };
 
 /** Why the items of an enum can't be saved, or null. */

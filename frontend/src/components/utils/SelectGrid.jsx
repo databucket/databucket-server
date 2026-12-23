@@ -1,6 +1,6 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {DataGrid} from '@mui/x-data-grid';
-import {Box, Checkbox, InputAdornment, Radio, TextField, Typography, useTheme} from '@mui/material';
+import {Box, Checkbox, InputAdornment, Radio, TextField, Tooltip, Typography, useTheme} from '@mui/material';
 import {alpha} from '@mui/material/styles';
 import Close from '@mui/icons-material/Close';
 import SearchIcon from '@mui/icons-material/Search';
@@ -39,6 +39,9 @@ import RowMenu, {useRowMenu} from './RowMenu';
 // initialSearch, onSearch: the search kept by the owner.
 
 const SELECTION = '__selection';
+
+// the class of a link in a row that is seen only when the mouse or the focus is in the row
+export const OPEN_LINK = 'open-link';
 
 const FULL_PAGE = 100;
 const NO_IDS = [];
@@ -127,8 +130,14 @@ export default function SelectGrid({title, columns, data, selectedIds = NO_IDS, 
         ...(column.searchable === false && column.sorting === false ? {width: column.width ?? 70} : columnWidth(column)),
         sortable: column.sorting !== false,
         renderCell: ({row}) => {
-            const content = column.render != null ? column.render(row)
+            const value = column.render != null ? column.render(row)
                 : column.type === 'boolean' ? <BooleanCell value={row[column.field]}/> : cellText(column, row);
+            // muted(row): why the value is less important (an item not used anywhere), or null
+            const why = column.muted?.(row);
+            const content = why == null ? value
+                : <Tooltip title={why} placement="bottom-start" describeChild>
+                    <Box component="span" sx={{color: 'text.secondary', fontStyle: 'italic'}}>{value}</Box>
+                </Tooltip>;
             // info(row): shown after the value in brackets, not searched nor copied
             return column.info == null ? content
                 : <>{content}<Box component="span" sx={{color: 'text.secondary', ml: 1}}>({column.info(row)})</Box></>;
@@ -249,6 +258,9 @@ export default function SelectGrid({title, columns, data, selectedIds = NO_IDS, 
                     '& .row-selected': {
                         backgroundImage: `linear-gradient(${activeTint}, ${activeTint})`,
                         boxShadow: `inset 3px 0 0 ${theme.palette.primary.main}`
+                    },
+                    '@media (hover: hover)': {
+                        [`& .MuiDataGrid-row:not(:hover, :focus-within) .${OPEN_LINK}`]: {opacity: 0}
                     },
                     // the box is as wide as the cell
                     [`& [data-field="${SELECTION}"]`]: {padding: 0},

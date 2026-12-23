@@ -122,8 +122,8 @@ export default function JobsTab() {
     const details = [
         NAME_FIELD,
         DESCRIPTION_FIELD,
-        {title: 'Task', field: 'taskId', type: 'select', required: true, options: toOptions(tasks)},
-        {title: 'Bucket', field: 'bucketId', type: 'select', required: true, options: toOptions(buckets)},
+        {title: 'Task', field: 'taskId', type: 'select', required: true, options: toOptions(tasks), page: 'tasks'},
+        {title: 'Bucket', field: 'bucketId', type: 'select', required: true, options: toOptions(buckets), page: 'buckets'},
         {title: 'Cron', field: 'cron', placeholder: '0 2 * * *', help: 'Minute hour day month weekday. Empty: no cron.'},
         {title: 'Time zone', field: 'timeZone', help: 'Of the cron.'},
         {title: 'Enabled', field: 'enabled', type: 'boolean', help: 'The cron runs the job. Run and the keyword work also without it.'},

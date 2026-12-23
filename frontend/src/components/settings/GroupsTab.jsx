@@ -8,7 +8,7 @@ import RolesContext from "../../context/roles/RolesContext";
 import TeamsContext from "../../context/teams/TeamsContext";
 import {getGroupMapper} from "../../utils/NullValueMappers";
 import MasterDetail from "../utils/MasterDetail";
-import {accessTab, BUCKET_COLUMNS, linkedTab} from "../utils/LinkedItems";
+import {accessTab, BUCKET_COLUMNS, linkedCount, linkedTab} from "../utils/LinkedItems";
 import {copyName, DESCRIPTION_FIELD, detailsTab} from "../utils/ItemTabs";
 import useItemRequests from "../utils/useItemRequests";
 import useLoaded from "../utils/useLoaded";
@@ -73,10 +73,11 @@ export default function GroupsTab() {
                 emptyItem={EMPTY}
                 fields={FIELDS}
                 infoTab="bucketsIds"
+                notUsed={group => buckets != null && linkedCount(buckets, group.bucketsIds) === 0 ? 'No buckets in the group' : null}
                 split={['details', 'bucketsIds']}
                 tabs={[
                     detailsTab(DETAILS),
-                    linkedTab({field: 'bucketsIds', label: 'Buckets', columns: BUCKET_COLUMNS, data: buckets,
+                    linkedTab({field: 'bucketsIds', label: 'Buckets', page: 'buckets', columns: BUCKET_COLUMNS, data: buckets,
                         emptyText: 'There are no buckets in this group.'}),
                     accessTab({users, roles, teams})
                 ]}

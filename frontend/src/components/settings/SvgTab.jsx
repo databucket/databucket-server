@@ -4,7 +4,11 @@ import {Box, Button, Checkbox, FormControlLabel, FormHelperText, IconButton, Typ
 import {getProjectTableKey} from "../../utils/ConfigurationStorage";
 import {getButtonColor} from "../../utils/TableHelper";
 import SvgContext from "../../context/svgs/SvgContext";
+import BucketsContext from "../../context/buckets/BucketsContext";
+import EnumsContext from "../../context/enums/EnumsContext";
+import {notUsedBy, usedInTab} from "../utils/Usage";
 import {ICON_FONTS, ICON_PICTURE_SIZES, ICON_TEXT_MAX, ICON_TEXT_SIZES, iconParts, iconWithTexts, parseCustomSvg, prepareSvgIcon, SVG_MAX_LENGTH, toSvgElement} from "../utils/SvgHelper";
+import IconPreviews from "../utils/IconPreviews";
 import MasterDetail from "../utils/MasterDetail";
 import DetailFields, {fieldErrors} from "../utils/DetailFields";
 import useItemRequests from "../utils/useItemRequests";
@@ -164,7 +168,11 @@ export default function SvgTab() {
     const theme = useTheme();
     const checkColor = useCheckColor();
     const {svgs, fetchSvgs, addSvg, editSvg, removeSvg} = useContext(SvgContext);
+    const {buckets, fetchBuckets} = useContext(BucketsContext);
+    const {enums, fetchEnums} = useContext(EnumsContext);
     useLoaded(svgs, fetchSvgs);
+    useLoaded(buckets, fetchBuckets);
+    useLoaded(enums, fetchEnums);
 
     const {save, remove, messageBox} = useItemRequests({
         path: 'svg', fields: FIELDS, onAdded: addSvg, onEdited: editSvg, onRemoved: removeSvg
@@ -175,17 +183,6 @@ export default function SvgTab() {
             {parseCustomSvg(svg.structure, color)}
         </Box>
     );
-
-    // the icon as large as in the application (24 px): in a list or a table, and in the tab of a bucket on the bar
-    const smallPreview = (item, label, color, backgroundColor) =>
-        <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5}}>
-            <Box role="img" aria-label={`Icon preview ${label}`} sx={{width: 48, height: 48, display: 'flex',
-                alignItems: 'center', justifyContent: 'center', borderRadius: 1, backgroundColor,
-                ...(backgroundColor == null && {border: '1px dashed', borderColor: 'text.disabled'})}}>
-                {image(item, 24, color)}
-            </Box>
-            <Typography variant="caption" color="text.secondary">{label}</Typography>
-        </Box>;
 
     const details = [
         {title: 'Name', field: 'name', required: true, min: 3, max: 200},
@@ -206,16 +203,22 @@ export default function SvgTab() {
         },
         // in a dashed frame: only a frame, not a part of the picture
         {title: 'Image', field: 'structure', edit: ({item, error}) => <>
-            <Box sx={{display: 'flex', alignItems: 'flex-end', gap: 2}}>
+            <Box sx={{display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 2}}>
                 <Box role="img" aria-label="Icon preview" sx={{width: 120, height: 120, display: 'flex', alignItems: 'center',
                     justifyContent: 'center', border: '1px dashed', borderColor: 'text.disabled', borderRadius: 1}}>
                     {image(item, 96)}
                 </Box>
-                {smallPreview(item, 'in a list', getButtonColor(theme))}
-                {smallPreview(item, 'on the bar', theme.palette.primary.contrastText, 'primary.main')}
+                <IconPreviews svg={item.structure ?? ''} sx={{ml: 3}}/>
             </Box>
             {error != null && <FormHelperText error>{error}</FormHelperText>}
         </>}
+    ];
+
+    // they keep a copy of the icon: the same one by its name, or by its picture when it has another name now
+    const isIcon = (icon, {name, structure}) => icon?.svg != null && (icon.name === name || icon.svg === structure);
+    const usedBy = [
+        {type: 'Bucket', page: 'buckets', data: buckets, uses: ({icon}, item) => isIcon(icon, item)},
+        {type: 'Enum', page: 'enums', data: enums, uses: ({items}, item) => (items ?? []).some(({icon}) => isIcon(icon, item))}
     ];
 
     return (
@@ -232,6 +235,7 @@ export default function SvgTab() {
                 data={svgs}
                 emptyItem={EMPTY}
                 fields={FIELDS}
+                notUsed={notUsedBy(usedBy, 'Not used in any bucket or enum')}
                 tabs={[{
                     key: 'details', label: 'Details',
                     errors: draft => {
@@ -255,8 +259,8 @@ export default function SvgTab() {
                             (editing ? 'The markup of the icon; the picture in Details follows it.' : null)}
                                    onChange={event => change({structure: event.target.value})}/>
                     </Box>
-                }]}
-                onRefresh={fetchSvgs}
+                }, usedInTab(usedBy)]}
+                onRefresh={() => [fetchSvgs, fetchBuckets, fetchEnums].forEach(read => read())}
                 onSave={save}
                 onDelete={remove}
                 deleteText={() => 'The objects that use it keep their copy.'}

@@ -1,13 +1,15 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Autocomplete, Box, Checkbox, FormHelperText, TextField, Tooltip, Typography} from '@mui/material';
 import {BooleanCell, toLocalInput, useCheckColor} from './SettingsGrid';
+import OpenItemLink from './OpenItemLink';
 
 // The fields of the chosen item (MasterDetail), each in its control: the same one when only shown (read-only) and when
 // edited, so that nothing moves with Edit. Only what can't be changed here is a text.
 //
 // fields: [{title, field, type, required, min, max, help, editable, ...}]
 //   type: text (default), multiline, number (min), boolean, select (options: [{value, text}], emptyValue: the value of no
-//         choice; toChoice(value), fromChoice(option value): for a value kept in another way), datetime;
+//         choice; toChoice(value), fromChoice(option value): for a value kept in another way; page: where the chosen one is
+//         opened from the field when only shown, see OpenItemLink), datetime;
 //   validate(text): what is wrong with it, or null; help: what it means (under the control, in a tooltip of the name of a text);
 //   placeholder: an example, when edited; emptyText: what no value means, when only shown;
 //   render(item): the value of a text; edit({item, value, onChange, change, error, readOnly}): a control of its own;
@@ -114,11 +116,12 @@ const FieldControl = ({spec, item, error, change, inputRef, readOnly}) => {
         </Box>;
     if (type === 'datetime' && !readOnly)
         return <DateTimeInput title={title} value={value} onChange={onChange} helperText={helperText}/>;
-    if (type === 'select')
+    if (type === 'select') {
+        const chosen = optionOf(spec, choiceOf(spec, value)) ?? null;
         return <Autocomplete
             size="small" fullWidth autoHighlight openOnFocus={false} readOnly={readOnly} forcePopupIcon={!readOnly}
             options={spec.options ?? []}
-            value={optionOf(spec, choiceOf(spec, value)) ?? null}
+            value={chosen}
             getOptionLabel={option => option.text}
             isOptionEqualToValue={(option, chosen) => option.value === chosen.value}
             renderOption={(props, option) => <li {...props} key={option.value}>{option.text}</li>}
@@ -128,9 +131,15 @@ const FieldControl = ({spec, item, error, change, inputRef, readOnly}) => {
                 onChange(spec.fromChoice != null ? spec.fromChoice(choice) : choice);
             }}
             renderInput={params => <TextField {...params} error={error != null} helperText={helperText} placeholder="None"
-                                              InputProps={{...params.InputProps, sx: inputSx(readOnly)}}
+                                              InputProps={{
+                                                  ...params.InputProps, sx: inputSx(readOnly),
+                                                  ...(readOnly && spec.page != null && chosen != null && {
+                                                      endAdornment: <OpenItemLink page={spec.page} id={chosen.value} name={chosen.text}/>
+                                                  })
+                                              }}
                                               inputProps={{...params.inputProps, 'aria-label': title}}/>}
         />;
+    }
     return <TextField
         fullWidth size="small" variant="outlined" type={type === 'number' ? 'number' : undefined}
         value={type === 'datetime' && value ? new Date(value).toLocaleString() : value ?? ''}

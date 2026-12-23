@@ -16,8 +16,9 @@ import {
     Tooltip,
     Typography
 } from '@mui/material';
-import {Check, Close, ContentCopy, InfoOutlined} from '@mui/icons-material';
+import {Check, Close, ContentCopy} from '@mui/icons-material';
 import AccessContext from '../../context/access/AccessContext';
+import BucketInfoIcon from '../common/BucketInfoIcon';
 import StyledIcon from '../utils/StyledIcon';
 import ViewGrid from '../utils/ViewGrid';
 import {copyToClipboard} from '../../utils/MarkdownTable';
@@ -114,7 +115,7 @@ export default function BucketInfoDialog({bucket, tags, view}) {
     return (
         <>
             <Tooltip title="Bucket info">
-                <IconButton onClick={() => setOpen(true)}><InfoOutlined/></IconButton>
+                <IconButton onClick={() => setOpen(true)}><BucketInfoIcon/></IconButton>
             </Tooltip>
             {/* without HTTPS the text is copied through a hidden field, which needs the focus the dialog would take back */}
             <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="md" disableEnforceFocus>

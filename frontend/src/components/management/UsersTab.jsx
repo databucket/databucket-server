@@ -11,6 +11,7 @@ import RolesContext from "../../context/roles/RolesContext";
 import ResetPasswordTab from "./ResetPasswordTab";
 import DeleteUserDialog from "./DeleteUserDialog";
 import RestoreUserDialog from "./RestoreUserDialog";
+import {getManagementProjectsPath} from "../../route/AppRouter";
 import MasterDetail from "../utils/MasterDetail";
 import {linkedTab, NAME_COLUMNS, USER_ICON_COLUMN} from "../utils/LinkedItems";
 import {DESCRIPTION_FIELD, detailsTab} from "../utils/ItemTabs";
@@ -104,7 +105,7 @@ export default function UsersTab() {
                 split={['details', 'projectsIds']}
                 tabs={[
                     detailsTab(details),
-                    linkedTab({field: 'projectsIds', label: 'Projects', columns: NAME_COLUMNS, data: projects,
+                    linkedTab({field: 'projectsIds', label: 'Projects', page: getManagementProjectsPath, columns: NAME_COLUMNS, data: projects,
                         emptyText: 'The user is in no project.'}),
                     {
                         // a reset is its own action, saved at once: it doesn't change the edited user

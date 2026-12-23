@@ -10,6 +10,7 @@ import TagsContext from "../../context/tags/TagsContext";
 import UsersContext from "../../context/users/UsersContext";
 import {getTasksMapper} from "../../utils/NullValueMappers";
 import MasterDetail from "../utils/MasterDetail";
+import {notAvailable, notUsedBy, usedInTab, useJobs} from "../utils/Usage";
 import TaskActions from "../utils/TaskActions";
 import {BUCKET_COLUMNS, linkedTab, NAME_COLUMNS} from "../utils/LinkedItems";
 import {toOptions} from "../utils/DetailFields";
@@ -50,6 +51,7 @@ export default function TasksTab() {
     const {filters, fetchFilters} = useContext(FiltersContext);
     const {tags, fetchTags} = useContext(TagsContext);
     const {users, fetchUsers} = useContext(UsersContext);
+    const [jobs, fetchJobs] = useJobs();
     useLoaded(users, fetchUsers);
     const {tasks, fetchTasks, addTask, editTask, removeTask} = useContext(TasksContext);
     useLoaded(tags, fetchTags);
@@ -68,11 +70,15 @@ export default function TasksTab() {
             help: 'Runs the task from the API: POST /api/bucket/{bucket}/tasks/{id}/run'},
         NAME_FIELD,
         DESCRIPTION_FIELD,
-        {title: 'Class', field: 'classId', type: 'select', emptyValue: 'none', options: toOptions(classes),
+        {title: 'Class', field: 'classId', type: 'select', emptyValue: 'none', options: toOptions(classes), page: 'classes',
             help: 'The class whose properties can be chosen in the action.'},
-        {title: 'Filter', field: 'filterId', type: 'select', emptyValue: null, options: toOptions(filters),
+        {title: 'Filter', field: 'filterId', type: 'select', emptyValue: null, options: toOptions(filters), page: 'filters',
             help: 'The task runs on the rows of the filter.'}
     ];
+    const usedBy = [{type: 'Job', page: 'jobs', data: jobs, uses: (job, {id}) => job.taskId === id}];
+    // a job runs a task only in a bucket where it is available, but one that a job has isn't left over
+    const noBucket = notAvailable(buckets, classes);
+    const noJob = notUsedBy(usedBy, 'Not used');
     const classOf = item => getClassById(classes, item.classId);
 
     return (
@@ -86,6 +92,7 @@ export default function TasksTab() {
                 emptyItem={EMPTY}
                 fields={FIELDS}
                 infoTab="availableIn"
+                notUsed={task => noJob(task) != null ? noBucket(task) : null}
                 split={['details', 'action']}
                 combine={[{key: 'availableIn', label: 'Available in', keys: ['classesIds', 'bucketsIds'], row: true}]}
                 tabs={[
@@ -102,13 +109,14 @@ export default function TasksTab() {
                                            used={(actionsOf(item).properties ?? []).map(({uuid}) => uuid)}
                                            onChange={properties => change({configuration: {...item.configuration, properties}})}/>
                     },
-                    linkedTab({field: 'bucketsIds', label: 'Buckets', columns: BUCKET_COLUMNS, data: buckets,
+                    linkedTab({field: 'bucketsIds', label: 'Buckets', page: 'buckets', columns: BUCKET_COLUMNS, data: buckets,
                         hint: 'The task is shown in these buckets.', emptyText: 'No buckets chosen.'}),
-                    linkedTab({field: 'classesIds', label: 'Classes', columns: NAME_COLUMNS, data: classes,
-                        hint: 'The task is shown in every bucket of these classes.', emptyText: 'No classes chosen.'})
+                    linkedTab({field: 'classesIds', label: 'Classes', page: 'classes', columns: NAME_COLUMNS, data: classes,
+                        hint: 'The task is shown in every bucket of these classes.', emptyText: 'No classes chosen.'}),
+                    usedInTab(usedBy)
                 ]}
                 rowActions={[{title: 'Duplicate', icon: DuplicateIcon, inList: true, onClick: duplicate}]}
-                onRefresh={() => [fetchTasks, fetchClasses, fetchFilters, fetchTags, fetchBuckets, fetchUsers].forEach(read => read())}
+                onRefresh={() => [fetchTasks, fetchClasses, fetchFilters, fetchTags, fetchBuckets, fetchUsers, fetchJobs].forEach(read => read())}
                 onSave={save}
                 onDelete={remove}
             />
