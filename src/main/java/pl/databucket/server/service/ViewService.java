@@ -37,7 +37,7 @@ public class ViewService {
     private DataFilterRepository dataFilterRepository;
 
     @Autowired
-    private UserRepository userRepository;
+    private ProjectUsers projectUsers;
 
     @Autowired
     private ViewRepository viewRepository;
@@ -87,7 +87,7 @@ public class ViewService {
         }
 
         if (viewDto.getUsersIds() != null && viewDto.getUsersIds().size() > 0) {
-            List<User> users = userRepository.findAllByIdIn(viewDto.getUsersIds());
+            List<User> users = projectUsers.find(viewDto.getUsersIds());
             view.setUsers(new HashSet<>(users));
         }
 
@@ -160,7 +160,7 @@ public class ViewService {
             view.setDataFilter(null);
 
         if (viewDto.getUsersIds() != null && viewDto.getUsersIds().size() > 0) {
-            List<User> users = userRepository.findAllByIdIn(viewDto.getUsersIds());
+            List<User> users = projectUsers.find(viewDto.getUsersIds());
             view.setUsers(new HashSet<>(users));
         } else
             view.setUsers(null);

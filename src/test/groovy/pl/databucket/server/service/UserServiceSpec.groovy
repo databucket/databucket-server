@@ -1,5 +1,6 @@
 package pl.databucket.server.service
 
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.Authentication
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.core.context.SecurityContext
@@ -179,55 +180,61 @@ class UserServiceSpec extends Specification {
 
     // ==================== modifyUser Tests ====================
 
-    def "should modify user and assign teams"() {
-        given: "a user exists"
-        def user = new User(username: "bob", teams: [] as Set)
-
-        and: "teams exist"
-        def team1 = new Team(id: 1, name: "Team A")
-        def team2 = new Team(id: 2, name: "Team B")
-
-        and: "user DTO with team IDs"
-        def userDto = new UserDtoRequest(
-                username: "bob",
-                teamsIds: [1L, 2L] as Set
-        )
-
-        and: "repositories return data"
+    @Unroll
+    def "should change only the teams of the current project: #requested"() {
+        given: "a user of projects 1 and 2 with teams in both, edited in project 1"
+        mockProjectContext("admin", 1)
+        def teamA1 = new Team(id: (short) 10, name: "A1")
+        def teamA2 = new Team(id: (short) 11, name: "A2")
+        def teamB = new Team(id: (short) 20, name: "B")
+        Set<Team> teams = new HashSet<>([teamA1, teamB])
+        def user = new User(username: "bob", projects: [new Project(id: 1), new Project(id: 2)] as Set, teams: teams)
         userRepository.findByUsername("bob") >> user
-        teamRepository.findAllByDeletedAndIdIn(false, [1L, 2L] as Set) >> [team1, team2]
+        teamRepository.findAllByDeletedOrderById(false) >> [teamA1, teamA2]
 
-        when: "modifying user"
-        def result = userService.modifyUser(userDto)
+        when:
+        def result = userService.modifyUser(new UserDtoRequest(username: "bob", teamsIds: requested))
 
-        then: "user is updated with teams"
-        result != null
-        result.teamsIds == [1, 2] as Set<Short>
-
-        and: "repository save was called and returns the user"
+        then: "the team of project 2 stays, and isn't told"
         1 * userRepository.save(user) >> user
+        user.teams*.name as Set == expected as Set
+        (result.teamsIds ?: []) as Set == shown as Set
+
+        and: "the same collection, so that Hibernate writes only the changes"
+        user.teams.is(teams)
+
+        where:
+        requested                              || expected          | shown
+        null                                   || ["A1", "B"]       | [10 as short]
+        [] as Set<Short>                       || ["B"]             | []
+        [11 as short] as Set<Short>            || ["A2", "B"]       | [11 as short]
+        [10 as short, 11 as short] as Set      || ["A1", "A2", "B"] | [10 as short, 11 as short]
+        [20 as short, 99 as short] as Set      || ["B"]             | []
     }
 
-    def "should modify user without changing teams when teamsIds is null"() {
-        given: "a user exists with existing teams"
-        def existingTeam = new Team(id: 1, name: "Existing Team")
-        def user = new User(username: "charlie", teams: [existingTeam] as Set)
+    @Unroll
+    def "should not find a user to modify: #description"() {
+        given:
+        mockProjectContext("admin", projectId)
+        def team = new Team(id: (short) 20, name: "B")
+        def user = exists ? new User(username: "victim", deleted: deleted, projects: [new Project(id: 2)] as Set, teams: [team] as Set) : null
+        userRepository.findByUsername("victim") >> user
 
-        and: "user DTO without team IDs"
-        def userDto = new UserDtoRequest(username: "charlie", teamsIds: null)
+        when:
+        userService.modifyUser(new UserDtoRequest(username: "victim", teamsIds: teamsIds))
 
-        and: "repository returns user"
-        userRepository.findByUsername("charlie") >> user
+        then:
+        thrown(ItemNotFoundException)
+        0 * userRepository.save(_)
+        user == null || user.teams*.name == ["B"]
 
-        when: "modifying user"
-        def result = userService.modifyUser(userDto)
-
-        then: "teams are not modified"
-        result.teamsIds == [1] as Set<Short>
-        0 * teamRepository.findAllByDeletedAndIdIn(_, _)
-
-        and: "user is saved"
-        1 * userRepository.save(user) >> user
+        where:
+        description                | projectId | exists | deleted | teamsIds
+        "of another project"       | 1         | true   | false   | [] as Set<Short>
+        "of another project, read" | 1         | true   | false   | null
+        "signed in to no project"  | 0         | true   | false   | [] as Set<Short>
+        "deleted"                  | 2         | true   | true    | [] as Set<Short>
+        "unknown"                  | 2         | false  | false   | [] as Set<Short>
     }
 
     // ==================== changePassword Tests ====================
@@ -427,6 +434,12 @@ class UserServiceSpec extends Specification {
         securityContext.getAuthentication() >> authentication
 
         SecurityContextHolder.setContext(securityContext)
+    }
+
+    private void mockProjectContext(String username, Integer projectId) {
+        def details = new CustomUserDetails(username, "password", [], true, false)
+        details.setProjectId(projectId)
+        SecurityContextHolder.context.authentication = new UsernamePasswordAuthenticationToken(details, null, [])
     }
 
     def cleanup() {

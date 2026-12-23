@@ -53,7 +53,7 @@ public class UserController {
         try {
             UserDtoResponse userDtoResponse = userService.modifyUser(userDtoRequest);
             return new ResponseEntity<>(userDtoResponse, HttpStatus.OK);
-        } catch (SomeItemsNotFoundException e) {
+        } catch (ItemNotFoundException | SomeItemsNotFoundException e) {
             return exceptionFormatter.customException(e, HttpStatus.NOT_FOUND);
         } catch (Exception e) {
             return exceptionFormatter.defaultException(e);

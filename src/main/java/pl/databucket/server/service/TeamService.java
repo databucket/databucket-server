@@ -31,6 +31,9 @@ public class TeamService {
     private UserRepository userRepository;
 
     @Autowired
+    private ProjectUsers projectUsers;
+
+    @Autowired
     private BucketRepository bucketRepository;
 
     @Autowired
@@ -48,7 +51,7 @@ public class TeamService {
         teamRepository.saveAndFlush(team);
 
         if (teamDto.getUsersIds() != null && teamDto.getUsersIds().size() > 0) {
-            List<User> users = userRepository.findAllByIdIn(teamDto.getUsersIds());
+            List<User> users = projectUsers.find(teamDto.getUsersIds());
             for (User user : users) {
                 user.getTeams().add(team);
                 userRepository.save(user);
@@ -85,7 +88,7 @@ public class TeamService {
                 user.getTeams().remove(team);
                 userRepository.save(user);
             }
-            List<User> users = userRepository.findAllByIdIn(teamDto.getUsersIds());
+            List<User> users = projectUsers.find(teamDto.getUsersIds());
             if (users.size() > 0)
                 for (User user : users) {
                     user.getTeams().add(team);
