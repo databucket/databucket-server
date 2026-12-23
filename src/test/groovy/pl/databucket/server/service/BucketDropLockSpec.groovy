@@ -18,33 +18,30 @@ class BucketDropLockSpec extends Specification {
         namedJdbc.getJdbcTemplate() >> jdbc
     }
 
-    def "should take the advisory lock, then the bucket tables that still exist, data before history, and then tags"() {
+    def "should lock the bucket tables by id, data before history, and tags only for a table with a foreign key to it"() {
         when:
-        lock.lock([7L, 9L])
+        lock.lock([9L, 7L])
 
-        then: "one drop at a time"
-        1 * jdbc.execute({ it.startsWith("SELECT pg_advisory_xact_lock(") })
-
-        then: "in the order a write to a bucket takes them, a table dropped already skipped"
+        then:
         1 * jdbc.execute({ String sql ->
-            def locks = sql.readLines().findAll { it.contains("LOCK TABLE") }*.trim()
-            locks == ['BEGIN LOCK TABLE "x-bucket-7" IN ACCESS EXCLUSIVE MODE; EXCEPTION WHEN undefined_table THEN NULL; END;',
+            def lines = sql.readLines()*.trim()
+            lines == ['DO $$', 'BEGIN',
+                      "IF EXISTS (${BucketDropLock.TAG_KEYS}) THEN PERFORM pg_advisory_xact_lock(1145193556); END IF;",
+                      'BEGIN LOCK TABLE "x-bucket-7" IN ACCESS EXCLUSIVE MODE; EXCEPTION WHEN undefined_table THEN NULL; END;',
                       'BEGIN LOCK TABLE "x-bucket-7-h" IN ACCESS EXCLUSIVE MODE; EXCEPTION WHEN undefined_table THEN NULL; END;',
                       'BEGIN LOCK TABLE "x-bucket-9" IN ACCESS EXCLUSIVE MODE; EXCEPTION WHEN undefined_table THEN NULL; END;',
                       'BEGIN LOCK TABLE "x-bucket-9-h" IN ACCESS EXCLUSIVE MODE; EXCEPTION WHEN undefined_table THEN NULL; END;',
-                      'LOCK TABLE tags IN ACCESS EXCLUSIVE MODE;'] &&
-                    sql.startsWith('DO $$') && sql.endsWith('END $$')
+                      "IF EXISTS (${BucketDropLock.TAG_KEYS} AND conrelid IN (to_regclass('\"x-bucket-7\"'), to_regclass('\"x-bucket-9\"'))) " +
+                              "THEN LOCK TABLE tags IN ACCESS EXCLUSIVE MODE; END IF;",
+                      'END $$']*.toString()
         })
     }
 
-    def "should lock only tags when there are no buckets"() {
+    def "should lock no table when there are no buckets"() {
         when:
         lock.lock([])
 
         then:
-        1 * jdbc.execute({ it.startsWith("SELECT pg_advisory_xact_lock(") })
-
-        then:
-        1 * jdbc.execute({ String sql -> sql.readLines().findAll { it.contains("LOCK TABLE") }*.trim() == ['LOCK TABLE tags IN ACCESS EXCLUSIVE MODE;'] })
+        1 * jdbc.execute({ String sql -> !sql.contains("LOCK TABLE") && sql.contains("pg_advisory_xact_lock") })
     }
 }
